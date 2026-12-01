@@ -1,7 +1,7 @@
 {
   "name": "mirros",
   "version": "1.4.0",
-  "description": "Open-source iPhone screen mirroring, audio streaming, screen recording, and USB HID control for Windows and Linux (scrcpy for iOS)",
+  "description": "Open-source iPhone screen mirroring, audio streaming, screen recording, and USB HID control for Windows, Linux, and Android (scrcpy for iOS)",
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
@@ -34,6 +34,7 @@
     "usb",
     "windows",
     "linux",
+    "android",
     "electron",
     "pymobiledevice3",
     "hevc",

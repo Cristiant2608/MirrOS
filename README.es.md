@@ -1,8 +1,9 @@
-# MirrOS — Duplicación y control de iPhone por USB en Windows y Linux (`scrcpy` para iOS)
+# MirrOS — Duplicación y control de iPhone por USB en Windows, Linux y Android (`scrcpy` para iOS)
 
 <p align="center">
   <strong><a href="README.md">🇺🇸 Read in English</a></strong> ·
   <strong>🇪🇸 Español</strong> ·
+  <strong><a href="ANDROID_PORT.md">🤖 Port para Android</a></strong> ·
   <strong><a href="https://cristiant2608.github.io/mirros/">🌐 Sitio Web Oficial</a></strong> ·
   <strong><a href="https://github.com/Cristiant2608/mirros/releases/latest">⬇️ Descargar última versión (v1.4.0)</a></strong>
 </p>
@@ -10,10 +11,11 @@
 [![Última versión](https://img.shields.io/github/v/release/Cristiant2608/mirros?label=versi%C3%B3n&color=5269c4)](https://github.com/Cristiant2608/mirros/releases/latest)
 [![Descargas](https://img.shields.io/github/downloads/Cristiant2608/mirros/total?label=descargas&color=247454)](https://github.com/Cristiant2608/mirros/releases)
 [![Desktop Packages CI](https://github.com/Cristiant2608/mirros/actions/workflows/packages.yml/badge.svg)](https://github.com/Cristiant2608/mirros/actions/workflows/packages.yml)
-[![Plataformas](https://img.shields.io/badge/plataformas-Windows%20x64%20%7C%20Linux%20x64-blue)](https://github.com/Cristiant2608/mirros/releases/latest)
+[![Android APK CI](https://github.com/Cristiant2608/mirros/actions/workflows/android.yml/badge.svg)](https://github.com/Cristiant2608/mirros/actions/workflows/android.yml)
+[![Plataformas](https://img.shields.io/badge/plataformas-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Android%20ARM64-blue)](https://github.com/Cristiant2608/mirros/releases/latest)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
 
-**MirrOS** permite ver la pantalla, escuchar el audio, grabar vídeo y controlar tu **iPhone por USB desde Windows y Linux** con baja latencia (alternativa de código abierto estilo `scrcpy` para iOS 17.4+ e iOS 18). Incluye una aplicación de escritorio lista para usar (**React + Electron**) y una herramienta de línea de comandos (`mirros` / `ios-scrcpy`) con selector de idioma integrado (**Inglés `EN` / Español `ES`**).
+**MirrOS** permite ver la pantalla, escuchar el audio, grabar vídeo y controlar tu **iPhone por USB desde Windows, Linux y Android (ARM64)** con baja latencia (alternativa de código abierto estilo `scrcpy` para iOS 17.4+, sin jailbreak, sin root y sin Mac). Incluye aplicación de escritorio (**React + Electron**), herramienta CLI (`mirros` / `ios-scrcpy`) y **app nativa autónoma para Android ARM64** (`android/`) con `usbmuxd` nativo integrado (`libusb` + `libplist`), decodificación HEVC por hardware (`MediaCodec`), audio AAC-ELD por USB y rotación automática a pantalla completa en horizontal mediante un cable directo USB-C.
 
 ![Demo interactiva de MirrOS mostrando la pantalla simulada del iPhone, escritura en Notas, audio, portapapeles, cambio de idioma EN/ES y temas](docs/screenshots/mirros-demo.gif)
 
@@ -96,6 +98,7 @@ Todas las capturas y vistas animadas del repositorio muestran una pantalla simul
 - **Selector visual multi-iPhone y ajustes por dispositivo:** Cambia en vivo entre varios iPhones conectados por USB desde Desktop Studio sin usar `--udid`, con preferencias locales guardadas por UDID (tema, tamaño/posición flotante, modo de pantalla, auto-atenuación y siempre encima).
 - **Modo AOD / Reposo y vista de Solo Teléfono flotante:** Permite dejar descansar la pantalla física del iPhone mientras sigues interactuando desde el PC, con vista compacta de solo celular tanto en escritorio como al ejecutar `mirros` por consola.
 - **Interfaz bilingüe (`EN` / `ES`):** Inglés por defecto con cambio instantáneo a Español en un clic desde la barra superior, los controles flotantes o la pestaña Apariencia.
+- **Soporte nativo autónomo para Android ARM64 (USB-C directo):** Duplica y controla un iPhone directamente desde una tablet o móvil Android (Android 8.0+ / ARM64, sin root, sin PC y sin Wi-Fi) con `usbmuxd` JNI integrado, decodificación HEVC por hardware (`MediaCodec`), audio USB AAC-ELD nativo, grabación directa a MP4 y rotación automática a pantalla completa en landscape. Ver [Guía del port Android](ANDROID_PORT.md).
 
 ---
 
@@ -126,6 +129,7 @@ chmod +x Mirros-1.4.0-Linux-x64.AppImage
 - Modo Desarrollador activado en *Ajustes → Privacidad y seguridad*.
 - iOS 17.4+ para el túnel USB en espacio de usuario; las versiones anteriores requieren un túnel externo.
 - Linux: servicio `usbmuxd`. Windows: *Apple Mobile Device Service* (instalado mediante Dispositivos Apple o iTunes).
+- Android (ARM64): Android 8.0+ (API 26+) con soporte **USB Host / OTG** y cable **USB-C a USB-C de datos** (sin root; `usbmuxd` viene integrado dentro del APK). En la notificación USB de Android selecciona **«USB controlado por: Este dispositivo»** si es necesario.
 
 ---
 
@@ -158,6 +162,18 @@ pnpm run build
 pnpm start
 ```
 
+### Compilar la app de Android (APK ARM64) desde el código
+
+Requiere JDK 17/21, Android SDK (`compileSdk 36`, NDK `27.1.12297006`, CMake `3.22.1`) y Python 3.12 (usado en tiempo de compilación por Chaquopy):
+
+```bash
+cd android
+./gradlew :app:assembleDebug --no-daemon
+# Salida: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+En Windows PowerShell usa `.\gradlew.bat :app:assembleDebug --no-daemon`. Consulta la arquitectura, configuración USB-C, pruebas en hardware real y limitaciones en [ANDROID_PORT.md](ANDROID_PORT.md) y [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
 ---
 
 ## Comando de terminal (`mirros` / `ios-scrcpy`)
@@ -183,6 +199,7 @@ pnpm start
 ## Documentación y enlaces
 
 - [🇺🇸 English README](README.md)
+- [🤖 Port nativo para Android ARM64 (ANDROID_PORT.md)](ANDROID_PORT.md)
 - [Guía de uso](docs/USO.md)
 - [Arquitectura y responsabilidades](docs/ARQUITECTURA.md)
 - [Compatibilidad y validación física](docs/COMPATIBILIDAD.md)
@@ -190,5 +207,6 @@ pnpm start
 - [Cómo contribuir](CONTRIBUTING.md)
 - [Política de seguridad](SECURITY.md)
 - [Historial de cambios](CHANGELOG.md)
+- [Licencias de terceros (Android)](THIRD_PARTY_LICENSES.md)
 
-El código de MirrOS usa la licencia [MIT](LICENSE).
+El código de MirrOS usa la licencia [MIT](LICENSE). Las dependencias de terceros mantienen sus licencias originales; consulta [NOTICE](desktop/NOTICE.txt) y [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
