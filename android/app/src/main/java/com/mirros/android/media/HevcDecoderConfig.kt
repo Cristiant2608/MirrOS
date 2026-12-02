@@ -67,32 +67,36 @@ object HevcDecoderConfig {
      * (`00 00 00 01`) IN-PLACE with zero extra heap allocations.
      */
     fun convertHvccToAnnexBInPlace(data: ByteArray, offset: Int = 0, length: Int = data.size - offset): Boolean {
+        if (offset < 0 || length < 4 || offset > data.size - length) return false
+        if (data[offset] == 0.toByte() && data[offset + 1] == 0.toByte() &&
+            (data[offset + 2] == 1.toByte() ||
+                (data[offset + 2] == 0.toByte() && data[offset + 3] == 1.toByte()))) return true
         var pos = offset
         val end = offset + length
-        var convertedAny = false
+        // Validate the whole access unit before overwriting any length fields.
         while (pos + 4 <= end) {
             val nalLen = ((data[pos].toInt() and 0xFF) shl 24) or
                 ((data[pos + 1].toInt() and 0xFF) shl 16) or
                 ((data[pos + 2].toInt() and 0xFF) shl 8) or
                 (data[pos + 3].toInt() and 0xFF)
 
-            if (nalLen <= 0 || pos + 4 + nalLen > end) {
-                // Already Annex-B?
-                if (pos == offset && data[pos].toInt() == 0 && data[pos + 1].toInt() == 0 &&
-                    (data[pos + 2].toInt() == 1 || (data[pos + 2].toInt() == 0 && data[pos + 3].toInt() == 1))
-                ) {
-                    return true
-                }
-                return convertedAny
-            }
+            if (nalLen <= 0 || nalLen > end - pos - 4) return false
+            pos += 4 + nalLen
+        }
+        if (pos != end) return false
+        pos = offset
+        while (pos < end) {
+            val nalLen = ((data[pos].toInt() and 0xFF) shl 24) or
+                ((data[pos + 1].toInt() and 0xFF) shl 16) or
+                ((data[pos + 2].toInt() and 0xFF) shl 8) or
+                (data[pos + 3].toInt() and 0xFF)
             data[pos] = 0
             data[pos + 1] = 0
             data[pos + 2] = 0
             data[pos + 3] = 1
             pos += 4 + nalLen
-            convertedAny = true
         }
-        return convertedAny
+        return true
     }
 
     private fun parseSpsDimensions(nal: ByteArray): IntArray {

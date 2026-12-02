@@ -1,5 +1,7 @@
 package com.mirros.android
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.hardware.usb.UsbDevice
@@ -9,6 +11,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -22,11 +25,19 @@ import com.mirros.android.ui.MirrosViewModel
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MirrosViewModel by viewModels()
+    private val requestPermissions = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { /* Mirroring remains available if optional saving/notification permissions are denied. */ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val optionalPermissions = buildList {
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+        }.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (optionalPermissions.isNotEmpty()) requestPermissions.launch(optionalPermissions.toTypedArray())
 
         handleUsbIntent(intent)
 

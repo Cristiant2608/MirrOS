@@ -30,11 +30,14 @@ logging.basicConfig(
 logger = logging.getLogger("mirros.android")
 
 _lock = threading.Lock()
+_session_lifecycle_lock = threading.Lock()
+_session_cancel = threading.Event()
 _initialized = False
 _session_thread: Optional[threading.Thread] = None
 _session_loop: Optional[asyncio.AbstractEventLoop] = None
 _session_stop_event: Optional[asyncio.Event] = None
 _session_server: Any = None
+_session_task: Optional[asyncio.Task] = None
 
 _state: dict[str, Any] = {
     "phase": "idle",
@@ -239,7 +242,7 @@ async def _mount_ddi_if_needed(rsd: Any) -> None:
 
 
 async def _run_mirror_session(udid: str, http_port: int) -> None:
-    global _session_loop, _session_stop_event, _session_server
+    global _session_loop, _session_stop_event, _session_server, _session_task
 
     loop = asyncio.get_running_loop()
     # Android runs the session loop on a background thread; signal handlers are main-thread only.
@@ -249,13 +252,16 @@ async def _run_mirror_session(udid: str, http_port: int) -> None:
     with _lock:
         _session_loop = loop
         _session_stop_event = stop_event
-
-    from mirros.adapter import configure_viewer
-    from mirros.device import inspect_device
-    from pymobiledevice3.remote.core_device.screen_stream import ScreenStreamServer
-    from pymobiledevice3.remote.userspace_tunnel import UserspaceRsdTunnel
+        _session_task = asyncio.current_task()
 
     try:
+        if _session_cancel.is_set():
+            return
+        from mirros.adapter import configure_viewer
+        from mirros.device import inspect_device
+        from pymobiledevice3.remote.core_device.screen_stream import ScreenStreamServer
+        from pymobiledevice3.remote.userspace_tunnel import UserspaceRsdTunnel
+
         _set_state("inspecting", "Comprobando confianza y Modo Desarrollador…", udid=udid, port=http_port, error=None)
         info = await inspect_device(udid, reveal_developer_mode=True)
         _set_state("inspecting", "Dispositivo detectado", device=info)
@@ -357,6 +363,8 @@ async def _run_mirror_session(udid: str, http_port: int) -> None:
                 return_when=asyncio.FIRST_COMPLETED,
             )
             ready_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await ready_task
             for task in pending:
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError, Exception):
@@ -379,42 +387,62 @@ async def _run_mirror_session(udid: str, http_port: int) -> None:
             _session_server = None
             _session_loop = None
             _session_stop_event = None
+            _session_task = None
 
 
 def start_session_json(udid: str, http_port: int = 8765) -> str:
     global _session_thread
-    stop_session_json()
+    with _session_lifecycle_lock:
+        stopped = json.loads(_stop_session_json())
+        if not stopped["ok"]:
+            return json.dumps(stopped)
+        _session_cancel.clear()
 
-    def _runner() -> None:
-        try:
-            asyncio.run(_run_mirror_session(udid, http_port))
-        except Exception as exc:
-            logger.exception("Session thread crashed: %s", exc)
-            _set_state("error", str(exc), port=0)
+        def _runner() -> None:
+            try:
+                asyncio.run(_run_mirror_session(udid, http_port))
+            except asyncio.CancelledError:
+                _set_state("idle", "Sesión detenida", port=0)
+            except Exception as exc:
+                logger.exception("Session thread crashed: %s", exc)
+                _set_state("error", str(exc), port=0)
 
-    _set_state("starting", "Iniciando sesión USB…", udid=udid, port=http_port, error=None)
-    t = threading.Thread(target=_runner, name="mirros-session", daemon=True)
-    with _lock:
-        _session_thread = t
-    t.start()
+        _set_state("starting", "Iniciando sesión USB…", udid=udid, port=http_port, error=None)
+        t = threading.Thread(target=_runner, name="mirros-session", daemon=True)
+        with _lock:
+            _session_thread = t
+        t.start()
     return json.dumps({"ok": True, "udid": udid, "port": http_port})
 
 
 def stop_session_json() -> str:
+    with _session_lifecycle_lock:
+        return _stop_session_json()
+
+
+def _stop_session_json() -> str:
     global _session_thread
+    _session_cancel.set()
     with _lock:
         loop = _session_loop
         stop_ev = _session_stop_event
         thread = _session_thread
-        _session_thread = None
+        task = _session_task
 
-    if loop is not None and stop_ev is not None:
+    if loop is not None:
         with contextlib.suppress(Exception):
-            loop.call_soon_threadsafe(stop_ev.set)
+            if task is not None:
+                loop.call_soon_threadsafe(task.cancel)
+            elif stop_ev is not None:
+                loop.call_soon_threadsafe(stop_ev.set)
 
     if thread is not None and thread.is_alive() and thread is not threading.current_thread():
         thread.join(timeout=4.0)
 
+    if thread is not None and thread.is_alive():
+        return json.dumps({"ok": False, "error": "La sesión anterior aún se está deteniendo"})
+    with _lock:
+        _session_thread = None
     _set_state("idle", "Esperando iPhone por USB-C", port=0, error=None)
     return json.dumps({"ok": True})
 

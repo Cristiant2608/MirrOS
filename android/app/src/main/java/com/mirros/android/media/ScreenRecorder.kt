@@ -56,8 +56,9 @@ class ScreenRecorder(private val context: Context) {
                 }
                 val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
                     ?: return false
-                val fd = context.contentResolver.openFileDescriptor(uri, "rw") ?: return false
                 mediaUri = uri
+                val fd = context.contentResolver.openFileDescriptor(uri, "rw")
+                    ?: throw IllegalStateException("No se pudo abrir el archivo de grabación")
                 pfd = fd
                 MediaMuxer(fd.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             } else {
@@ -69,13 +70,14 @@ class ScreenRecorder(private val context: Context) {
                 outputFile = file
                 MediaMuxer(file.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             }
+            // Own the muxer before addTrack/start, which may fail on unsupported codecs.
+            muxer = newMuxer
 
             val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_HEVC, width, height).apply {
                 setByteBuffer("csd-0", ByteBuffer.wrap(annexBCsd))
             }
             videoTrackIndex = newMuxer.addTrack(format)
             newMuxer.start()
-            muxer = newMuxer
             started = true
             awaitingKeyframe = true
             startTimeUs = 0L
@@ -101,13 +103,13 @@ class ScreenRecorder(private val context: Context) {
             }
             val ptsUs = (System.nanoTime() / 1000L - startTimeUs).coerceAtLeast(0L)
             val info = MediaCodec.BufferInfo().apply {
-                this.offset = 0
+                this.offset = offset
                 this.size = length
                 this.presentationTimeUs = ptsUs
                 this.flags = if (isKeyFrame) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
             }
             try {
-                muxer?.writeSampleData(videoTrackIndex, ByteBuffer.wrap(annexBFrame, offset, length), info)
+                muxer?.writeSampleData(videoTrackIndex, ByteBuffer.wrap(annexBFrame), info)
                 bytesWritten += length
             } catch (t: Throwable) {
                 Log.w(TAG, "writeSampleData failed: ${t.message}")
@@ -124,8 +126,9 @@ class ScreenRecorder(private val context: Context) {
 
     fun stop(): String? = synchronized(lock) {
         if (!isRecording) return null
-        val savedName = mediaUri?.toString() ?: outputFile?.absolutePath
-        cleanupLocked(deletePending = false)
+        val hasSamples = bytesWritten > 0
+        val savedName = if (hasSamples) mediaUri?.toString() ?: outputFile?.absolutePath else null
+        cleanupLocked(deletePending = !hasSamples)
         Log.i(TAG, "Recording stopped: $savedName ($bytesWritten bytes)")
         savedName
     }
@@ -143,6 +146,9 @@ class ScreenRecorder(private val context: Context) {
 
         val uri = mediaUri
         mediaUri = null
+        val file = outputFile
+        outputFile = null
+        if (deletePending) runCatching { file?.delete() }
         if (uri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             if (deletePending) {
                 runCatching { context.contentResolver.delete(uri, null, null) }

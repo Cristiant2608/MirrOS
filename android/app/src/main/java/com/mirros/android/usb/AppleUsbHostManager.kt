@@ -97,7 +97,7 @@ class AppleUsbHostManager(
                 addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+                context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
             } else {
                 @Suppress("UnspecifiedRegisterReceiverFlag")
                 context.registerReceiver(receiver, filter)
@@ -177,6 +177,8 @@ class AppleUsbHostManager(
     }
 
     private fun openAndAttach(device: UsbDevice) {
+        if (!isAppleIosDevice(device) || !usbManager.hasPermission(device) ||
+            usbManager.deviceList[device.deviceName] != device) return
         if (attached.containsKey(device.deviceName)) return
         val conn = try {
             usbManager.openDevice(device)

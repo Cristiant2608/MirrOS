@@ -8,8 +8,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.mirros.android.MainActivity
 import com.mirros.android.R
@@ -25,14 +27,22 @@ class MirrosForegroundService : Service() {
         private const val EXTRA_STATUS = "status"
 
         fun start(context: Context, status: String = "Duplicación USB activa") {
+            if (!hasAuthorizedUsbDevice(context)) return
             val intent = Intent(context, MirrosForegroundService::class.java).apply {
                 putExtra(EXTRA_STATUS, status)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
                 context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            } catch (e: IllegalStateException) {
+                Log.w("MirrosForegroundService", "Foreground start is not allowed", e)
+            } catch (e: SecurityException) {
+                Log.w("MirrosForegroundService", "USB permission was revoked", e)
             }
+        }
+
+        private fun hasAuthorizedUsbDevice(context: Context): Boolean {
+            val usb = context.getSystemService(UsbManager::class.java)
+            return usb.deviceList.values.any { it.vendorId == 0x05AC && usb.hasPermission(it) }
         }
 
         fun stop(context: Context) {
@@ -48,16 +58,25 @@ class MirrosForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!hasAuthorizedUsbDevice(this)) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         val status = intent?.getStringExtra(EXTRA_STATUS) ?: "Duplicación USB activa"
         val notification = buildNotification(status)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIF_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-            )
-        } else {
-            startForeground(NOTIF_ID, notification)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIF_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                )
+            } else {
+                startForeground(NOTIF_ID, notification)
+            }
+        } catch (e: SecurityException) {
+            Log.w("MirrosForegroundService", "USB permission was revoked during startup", e)
+            stopSelf(startId)
         }
         return START_NOT_STICKY
     }

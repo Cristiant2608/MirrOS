@@ -39,7 +39,8 @@ Port completamente autónomo de [MirrOS](https://github.com/Cristiant2608/MirrOS
 ## Instalación y conexión
 
 ### 1. Instalar el APK
-- APK listo para instalar: `MirrOS-Android/MirrOS-Android-arm64.apk` (también en `android/app/build/outputs/apk/debug/app-debug.apk`).
+- Descarga `MirrOS-Android-arm64.apk` de la versión **Android preview** más reciente en [Releases](https://github.com/Cristiant2608/MirrOS/releases). Los controles del PR también publican el APK como artefacto en [Android ARM64 APK](https://github.com/Cristiant2608/MirrOS/actions/workflows/android.yml).
+- Estas compilaciones usan firma de depuración y se publican como versiones preliminares. La firma puede cambiar entre compilaciones: si Android rechaza una actualización por firma incompatible, desinstala la versión previa antes de instalar (esto elimina ajustes y registros de emparejamiento locales).
 - Por ADB:
   ```bash
   adb install -r MirrOS-Android-arm64.apk
@@ -66,8 +67,8 @@ Requisitos detectados y utilizados localmente:
 - Python 3.12 (usado por Chaquopy en tiempo de compilación)
 
 ```powershell
-cd MirrOS-Android/android
-.\gradlew.bat :app:assembleDebug --no-daemon
+cd android
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
 ```
 
 El APK generado queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
@@ -75,6 +76,8 @@ El APK generado queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
 ---
 
 ## Pruebas reales realizadas (Galaxy Tab A9 + iPhone Air)
+
+Los resultados siguientes fueron reportados por el autor del port. No sustituyen una prueba física del APK exacto publicado por CI. La revisión del PR comprueba compilación limpia, lint, conversión HEVC, cancelación de sesiones y controles de escritorio; la validación USB/audio/grabación en hardware de esta revisión está pendiente.
 
 Probado en hardware real (**Samsung Galaxy Tab A9 / SM-X110 / Android 16** conectado por cable **USB-C a USB-C** a **iPhone Air / iOS 27.2.1**, sin PC ni Wi-Fi para la duplicación):
 

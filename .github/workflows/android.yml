@@ -55,7 +55,10 @@ jobs:
           MIRROS_ANDROID_PYTHON: python3
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
+
+      - name: Test Android session lifecycle
+        run: python -m unittest discover -s tests -p test_android_backend.py -v
 
       - name: Stage APK artifact
         run: |
@@ -69,3 +72,38 @@ jobs:
           path: artifacts/MirrOS-Android-arm64.apk
           if-no-files-found: error
           compression-level: 0
+
+  publish-android-preview:
+    needs: build-android
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: MirrOS-Android-arm64
+          path: release
+      - name: Publish tested Android preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          tag="android-v${version}-preview.${GITHUB_RUN_NUMBER}"
+          cd release
+          sha256sum MirrOS-Android-arm64.apk > SHA256SUMS-Android.txt
+          cat > notes.md <<'EOF'
+          Standalone Android ARM64 preview for direct USB iPhone mirroring.
+
+          Install `MirrOS-Android-arm64.apk` on Android 8.0+ (ARM64). See [setup and limitations](https://github.com/Cristiant2608/MirrOS/blob/main/ANDROID_PORT.md).
+
+          This is a debug-signed preview, not a production release. CI verifies compilation, Android lint, HEVC unit tests, and session shutdown tests. USB mirroring, audio, rotation, and recording still require confirmation on physical hardware for this exact build. Debug signatures may change between builds, requiring uninstalling the previous preview (which removes local settings and pairing records).
+          EOF
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Android preview already published: $tag"
+          else
+            gh release create "$tag" MirrOS-Android-arm64.apk SHA256SUMS-Android.txt \
+              --target "$GITHUB_SHA" --title "MirrOS Android ${version} preview ${GITHUB_RUN_NUMBER}" \
+              --notes-file notes.md --prerelease --latest=false
+          fi

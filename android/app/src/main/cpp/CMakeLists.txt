@@ -7,6 +7,11 @@ set(LIBPLIST_DIR "${THIRD_PARTY}/libplist")
 set(GLUE_DIR "${THIRD_PARTY}/libimobiledevice-glue")
 set(USBMUXD_DIR "${THIRD_PARTY}/usbmuxd")
 
+# Vendored sources have no libusb Git metadata or autotools generation step.
+# Generate the optional build description in the build tree on every clean build.
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/version_describe.h"
+    "#ifndef LIBUSB_DESCRIBE\n#define LIBUSB_DESCRIBE \"1.0.30-mirros-android\"\n#endif\n")
+
 # ---------------------------------------------------------
 # 1. libusb (static, Android usbfs + LIBUSB_OPTION_NO_DEVICE_DISCOVERY)
 # ---------------------------------------------------------
@@ -24,7 +29,7 @@ add_library(usb10 STATIC
 )
 target_include_directories(usb10
     PUBLIC ${LIBUSB_DIR}/libusb
-    PRIVATE ${LIBUSB_DIR}/android ${LIBUSB_DIR}/libusb/os
+    PRIVATE ${LIBUSB_DIR}/android ${LIBUSB_DIR}/libusb/os ${CMAKE_CURRENT_BINARY_DIR}
 )
 target_compile_options(usb10 PRIVATE -Wno-unused-parameter -Wno-sign-compare -pthread)
 

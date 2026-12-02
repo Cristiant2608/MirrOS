@@ -256,7 +256,9 @@ class HevcVideoPlayer(
                             gotKeyframe = true
                         }
 
-                        HevcDecoderConfig.convertHvccToAnnexBInPlace(reusableBuf, payloadOffset, payloadLen)
+                        check(HevcDecoderConfig.convertHvccToAnnexBInPlace(reusableBuf, payloadOffset, payloadLen)) {
+                            "Paquete HEVC truncado o inválido"
+                        }
 
                         // Tee to ScreenRecorder if active
                         if (screenRecorder?.isRecording == true) {
