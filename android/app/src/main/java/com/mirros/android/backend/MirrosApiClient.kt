@@ -371,6 +371,7 @@ class MirrosApiClient(private val port: Int) {
                 .post(json.toString().toRequestBody(JSON_MEDIA))
                 .build()
             httpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
                 val str = resp.body?.string() ?: return@use null
                 if (str == "ok") JSONObject().put("status", "ok")
                 else runCatching { JSONObject(str) }.getOrElse {
