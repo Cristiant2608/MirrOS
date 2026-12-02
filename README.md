@@ -1,8 +1,9 @@
-# MirrOS — iPhone Screen Mirroring & USB Control for Windows and Linux (`scrcpy` for iOS)
+# MirrOS — iPhone Screen Mirroring & USB Control for Windows, Linux, and Android (`scrcpy` for iOS)
 
 <p align="center">
   <strong>🇺🇸 English</strong> ·
   <strong><a href="README.es.md">🇪🇸 Leer en Español</a></strong> ·
+  <strong><a href="ANDROID_PORT.md">🤖 Android Port</a></strong> ·
   <strong><a href="https://cristiant2608.github.io/mirros/">🌐 Official Website</a></strong> ·
   <strong><a href="https://github.com/Cristiant2608/mirros/releases/latest">⬇️ Download Latest Release (v1.4.0)</a></strong>
 </p>
@@ -10,12 +11,13 @@
 [![Latest Release](https://img.shields.io/github/v/release/Cristiant2608/mirros?label=release&color=5269c4)](https://github.com/Cristiant2608/mirros/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Cristiant2608/mirros/total?label=downloads&color=247454)](https://github.com/Cristiant2608/mirros/releases)
 [![Desktop Packages CI](https://github.com/Cristiant2608/mirros/actions/workflows/packages.yml/badge.svg)](https://github.com/Cristiant2608/mirros/actions/workflows/packages.yml)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64-blue)](https://github.com/Cristiant2608/mirros/releases/latest)
+[![Android APK CI](https://github.com/Cristiant2608/mirros/actions/workflows/android.yml/badge.svg)](https://github.com/Cristiant2608/mirros/actions/workflows/android.yml)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Android%20ARM64-blue)](https://github.com/Cristiant2608/mirros/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
-**MirrOS** is an open-source **iPhone screen mirroring, real-time audio streaming, screen recording, and USB HID control** application for **Windows and Linux** — bringing a native **`scrcpy`-like experience to iOS 17.4 and iOS 18** over a standard USB cable without jailbreak or a Mac.
+**MirrOS** is an open-source **iPhone screen mirroring, real-time audio streaming, screen recording, and USB HID control** application for **Windows, Linux, and Android (ARM64)** — bringing a native **`scrcpy`-like experience to iOS 17.4+** over a standard USB cable without jailbreak, root, or a Mac.
 
-Powered by `pymobiledevice3` and Apple CoreDevice services, MirrOS provides a unified **React + Electron desktop application** and command-line interface (`mirros` / `ios-scrcpy`) with built-in **English (`EN`) and Spanish (`ES`)** language switching.
+Powered by `pymobiledevice3` and Apple CoreDevice services, MirrOS provides a unified **React + Electron desktop application**, a command-line interface (`mirros` / `ios-scrcpy`), and a **standalone native Android ARM64 app** (`android/`) with an embedded JNI `usbmuxd` (`libusb` + `libplist`), hardware `MediaCodec` HEVC decoding, native AAC-ELD USB audio, and automatic fullscreen landscape rotation over a direct USB-C cable.
 
 ![MirrOS Desktop Studio interactive demo showing simulated iPhone mirroring, Notes typing, audio, clipboard sync, language switching, and themes](docs/screenshots/mirros-demo.gif)
 
@@ -101,6 +103,7 @@ Powered by `pymobiledevice3` and Apple CoreDevice services, MirrOS provides a un
 | **Visual Multi-iPhone Switcher & Per-Device Presets** | Live USB device picker in Desktop Studio to switch between multiple connected iPhones without CLI `--udid`, with local per-UDID saved presets (theme, floating size/bounds, display mode, auto-dim, and always-on-top). |
 | **Live iOS Performance & Accessibility Toggles** | Toggle *Reduce Motion*, *Reduce Transparency*, and *Increase Contrast* live on the iPhone via CoreDevice to prevent hardware encoder resolution drops during animations. |
 | **Bilingual Interface (`EN` / `ES`)** | English by default with instant 1-click translation to Spanish in both the Floating Phone bar and Studio toolbar. |
+| **Standalone Android ARM64 Support (Direct USB-C)** | Mirror and control an iPhone directly from an Android phone or tablet (Android 8.0+ / ARM64, no root, no PC, no Wi-Fi) with embedded JNI `usbmuxd`, hardware `MediaCodec` HEVC decoding, native AAC-ELD USB audio, direct MP4 recording, and automatic edge-to-edge landscape fullscreen rotation. See [Android Port Guide](ANDROID_PORT.md). |
 
 ---
 
@@ -133,6 +136,7 @@ chmod +x Mirros-1.4.0-Linux-x64.AppImage
 4. **USB Driver / Service**:
    - **Windows:** *Apple Mobile Device Service* (installed via Apple Devices or iTunes).
    - **Linux:** `usbmuxd` service running (`sudo systemctl start usbmuxd`). On Wayland, install `wl-clipboard` for cross-app clipboard sharing.
+   - **Android (ARM64):** Android 8.0+ (API 26+) device with **USB Host / OTG** support and a **USB-C to USB-C data cable** (no root required — `usbmuxd` is bundled inside the APK). Set Android's USB notification to **"USB controlled by: This device"** (`data_role=host`) if needed.
 5. **Internet connection** may be needed on the very first run so `pymobiledevice3` can fetch the matching Apple Developer Disk Image (DDI).
 
 ---
@@ -177,6 +181,18 @@ To build standalone distributables locally:
 - **Linux AppImage:** `./build-linux.sh` → outputs to `dist/linux/`
 - **Windows Portable EXE:** `./build-windows.ps1` → outputs to `dist/windows/`
 
+### Building the Android App (ARM64 APK) from Source
+
+Requires JDK 17/21, Android SDK (`compileSdk 36`, NDK `27.1.12297006`, CMake `3.22.1`), and Python 3.12 (used at build time by Chaquopy):
+
+```bash
+cd android
+./gradlew :app:assembleDebug --no-daemon
+# Output: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+On Windows PowerShell use `.\gradlew.bat :app:assembleDebug --no-daemon`. Full architecture, USB-C setup, hardware test results, and known limitations are documented in [ANDROID_PORT.md](ANDROID_PORT.md) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
 ---
 
 ## Command-Line Interface (`mirros` / `ios-scrcpy`)
@@ -220,8 +236,8 @@ To build standalone distributables locally:
 
 ## Frequently Asked Questions (FAQ)
 
-### Can I mirror and control my iPhone on Linux or Windows without a Mac?
-Yes. MirrOS uses iOS 17.4+ CoreDevice services over a standard USB data cable via `pymobiledevice3`, providing full screen mirroring, audio playback, and USB HID mouse/keyboard control on Linux and Windows.
+### Can I mirror and control my iPhone on Linux, Windows, or Android without a Mac?
+Yes. MirrOS uses iOS 17.4+ CoreDevice services over a standard USB data cable via `pymobiledevice3`, providing full screen mirroring, audio playback, and USB HID touch/mouse/keyboard control on Linux, Windows, and Android ARM64 tablets/phones (with no root or PC required on Android).
 
 ### Does MirrOS require Jailbreak or a paid Apple Developer account?
 No. You only need to enable **Developer Mode** in *Settings → Privacy & Security → Developer Mode* on your iPhone and tap **"Trust This Computer"** when connecting over USB.
@@ -234,6 +250,7 @@ MirrOS starts in **English (`EN`)** by default. Click the **`🇺🇸 EN` / `�
 ## Documentation & Project Links
 
 - [🇪🇸 Documentación principal en Español (README.es.md)](README.es.md)
+- [🤖 Android ARM64 Port Guide (ANDROID_PORT.md)](ANDROID_PORT.md)
 - [Usage Guide](docs/USAGE.md) ([Español](docs/USO.md))
 - [Architecture Overview](docs/ARCHITECTURE.md) ([Español](docs/ARQUITECTURA.md))
 - [Compatibility & Troubleshooting](docs/COMPATIBILITY.md) ([Español](docs/COMPATIBILIDAD.md))
@@ -243,8 +260,9 @@ MirrOS starts in **English (`EN`)** by default. Click the **`🇺🇸 EN` / `�
 - [Contributing Guidelines](CONTRIBUTING.md)
 - [Security Policy](SECURITY.md)
 - [Changelog](CHANGELOG.md)
+- [Third-Party Licenses (Android Port)](THIRD_PARTY_LICENSES.md)
 
-MirrOS is released under the [MIT License](LICENSE). Third-party dependencies retain their own licenses; see [NOTICE](desktop/NOTICE.txt).
+MirrOS is released under the [MIT License](LICENSE). Third-party dependencies retain their own licenses; see [NOTICE](desktop/NOTICE.txt) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 ---
 

@@ -61,6 +61,18 @@ iOS y commit. Usa un campo de texto y contenido de prueba; no adjuntes datos
 personales del teléfono. La compilación Windows y la compatibilidad de glibc del
 AppImage de publicación se validan mediante CI en sus plataformas nativas.
 
+## Registro de validación Android ARM64 — 2026-12-01
+
+Entorno físico: **Samsung Galaxy Tab A9 (`SM-X110`, Android 16, `arm64-v8a`)** conectada directamente por cable **USB-C a USB-C** a un **iPhone Air (iOS 27.2.1)** sin PC, sin servidor externo, sin Wi-Fi durante la duplicación y sin root.
+
+- [x] `usbmuxd` nativo embebido (`libusb 1.0.30` + `libplist` + JNI) recibiendo `UsbDeviceConnection.fileDescriptor`.
+- [x] Emparejamiento Lockdown, verificación de Modo Desarrollador y túnel `UserspaceRsdTunnel` (`pmd-pytcp`) sin root.
+- [x] Decodificación HEVC por hardware (`c2.mtk.hevc.decoder`, `1264 × 2752`) directo a `TextureView` con rotación automática a pantalla completa landscape.
+- [x] Audio USB AAC-ELD nativo (`c2.android.aac.decoder` perfil 39 → `AudioTrack` baja latencia).
+- [x] Control táctil/teclado HID por WebSocket binario (`mirros-control-v1`), batería, listado de apps, visor DVT de cámara, capturas PNG y grabación MP4 directa.
+
+Consulta todos los detalles y limitaciones físicas de energía USB-C en [ANDROID_PORT.md](../ANDROID_PORT.md).
+
 ## Cámara y micrófono del iPhone
 
 El transporte CoreDevice utilizado no permite usar la cámara o el micrófono del

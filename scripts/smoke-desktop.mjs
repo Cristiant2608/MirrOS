@@ -32,7 +32,7 @@ async function evaluate(expression) {
   if (reply.error || reply.result.exceptionDetails) throw Error(JSON.stringify(reply.error || reply.result.exceptionDetails));
   return reply.result.result.value;
 }
-async function attach(previousId) {
+async function attach(previousId, mode = 'studio') {
   let page;
   for (let i = 0; i < 120; i++) {
     if (child.exitCode !== null) throw Error(`Desktop exited: ${logs.slice(-4000)}`);
@@ -50,19 +50,24 @@ async function attach(previousId) {
   await new Promise((resolve, reject) => {const timer = setTimeout(() => reject(Error('Debugger connection timed out')), 5000); ws.onopen = () => {clearTimeout(timer); resolve();}; ws.onerror = error => {clearTimeout(timer); reject(error);};});
   ws.onmessage = event => {const message = JSON.parse(event.data); pending.get(message.id)?.(message); pending.delete(message.id);};
   let ready = false;
+  const layout = mode === 'phone'
+    ? "document.querySelector('.floating-app') && document.querySelector('.control-drag')"
+    : "document.querySelector('.studio') && document.querySelector('.controls-tab')";
   for (let i = 0; i < 100; i++) {
-    ready = await evaluate("Boolean(window.mirros && document.querySelector('canvas'))");
+    // A canvas exists in the initial React render before asynchronous IPC state
+    // selects the requested layout. Wait for that layout as well as the preload.
+    ready = await evaluate(`Boolean(window.mirros && document.querySelector('canvas') && (${layout}))`);
     if (ready) break;
     await pause(100);
   }
-  assert(ready, `Preload and React did not become ready: ${logs.slice(-4000)}`);
+  assert(ready, `Preload and React ${mode} layout did not become ready: ${logs.slice(-4000)}`);
 }
 try {
   await attach();
   assert.equal((await evaluate('window.mirros.state()')).version, expectedVersion);
   assert(await evaluate("document.querySelector('.studio') !== null && document.querySelector('.controls-tab') !== null"));
   await evaluate("window.mirros.action('mode','phone')");
-  await attach(pageId);
+  await attach(pageId, 'phone');
   assert(await evaluate("document.querySelector('.floating-app') !== null && document.querySelector('.control-drag') !== null"));
   await evaluate("window.mirros.action('mode','studio')");
   await attach(pageId);

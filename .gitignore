@@ -34,3 +34,15 @@ htmlcov/
 
 # CI package staging
 artifacts/
+
+# Android port build artifacts & local SDK paths
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks

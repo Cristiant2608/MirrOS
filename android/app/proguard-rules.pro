@@ -1,0 +1,2 @@
+-keep class com.mirros.android.usb.NativeUsbmuxd { *; }
+-keep class com.chaquo.python.** { *; }
