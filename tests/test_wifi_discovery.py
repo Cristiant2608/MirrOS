@@ -34,7 +34,8 @@ class WifiDiscoveryTests(unittest.TestCase):
             SimpleNamespace(serial="usb-only", connection_type="USB"),
             SimpleNamespace(serial="usb-only", connection_type="Network"),
         ]
-        with patch("pymobiledevice3.usbmux.list_devices", new=AsyncMock(return_value=devices)):
+        with patch("pymobiledevice3.usbmux.list_devices", new=AsyncMock(return_value=devices)), \
+             patch("mirros.wifi_tunnel.discover_remote_pairing_devices", new=AsyncMock(return_value=[])):
             result = list_connected_devices(include_wifi=True)
         self.assertEqual(result, ["shared-1", "wifi-only", "usb-only"])
 

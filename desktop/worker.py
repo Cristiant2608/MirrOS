@@ -38,17 +38,9 @@ def main():
         raise SystemExit(2)
     args = sys.argv[2:]
     if command == 'prepare':
+        from mirros.wifi_tunnel import install_wifi_userspace_fallback
+        install_wifi_userspace_fallback()
         sys.argv = ['pymobiledevice3', 'mounter', 'auto-mount', *args]
-        try:
-            runpy.run_module('pymobiledevice3', run_name='__main__')
-        except SystemExit as exc:
-            if exc.code not in (None, 0):
-                # Wi-Fi RemotePairing sessions do not require USB usbmuxd auto-mount.
-                from mirros.wifi_tunnel import discover_remote_pairing_devices
-                if asyncio.run(discover_remote_pairing_devices()):
-                    return
-                raise
-        return
     else:
         from mirros.backend import configure_viewer
         configure_viewer()

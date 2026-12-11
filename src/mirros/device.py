@@ -62,7 +62,7 @@ def list_device_connections(include_wifi: bool = False) -> dict[str, str]:
             try:
                 from mirros.wifi_tunnel import discover_remote_pairing_devices
 
-                for dev in await asyncio.wait_for(discover_remote_pairing_devices(), timeout=3):
+                for dev in await asyncio.wait_for(discover_remote_pairing_devices(), timeout=6.5):
                     udid = dev.get("udid")
                     if udid and udid not in connections:
                         connections[udid] = "Wi-Fi"
@@ -223,7 +223,7 @@ async def inspect_connected_devices(
         try:
             from mirros.wifi_tunnel import discover_remote_pairing_devices
 
-            wifi_devices = await asyncio.wait_for(discover_remote_pairing_devices(), timeout=4)
+            wifi_devices = await asyncio.wait_for(discover_remote_pairing_devices(), timeout=6.5)
             for dev in wifi_devices:
                 udid = dev.get("udid")
                 if not udid or udid in seen_udids:
