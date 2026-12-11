@@ -1,19 +1,31 @@
-# MirrOS — Wireless Wi-Fi & USB iPhone Screen Mirroring and Control for Windows, Linux, and Android (`scrcpy` for iOS)
+<p align="center">
+  <img src="desktop/icon.png" width="88" height="88" alt="MirrOS Logo" />
+</p>
+
+<h1 align="center">MirrOS</h1>
+
+<p align="center">
+  <strong>Wireless Wi-Fi &amp; USB iPhone Screen Mirroring, Audio, 60 FPS Recording &amp; HID Control</strong><br />
+  <em>The open-source <code>scrcpy</code> for iOS 17.4+ on Windows, Linux, and Android — no Mac, no root, no jailbreak.</em>
+</p>
 
 <p align="center">
   <strong>🇺🇸 English</strong> ·
-  <strong><a href="README.es.md">🇪🇸 Leer en Español</a></strong> ·
+  <strong><a href="README.es.md">🇪🇸 Español</a></strong> ·
   <strong><a href="ANDROID_PORT.md">🤖 Android Port</a></strong> ·
-  <strong><a href="https://cristiant2608.github.io/mirros/">🌐 Official Website</a></strong> ·
-  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Download Latest Release (v1.5.0)</a></strong>
+  <strong><a href="https://cristiant2608.github.io/MirrOS/">🌐 Website</a></strong> ·
+  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Download v1.5.0</a></strong> ·
+  <strong><a href="https://github.com/Cristiant2608/MirrOS/discussions">💬 Discussions</a></strong>
 </p>
 
-[![Latest Release](https://img.shields.io/github/v/release/Cristiant2608/mirros?label=release&color=5269c4)](https://github.com/Cristiant2608/mirros/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Cristiant2608/mirros/total?label=downloads&color=247454)](https://github.com/Cristiant2608/mirros/releases)
-[![Desktop Packages CI](https://github.com/Cristiant2608/mirros/actions/workflows/packages.yml/badge.svg)](https://github.com/Cristiant2608/mirros/actions/workflows/packages.yml)
-[![Android APK CI](https://github.com/Cristiant2608/mirros/actions/workflows/android.yml/badge.svg)](https://github.com/Cristiant2608/mirros/actions/workflows/android.yml)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Android%20ARM64-blue)](https://github.com/Cristiant2608/mirros/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+<p align="center">
+  <a href="https://github.com/Cristiant2608/MirrOS/releases/latest"><img src="https://img.shields.io/github/v/release/Cristiant2608/MirrOS?label=release&color=5269c4" alt="Latest Release" /></a>
+  <a href="https://github.com/Cristiant2608/MirrOS/releases"><img src="https://img.shields.io/github/downloads/Cristiant2608/MirrOS/total?label=downloads&color=247454" alt="Downloads" /></a>
+  <a href="https://github.com/Cristiant2608/MirrOS/actions/workflows/packages.yml"><img src="https://github.com/Cristiant2608/MirrOS/actions/workflows/packages.yml/badge.svg" alt="Desktop Packages CI" /></a>
+  <a href="https://github.com/Cristiant2608/MirrOS/actions/workflows/android.yml"><img src="https://github.com/Cristiant2608/MirrOS/actions/workflows/android.yml/badge.svg" alt="Android APK CI" /></a>
+  <a href="https://github.com/Cristiant2608/MirrOS/releases/latest"><img src="https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Android%20ARM64-blue" alt="Platforms" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="License: MIT" /></a>
+</p>
 
 **MirrOS** is an open-source **iPhone screen mirroring, real-time audio streaming, 60 FPS screen recording, and HID control** application for **Windows, Linux, and Android (ARM64)** — bringing a native **`scrcpy`-like experience to iOS 17.4+** over **USB or Wireless local Wi-Fi** without jailbreak, root, or a Mac.
 
