@@ -137,7 +137,7 @@ chaquopy {
             install("pillow==11.0.0")
             install("psutil==7.1.3")
 
-            // Pure-Python runtime dependencies for pymobiledevice3 11.32.0 + MirrOS
+            // Pure-Python runtime dependencies for pymobiledevice3 11.72.1 + MirrOS
             install("typing_extensions>=4.1.0")
             install("packaging>=24.0")
             install("asn1>=2.7.0")
@@ -173,7 +173,7 @@ chaquopy {
             install("pygments")
 
             // Exact pinned pymobiledevice3 required by MirrOS
-            install("pymobiledevice3==11.32.0")
+            install("pymobiledevice3==11.72.1")
         }
     }
     sourceSets {
