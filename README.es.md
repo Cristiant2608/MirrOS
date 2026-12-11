@@ -1,11 +1,11 @@
-# MirrOS — Duplicación y control de iPhone por USB en Windows, Linux y Android (`scrcpy` para iOS)
+# MirrOS — Duplicación y control de iPhone por Wi-Fi inalámbrico y USB en Windows, Linux y Android (`scrcpy` para iOS)
 
 <p align="center">
   <strong><a href="README.md">🇺🇸 Read in English</a></strong> ·
   <strong>🇪🇸 Español</strong> ·
   <strong><a href="ANDROID_PORT.md">🤖 Port para Android</a></strong> ·
   <strong><a href="https://cristiant2608.github.io/mirros/">🌐 Sitio Web Oficial</a></strong> ·
-  <strong><a href="https://github.com/Cristiant2608/mirros/releases/latest">⬇️ Descargar última versión (v1.4.0)</a></strong>
+  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Descargar última versión (v1.5.0)</a></strong>
 </p>
 
 [![Última versión](https://img.shields.io/github/v/release/Cristiant2608/mirros?label=versi%C3%B3n&color=5269c4)](https://github.com/Cristiant2608/mirros/releases/latest)
@@ -15,7 +15,7 @@
 [![Plataformas](https://img.shields.io/badge/plataformas-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Android%20ARM64-blue)](https://github.com/Cristiant2608/mirros/releases/latest)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
 
-**MirrOS** permite ver la pantalla, escuchar el audio, grabar vídeo y controlar tu **iPhone por USB desde Windows, Linux y Android (ARM64)** con baja latencia (alternativa de código abierto estilo `scrcpy` para iOS 17.4+, sin jailbreak, sin root y sin Mac). Incluye aplicación de escritorio (**React + Electron**), herramienta CLI (`mirros` / `ios-scrcpy`) y **app nativa autónoma para Android ARM64** (`android/`) con `usbmuxd` nativo integrado (`libusb` + `libplist`), decodificación HEVC por hardware (`MediaCodec`), audio AAC-ELD por USB y rotación automática a pantalla completa en horizontal mediante un cable directo USB-C.
+**MirrOS** permite ver la pantalla, escuchar el audio en tiempo real, grabar vídeo a 60 FPS y controlar tu **iPhone por Wi-Fi local (sin cable) o por USB desde Windows, Linux y Android (ARM64)** con baja latencia (alternativa de código abierto estilo `scrcpy` para iOS 17.4+, sin jailbreak, sin root y sin Mac). Incluye aplicación de escritorio (**React + Electron**), herramienta CLI (`mirros` / `ios-scrcpy`) y **app nativa autónoma para Android ARM64** (`android/`) con `usbmuxd` nativo integrado (`libusb` + `libplist`), decodificación HEVC por hardware (`MediaCodec`), audio AAC-ELD por USB y rotación automática a pantalla completa en horizontal mediante un cable directo USB-C.
 
 ![Demo interactiva de MirrOS mostrando la pantalla simulada del iPhone, escritura en Notas, audio, portapapeles, cambio de idioma EN/ES y temas](docs/screenshots/mirros-demo.gif)
 

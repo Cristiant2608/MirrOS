@@ -6,6 +6,7 @@
 - **Android Documentation & CI:** Adds `ANDROID_PORT.md`, `THIRD_PARTY_LICENSES.md`, Android build workflow (`.github/workflows/android.yml`), and hardware validation notes (Samsung Galaxy Tab A9 / Android 16 + iPhone Air / iOS 27.2.1).
 
 # 1.5.0
+- **Conexión inalámbrica Wi-Fi (sin cable y sin root):** Duplicación de video HEVC, audio estéreo y control HID por Wi-Fi local mediante RemotePairing (Bonjour + QUIC), con botón **Habilitar Wi-Fi** de un clic en la app de escritorio y detección automática al desconectar el cable USB.
 - Añade perfiles de calidad, selección de formato y mezcla de audio del iPhone a la grabación de escritorio.
 - Añade portugués, francés y alemán, y un diálogo para escribir y pegar texto Unicode desde Estudio o la ventana flotante.
 - Admite arrastrar imágenes, texto y enlaces al portapapeles del iPhone y usa I420 como alternativa de video por software en Chromium.

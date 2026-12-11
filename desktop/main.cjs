@@ -292,6 +292,7 @@ async function start() {
       }
       case 'disconnect': await session.disconnect(); return;
       case 'retry': await session.retry(); return;
+      case 'enableWifi': return await session.enableWifi(state.device?.udid);
       case 'device': await session.select(value); return;
       case 'resetDevicePreset': {
         const udid = normalizeUdid(state.device?.udid);

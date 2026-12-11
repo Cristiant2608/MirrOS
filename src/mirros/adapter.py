@@ -123,6 +123,8 @@ def check_backend_contract(module):
 
 
 def configure_viewer() -> None:
+    from mirros.wifi_tunnel import install_wifi_userspace_fallback
+    install_wifi_userspace_fallback()
     from pymobiledevice3.remote.core_device import screen_stream
     if getattr(screen_stream, '_mirros_configured', False):
         return

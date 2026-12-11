@@ -109,7 +109,7 @@ def prepare_device(udid: str, userspace: bool, log_path: Path, *, connection_typ
         return False
     if userspace and info.get("userspace_supported") is False:
         userspace = False
-    command = [sys.executable, "-m", "pymobiledevice3", "mounter", "auto-mount"]
+    command = [sys.executable, "-m", "mirros.backend", "mounter", "auto-mount"]
     if userspace:
         command.append("--userspace")
     else:
