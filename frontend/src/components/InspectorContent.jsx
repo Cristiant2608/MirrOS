@@ -28,8 +28,23 @@ export const InspectorContent = memo(function InspectorContent({
   const qNames = t.studio.qualityNames;
   const [dimNameInput, setDimNameInput] = useState(dimShortcutName);
   const [restoreNameInput, setRestoreNameInput] = useState(restoreShortcutName);
+  const [wifiBusy, setWifiBusy] = useState(false);
+  const [wifiNote, setWifiNote] = useState('');
   useEffect(() => { setDimNameInput(dimShortcutName); }, [dimShortcutName]);
   useEffect(() => { setRestoreNameInput(restoreShortcutName); }, [restoreShortcutName]);
+  const handleEnableWifi = async () => {
+    if (wifiBusy || !window.mirros?.action) return;
+    setWifiBusy(true);
+    setWifiNote('');
+    try {
+      const res = await window.mirros.action('enableWifi');
+      setWifiNote(res?.ok ? s.wifiReady : s.wifiFailed);
+    } catch {
+      setWifiNote(s.wifiFailed);
+    } finally {
+      setWifiBusy(false);
+    }
+  };
   return (
     <div className="inspector-content" key={tab}>
       {tab === 'phone' && <>
@@ -38,6 +53,14 @@ export const InspectorContent = memo(function InspectorContent({
             <div className="info-row"><span>{s.name}</span><strong>{state.device?.name || 'iPhone'}</strong></div>
             <div className="info-row"><span>{s.connection}</span><strong>{connected ? (state.device?.connection || 'USB') : s.notConnected}</strong></div>
             {state.device?.version && <div className="info-row"><span>{s.version}</span><strong>iOS {state.device.version}</strong></div>}
+            {connected && (state.device?.connection || 'USB') === 'USB' && typeof window !== 'undefined' && window.mirros?.action && (
+              <div className="info-row" style={{flexDirection:'column',alignItems:'stretch',gap:'6px'}}>
+                <button type="button" className="text-action" disabled={wifiBusy} onClick={handleEnableWifi}>
+                  {wifiBusy ? s.enablingWifi : s.enableWifi}
+                </button>
+                {wifiNote && <small className="setting-note">{wifiNote}</small>}
+              </div>
+            )}
             {Array.isArray(state.devices) && state.devices.length > 1 && (
               <div className="device-switcher" role="group" aria-label={s.connectedIphones}>
                 <span className="device-switcher-label">{s.connectedIphones} ({state.devices.length})</span>

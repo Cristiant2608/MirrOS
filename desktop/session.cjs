@@ -216,6 +216,10 @@ function createSession({workerArgs, publish, getState, writeLog, fetchRequest = 
   async function diagnostics() {
     return await workerResult(['diagnostics'], 15000);
   }
-  return {scan, disconnect, retry, select, close, diagnostics, get port() {return backendPort;}};
+  async function enableWifi(udid) {
+    if (!udid) return {ok: false, error: 'No USB device selected.'};
+    return await workerResult(['enable-wifi', String(udid)], 15000);
+  }
+  return {scan, disconnect, retry, select, close, diagnostics, enableWifi, get port() {return backendPort;}};
 }
 module.exports = {createSession};

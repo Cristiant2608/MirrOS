@@ -25,6 +25,15 @@ def main():
         from mirros.diagnostics import collect_report
         print(json.dumps(collect_report(probe_usb=True), ensure_ascii=False), flush=True)
         return
+    if command == 'enable-wifi':
+        udid = sys.argv[2] if len(sys.argv) > 2 else ''
+        try:
+            from mirros.device import enable_wifi_connections
+            ok = asyncio.run(enable_wifi_connections(udid))
+            print(json.dumps({'ok': bool(ok)}, ensure_ascii=False), flush=True)
+        except Exception as error:
+            print(json.dumps({'ok': False, 'error': str(error)}, ensure_ascii=False), flush=True)
+        return
     if command not in ('prepare', 'serve'):
         raise SystemExit(2)
     args = sys.argv[2:]

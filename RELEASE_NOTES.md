@@ -18,7 +18,7 @@ Standalone packages bundle Electron, Python, and the MirrOS backend. Neither Pyt
 - **Text and clipboard / Texto y portapapeles**. Use `Ctrl+Shift+T` to compose and paste Unicode text into a selected iPhone text field. Drop images, text, or URLs onto the viewer to send them to the iPhone clipboard.
 - **Languages / Idiomas**. Choose between English, Spanish, Portuguese, French, and German.
 - **Software video / Video por software**. The Chromium viewer can use I420 frames with supported WebCodecs implementations.
-- **Local Wi-Fi / Wi-Fi local**. The CLI includes an experimental discovery option for USB-paired iPhones. USB is the default connection.
+- **Wireless Wi-Fi Mirroring & Control / Duplicación y control por Wi-Fi**. Connect your iPhone over local Wi-Fi without a USB cable or root privileges via RemotePairing (Bonjour + QUIC). Click **Enable Wi-Fi** once while connected over USB, then unplug and reconnect wirelessly automatically.
 - **Android**. The ARM64 USB app is distributed separately as a preview.
 
 ## System Requirements / Requisitos
