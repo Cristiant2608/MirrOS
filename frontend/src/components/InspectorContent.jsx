@@ -28,16 +28,39 @@ export const InspectorContent = memo(function InspectorContent({
   const qNames = t.studio.qualityNames;
   const [dimNameInput, setDimNameInput] = useState(dimShortcutName);
   const [restoreNameInput, setRestoreNameInput] = useState(restoreShortcutName);
+  const [wifiBusy, setWifiBusy] = useState(false);
+  const [wifiNote, setWifiNote] = useState('');
   useEffect(() => { setDimNameInput(dimShortcutName); }, [dimShortcutName]);
   useEffect(() => { setRestoreNameInput(restoreShortcutName); }, [restoreShortcutName]);
+  const handleEnableWifi = async () => {
+    if (wifiBusy || !window.mirros?.action) return;
+    setWifiBusy(true);
+    setWifiNote('');
+    try {
+      const res = await window.mirros.action('enableWifi');
+      setWifiNote(res?.ok ? s.wifiReady : s.wifiFailed);
+    } catch {
+      setWifiNote(s.wifiFailed);
+    } finally {
+      setWifiBusy(false);
+    }
+  };
   return (
     <div className="inspector-content" key={tab}>
       {tab === 'phone' && <>
         <section className="settings-group"><h2>{s.deviceGroup}</h2>
           <div className="settings-box">
             <div className="info-row"><span>{s.name}</span><strong>{state.device?.name || 'iPhone'}</strong></div>
-            <div className="info-row"><span>{s.connection}</span><strong>{connected ? 'USB' : s.notConnected}</strong></div>
+            <div className="info-row"><span>{s.connection}</span><strong>{connected ? (state.device?.connection || 'USB') : s.notConnected}</strong></div>
             {state.device?.version && <div className="info-row"><span>{s.version}</span><strong>iOS {state.device.version}</strong></div>}
+            {connected && (state.device?.connection || 'USB') === 'USB' && typeof window !== 'undefined' && window.mirros?.action && (
+              <div className="info-row" style={{flexDirection:'column',alignItems:'stretch',gap:'6px'}}>
+                <button type="button" className="text-action" disabled={wifiBusy} onClick={handleEnableWifi}>
+                  {wifiBusy ? s.enablingWifi : s.enableWifi}
+                </button>
+                {wifiNote && <small className="setting-note">{wifiNote}</small>}
+              </div>
+            )}
             {Array.isArray(state.devices) && state.devices.length > 1 && (
               <div className="device-switcher" role="group" aria-label={s.connectedIphones}>
                 <span className="device-switcher-label">{s.connectedIphones} ({state.devices.length})</span>
@@ -100,32 +123,6 @@ export const InspectorContent = memo(function InspectorContent({
           </div>
           <p className="group-description">{s.qualityDesc[videoQuality]} {s.videoGroupNote}</p>
           {videoMode === 'software' && videoQuality === 'detail' && <div className="note" style={{marginTop: 8}}><CircleHelp size={13}/><span>{s.cpuWarning}</span></div>}
-        </section>
-        <section className="settings-group"><h2>{s.recordingGroup || 'Recording'}</h2>
-          <div className="settings-box">
-            <div className="stacked-row"><span>{s.recordingFormat || 'Format'}</span>
-              <div className="segmented" role="group" aria-label={s.recordingFormat || 'Format'}>
-                {[['auto', s.recordingFormatAuto || 'Auto'], ['webm', 'WebM'], ['mp4', 'MP4']].map(([value, label]) => (
-                  <button key={value} type="button" className={recordingFormat === value ? 'selected' : ''} aria-pressed={recordingFormat === value} disabled={recording} onClick={() => setRecordingFormat?.(value)}>{label}</button>
-                ))}
-              </div>
-            </div>
-            <div className="stacked-row"><span>{s.recordingBitrate || 'Quality / Bitrate'}</span>
-              <div className="segmented" role="group" aria-label={s.recordingBitrate || 'Quality / Bitrate'}>
-                {[['standard', s.recordingStandard || 'Standard (4 Mbps)'], ['high', s.recordingHigh || 'High (8 Mbps)']].map(([value, label]) => (
-                  <button key={value} type="button" className={recordingQuality === value ? 'selected' : ''} aria-pressed={recordingQuality === value} disabled={recording} onClick={() => setRecordingQuality?.(value)}>{label}</button>
-                ))}
-              </div>
-            </div>
-            <Toggle
-              label={s.recordingIncludeAudio || 'Include iPhone audio'}
-              detail={s.recordingIncludeAudioDetail || 'Mix live USB audio into saved recordings when PC audio is active'}
-              value={Boolean(recordingIncludeAudio)}
-              disabled={recording}
-              onClick={() => setRecordingIncludeAudio?.(value => !value)}
-            />
-          </div>
-          <p className="group-description">{s.recordingNote || 'Direct hardware or YUV software capture at up to 60 FPS with adaptive audio drift correction.'}</p>
         </section>
         <section className="settings-group"><h2>{s.iosPerfGroup}</h2>
           <div className="settings-box">
@@ -256,6 +253,32 @@ export const InspectorContent = memo(function InspectorContent({
       {tab === 'audio' && <>
         <section className="settings-group"><h2>{s.thisPcGroup}</h2><div className="settings-box"><Toggle label={s.playAudioOnPc} detail={translateBackendText(audioStatus, lang)} value={audioEnabled} onClick={toggleAudio}/><label className="slider-row"><span>{s.volumeLabel} <output>{Math.round(volume * 100)} %</output></span><div><Volume1 size={15}/><input aria-label={s.pcVolumeAria} type="range" min="0" max="1" step="0.05" value={volume} disabled={!audioEnabled} onChange={event => setVolume(Number(event.target.value))}/><Volume2 size={16}/></div></label></div><p className="group-description">{s.audioOutputNote(platformLabel)}</p></section>
         <section className="settings-group"><h2>{s.iphoneAudioGroup}</h2><div className="settings-box"><div className="volume-buttons"><button disabled={!connected} aria-label={s.volDownAria} onClick={() => phoneAudioButton('volume-down')}><Volume1 size={18}/>{s.volDown}</button><button disabled={!connected} aria-label={s.volUpAria} onClick={() => phoneAudioButton('volume-up')}><Volume2 size={18}/>{s.volUp}</button></div><button className="row-button" disabled={!connected} onClick={() => phoneAudioButton('mute')}><VolumeX size={16}/>{s.toggleMute}<ChevronRight size={14}/></button></div><p className="group-description">{s.iphoneAudioNote}</p></section>
+        <section className="settings-group"><h2>{s.recordingGroup || 'Recording'}</h2>
+          <div className="settings-box">
+            <div className="stacked-row"><span>{s.recordingFormat || 'Format'}</span>
+              <div className="segmented" role="group" aria-label={s.recordingFormat || 'Format'}>
+                {[['auto', s.recordingFormatAuto || 'Auto'], ['webm', 'WebM'], ['mp4', 'MP4']].map(([value, label]) => (
+                  <button key={value} type="button" className={recordingFormat === value ? 'selected' : ''} aria-pressed={recordingFormat === value} disabled={recording} onClick={() => setRecordingFormat?.(value)}>{label}</button>
+                ))}
+              </div>
+            </div>
+            <div className="stacked-row"><span>{s.recordingBitrate || 'Quality / Bitrate'}</span>
+              <div className="segmented" role="group" aria-label={s.recordingBitrate || 'Quality / Bitrate'}>
+                {[['standard', s.recordingStandard || 'Standard (4 Mbps)'], ['high', s.recordingHigh || 'High (8 Mbps)']].map(([value, label]) => (
+                  <button key={value} type="button" className={recordingQuality === value ? 'selected' : ''} aria-pressed={recordingQuality === value} disabled={recording} onClick={() => setRecordingQuality?.(value)}>{label}</button>
+                ))}
+              </div>
+            </div>
+            <Toggle
+              label={s.recordingIncludeAudio || 'Include iPhone audio'}
+              detail={s.recordingIncludeAudioDetail || 'Mix live iPhone audio into saved recordings when PC audio is active'}
+              value={Boolean(recordingIncludeAudio)}
+              disabled={recording}
+              onClick={() => setRecordingIncludeAudio?.(value => !value)}
+            />
+          </div>
+          <p className="group-description">{s.recordingNote || 'Direct hardware or YUV software capture at up to 60 FPS with adaptive audio drift correction.'}</p>
+        </section>
         <div className="note"><Volume2 size={17}/><p>{s.audioTip}</p></div>
       </>}
       {tab === 'clipboard' && <>

@@ -1,11 +1,11 @@
-# MirrOS — iPhone Screen Mirroring & USB Control for Windows, Linux, and Android (`scrcpy` for iOS)
+# MirrOS — Wireless Wi-Fi & USB iPhone Screen Mirroring and Control for Windows, Linux, and Android (`scrcpy` for iOS)
 
 <p align="center">
   <strong>🇺🇸 English</strong> ·
   <strong><a href="README.es.md">🇪🇸 Leer en Español</a></strong> ·
   <strong><a href="ANDROID_PORT.md">🤖 Android Port</a></strong> ·
   <strong><a href="https://cristiant2608.github.io/mirros/">🌐 Official Website</a></strong> ·
-  <strong><a href="https://github.com/Cristiant2608/mirros/releases/latest">⬇️ Download Latest Release (v1.4.0)</a></strong>
+  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Download Latest Release (v1.5.0)</a></strong>
 </p>
 
 [![Latest Release](https://img.shields.io/github/v/release/Cristiant2608/mirros?label=release&color=5269c4)](https://github.com/Cristiant2608/mirros/releases/latest)
@@ -15,7 +15,7 @@
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Android%20ARM64-blue)](https://github.com/Cristiant2608/mirros/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
-**MirrOS** is an open-source **iPhone screen mirroring, real-time audio streaming, screen recording, and USB HID control** application for **Windows, Linux, and Android (ARM64)** — bringing a native **`scrcpy`-like experience to iOS 17.4+** over a standard USB cable without jailbreak, root, or a Mac.
+**MirrOS** is an open-source **iPhone screen mirroring, real-time audio streaming, 60 FPS screen recording, and HID control** application for **Windows, Linux, and Android (ARM64)** — bringing a native **`scrcpy`-like experience to iOS 17.4+** over **USB or Wireless local Wi-Fi** without jailbreak, root, or a Mac.
 
 Powered by `pymobiledevice3` and Apple CoreDevice services, MirrOS provides a unified **React + Electron desktop application**, a command-line interface (`mirros` / `ios-scrcpy`), and a **standalone native Android ARM64 app** (`android/`) with an embedded JNI `usbmuxd` (`libusb` + `libplist`), hardware `MediaCodec` HEVC decoding, native AAC-ELD USB audio, and automatic fullscreen landscape rotation over a direct USB-C cable.
 

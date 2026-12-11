@@ -65,7 +65,7 @@ export function StudioShell({
           </button>
           <div className="sidebar-app-info">
             <span>Mirros</span>
-            <span>{state.version?.split('.').slice(0, 2).join('.') || '—'} · USB</span>
+            <span>{state.version?.split('.').slice(0, 2).join('.') || '—'} · {connected ? (state.device?.connection || 'USB') : 'USB / Wi-Fi'}</span>
           </div>
         </div>
       </aside>
@@ -100,7 +100,7 @@ export function StudioShell({
               {currentLang[1]}
             </button>
             <RecordButton recording={recording} recordingDuration={recordingDuration} recordingBytes={recordingBytes} disabled={!isDisplaying && !recording} onClick={toggleRecording} t={t}/>
-            <IconButton icon={Maximize2} label={t.controls.fullscreen} onClick={toggleFullscreen}/>
+            <IconButton icon={Scan} label={t.controls.fullscreen} onClick={toggleFullscreen}/>
             <IconButton icon={Minus} label={t.controls.minimize} onClick={() => native('minimize')}/>
             <IconButton icon={Maximize2} label={t.controls.maximize} onClick={() => native('maximize')}/>
             <IconButton icon={X} label={t.controls.quit} className="close-button" onClick={() => native('close')}/>
@@ -110,7 +110,7 @@ export function StudioShell({
           <section className="viewer" aria-label={t.studio.viewerAria}>
             <div className="viewer-heading">
               <span className={`connection-pill ${connected ? 'connected' : ''}`}>
-                <i/>{connected ? t.status.usbConnected : statusLabel}
+                <i/>{connected ? (state.device?.connection === 'Wi-Fi' ? 'Wi-Fi' : t.status.usbConnected) : statusLabel}
               </span>
               <span className="stream-info">
                 {live ? (
