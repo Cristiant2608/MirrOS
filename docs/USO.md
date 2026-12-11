@@ -193,7 +193,7 @@ Abre la app **Atajos (Shortcuts)** de Apple en el iPhone y crea dos atajos (por 
 
 ### 2. Actívalo en MirrOS
 
-En Desktop Studio abre **Pantalla → Modo de pantalla física** y activa **Auto-atenuar al conectar**. Desde ese mismo apartado puedes editar y guardar nombres personalizados para los atajos de atenuación y restauración, activarlos manualmente o alternar el atenuado OLED en cualquier momento con **`Ctrl + Shift + D`**. Al desconectar de forma segura, MirrOS ejecuta el atajo de restauración antes de cerrar la sesión.
+En Desktop Studio abre **Pantalla → Modo de pantalla física** y activa **Auto-atenuar al conectar**. Desde ese mismo apartado puedes editar y guardar nombres personalizados para los atajos de atenuación y restauración, activarlos manualmente o alternar el atenuado OLED en cualquier momento con **`Ctrl + Shift + D`**. El iPhone vuelve a Inicio para abrir Buscar y ejecutar cada atajo. En la desconexión segura, MirrOS envía el atajo de restauración antes de cerrar la sesión.
 
 ### 3. Automatización de respaldo opcional ante desconexiones repentinas
 

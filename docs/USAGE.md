@@ -49,6 +49,8 @@ MirrOS automatically remembers local per-device (per-UDID) preferences with zero
 
 Apple's USB `CoreDevice` transport does not expose a native API to power off the OLED panel completely while keeping touch input and screen capture alive. As an opt-in alternative, MirrOS supports **Auto-Dim Physical Screen**, which dims your iPhone to **0% brightness + Reduce White Point** while keeping the mirrored PC video at **100% brightness**, and automatically restores brightness before closing the USB tunnel on disconnect.
 
+The iPhone returns to the Home Screen to open Search and run each shortcut.
+
 ### 1. Create Two iOS Shortcuts on Your iPhone
 
 Open Apple's **Shortcuts** app and create two shortcuts (default names below — you can also customize both names in Studio):
