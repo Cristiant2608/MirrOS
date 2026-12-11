@@ -36,7 +36,7 @@ export const InspectorContent = memo(function InspectorContent({
         <section className="settings-group"><h2>{s.deviceGroup}</h2>
           <div className="settings-box">
             <div className="info-row"><span>{s.name}</span><strong>{state.device?.name || 'iPhone'}</strong></div>
-            <div className="info-row"><span>{s.connection}</span><strong>{connected ? 'USB' : s.notConnected}</strong></div>
+            <div className="info-row"><span>{s.connection}</span><strong>{connected ? (state.device?.connection || 'USB') : s.notConnected}</strong></div>
             {state.device?.version && <div className="info-row"><span>{s.version}</span><strong>iOS {state.device.version}</strong></div>}
             {Array.isArray(state.devices) && state.devices.length > 1 && (
               <div className="device-switcher" role="group" aria-label={s.connectedIphones}>

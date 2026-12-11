@@ -46,14 +46,31 @@ def check_usbmuxd_socket() -> bool:
 
 
 def list_device_connections(include_wifi: bool = False) -> dict[str, str]:
-    """Return the preferred usbmux connection type for each visible device."""
+    """Return the preferred connection type for each visible device (USB and optional Wi-Fi)."""
     from pymobiledevice3.usbmux import list_devices
 
     async def discover():
-        return await asyncio.wait_for(list_devices(), timeout=3)
+        try:
+            mux_devices = await asyncio.wait_for(list_devices(), timeout=3)
+        except Exception:
+            if not include_wifi:
+                raise
+            mux_devices = []
+        selected = _select_devices(mux_devices, include_wifi=include_wifi)
+        connections = {device.serial: device.connection_type for device in selected}
+        if include_wifi:
+            try:
+                from mirros.wifi_tunnel import discover_remote_pairing_devices
 
-    devices = _select_devices(asyncio.run(discover()), include_wifi=include_wifi)
-    return {device.serial: device.connection_type for device in devices}
+                for dev in await asyncio.wait_for(discover_remote_pairing_devices(), timeout=3):
+                    udid = dev.get("udid")
+                    if udid and udid not in connections:
+                        connections[udid] = "Wi-Fi"
+            except Exception:
+                pass
+        return connections
+
+    return asyncio.run(discover())
 
 
 def list_connected_devices(include_wifi: bool = False) -> List[str]:
@@ -181,31 +198,65 @@ async def inspect_connected_devices(
     """Lista los dispositivos conectados (USB, o USB + Wi-Fi local si include_wifi=True) con su estado."""
     from pymobiledevice3.usbmux import list_devices
 
-    devices = await asyncio.wait_for(list_devices(), timeout=4)
+    try:
+        devices = await asyncio.wait_for(list_devices(), timeout=4)
+    except Exception:
+        if not include_wifi:
+            raise
+        devices = []
     result = []
+    seen_udids = set()
     for device in _select_devices(devices, include_wifi=include_wifi):
         conn = getattr(device, "connection_type", "USB") or "USB"
         if conn == "USB":
-            result.append(await inspect_device(device.serial, reveal_developer_mode=reveal_developer_mode))
+            info = await inspect_device(device.serial, reveal_developer_mode=reveal_developer_mode)
         else:
-            result.append(
-                await inspect_device(
-                    device.serial,
-                    reveal_developer_mode=reveal_developer_mode,
-                    connection_type=conn,
-                )
+            info = await inspect_device(
+                device.serial,
+                reveal_developer_mode=reveal_developer_mode,
+                connection_type=conn,
             )
+        result.append(info)
+        seen_udids.add(device.serial)
+
+    if include_wifi:
+        try:
+            from mirros.wifi_tunnel import discover_remote_pairing_devices
+
+            wifi_devices = await asyncio.wait_for(discover_remote_pairing_devices(), timeout=4)
+            for dev in wifi_devices:
+                udid = dev.get("udid")
+                if not udid or udid in seen_udids:
+                    continue
+                seen_udids.add(udid)
+                result.append({
+                    "udid": udid,
+                    "name": "iPhone (Wi-Fi)",
+                    "ios_version": "",
+                    "paired": True,
+                    "developer_mode": True,
+                    "state": "ready",
+                    "connection": "Wi-Fi",
+                    "hostname": dev.get("hostname", ""),
+                })
+        except Exception:
+            pass
     return result
 
 
 async def enable_wifi_connections(udid: str) -> bool:
-    """Enable local Wi-Fi lockdown connections on a USB-connected, trusted iPhone."""
+    """Enable local Wi-Fi lockdown connections and RemotePairing on a USB-connected, trusted iPhone."""
     from pymobiledevice3.lockdown import create_using_usbmux
+    from mirros.wifi_tunnel import pair_remote_wifi_over_usb
 
     async with await asyncio.wait_for(create_using_usbmux(serial=udid, autopair=False), timeout=5) as lockdown:
         if not getattr(lockdown, "paired", True):
             return False
         await asyncio.wait_for(lockdown.set_enable_wifi_connections(True), timeout=5)
+        try:
+            await asyncio.wait_for(pair_remote_wifi_over_usb(lockdown), timeout=10)
+        except Exception:
+            pass
         return True
 
 
