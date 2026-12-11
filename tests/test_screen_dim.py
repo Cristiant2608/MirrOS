@@ -10,8 +10,6 @@ from mirros.screen_dim import (
     DEFAULT_RESTORE_SHORTCUT,
     HID_KEY_A,
     HID_KEY_BACKSPACE,
-    HID_KEY_ESCAPE,
-    HID_KEY_RETURN,
     HID_KEY_SPACE,
     HID_MOD_LGUI,
     HID_MOD_LSHIFT,
