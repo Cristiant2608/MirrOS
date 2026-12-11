@@ -5,9 +5,11 @@ import contextlib
 import logging
 from typing import Any, Optional
 
+from mirros.adapter_hid import press_home_indigo
+
 DEFAULT_DIM_SHORTCUT = 'MirrOS Dim'
 DEFAULT_RESTORE_SHORTCUT = 'MirrOS Restore'
-DIM_ACTION_TIMEOUT = 4.0
+DIM_ACTION_TIMEOUT = 6.0
 
 # USB HID Keyboard/Keypad usage page (0x07) constants.
 HID_MOD_LSHIFT = 0xE1
@@ -78,12 +80,19 @@ async def run_ios_shortcut_via_spotlight(
     server,
     shortcut_name: str,
     *,
-    key_delay: float = 0.02,
-    spotlight_delay: float = 0.35,
-    match_delay: float = 0.45,
-    post_delay: float = 0.25,
+    key_delay: float = 0.035,
+    home_delay: float = 0.55,
+    spotlight_delay: float = 0.45,
+    match_delay: float = 1.15,
+    post_delay: float = 0.45,
 ) -> None:
-    """Invoke a named iOS Shortcut through Spotlight using the active UniversalHID keyboard."""
+    """Open Search from the Home Screen and invoke a named iOS Shortcut."""
+    from pymobiledevice3.remote.core_device.hid_service import (
+        DIGITIZER_SURFACE_MAIN_TOUCHSCREEN,
+        TOUCHSCREEN_STATE_CONTACT,
+        TOUCHSCREEN_STATE_RELEASE,
+    )
+
     await server._ensure_keyboard()
     hid_lock = getattr(server, '_hid_lock', None)
     uhs = getattr(server, '_uhs', None)
@@ -94,8 +103,22 @@ async def run_ios_shortcut_via_spotlight(
     async def _sequence() -> None:
         try:
             await uhs.send_keyboard(kb_id, [])
-            # Open iOS Spotlight (Cmd + Space)
-            await _tap_keys(uhs, kb_id, [HID_MOD_LGUI, HID_KEY_SPACE], 0.05, spotlight_delay)
+            # Command-Space is not reliably handled by foreground iPhone apps.
+            if not await press_home_indigo(server):
+                raise RuntimeError('Could not open the iPhone Home Screen.')
+            await asyncio.sleep(home_delay)
+            x, y = 32768, 23000
+            try:
+                for y in range(23000, 44000, 1500):
+                    await uhs.send_touchscreen(
+                        TOUCHSCREEN_STATE_CONTACT, x, y, service_id=DIGITIZER_SURFACE_MAIN_TOUCHSCREEN,
+                    )
+                    await asyncio.sleep(0.017)
+            finally:
+                await uhs.send_touchscreen(
+                    TOUCHSCREEN_STATE_RELEASE, x, y, service_id=DIGITIZER_SURFACE_MAIN_TOUCHSCREEN,
+                )
+            await asyncio.sleep(spotlight_delay)
             # Clear any previous query (Cmd + A, Backspace)
             await _tap_keys(uhs, kb_id, [HID_MOD_LGUI, HID_KEY_A], 0.025, 0.025)
             await _tap_keys(uhs, kb_id, [HID_KEY_BACKSPACE], 0.025, 0.04)
@@ -107,10 +130,18 @@ async def run_ios_shortcut_via_spotlight(
                 await _tap_keys(uhs, kb_id, usages, key_delay, key_delay)
             if match_delay > 0:
                 await asyncio.sleep(match_delay)
-            # Launch Top Hit shortcut
-            await _tap_keys(uhs, kb_id, [HID_KEY_RETURN], 0.04, post_delay)
-            # Dismiss Spotlight cleanly if still visible
-            await _tap_keys(uhs, kb_id, [HID_KEY_ESCAPE], 0.03, 0.02)
+            # Tap the Top Hit shortcut card directly (Return does not reliably
+            # execute Shortcuts in iOS Spotlight).
+            top_hit_x, top_hit_y = 32768, 13800
+            await uhs.send_touchscreen(
+                TOUCHSCREEN_STATE_CONTACT, top_hit_x, top_hit_y, service_id=DIGITIZER_SURFACE_MAIN_TOUCHSCREEN,
+            )
+            await asyncio.sleep(0.06)
+            await uhs.send_touchscreen(
+                TOUCHSCREEN_STATE_RELEASE, top_hit_x, top_hit_y, service_id=DIGITIZER_SURFACE_MAIN_TOUCHSCREEN,
+            )
+            if post_delay > 0:
+                await asyncio.sleep(post_delay)
         finally:
             with contextlib.suppress(Exception):
                 await uhs.send_keyboard(kb_id, [])
@@ -133,17 +164,13 @@ async def apply_screen_dim(
     """Run the iOS dim shortcut (idempotent unless force=True so saved brightness is not overwritten)."""
     clean_dim = sanitize_shortcut_name(dim_shortcut, DEFAULT_DIM_SHORTCUT)
     clean_restore = sanitize_shortcut_name(restore_shortcut, DEFAULT_RESTORE_SHORTCUT)
-    server._mirros_dim_shortcut = clean_dim
-    server._mirros_restore_shortcut = clean_restore
 
     async with _get_dim_lock(server):
         if getattr(server, '_mirros_dim_active', False) and not force:
             return {
                 'status': 'ok',
-                'active': True,
                 'alreadyActive': True,
-                'dimShortcut': clean_dim,
-                'restoreShortcut': clean_restore,
+                **get_screen_dim_state(server),
             }
         try:
             await asyncio.wait_for(run_ios_shortcut_via_spotlight(server, clean_dim), timeout=timeout)
@@ -158,6 +185,8 @@ async def apply_screen_dim(
                 'restoreShortcut': clean_restore,
                 'message': 'Could not run the iPhone dim shortcut.',
             }
+        server._mirros_dim_shortcut = clean_dim
+        server._mirros_restore_shortcut = clean_restore
         server._mirros_dim_active = True
         return {
             'status': 'ok',
@@ -176,12 +205,10 @@ async def restore_screen_dim(
     timeout: float = DIM_ACTION_TIMEOUT,
 ) -> dict[str, Any]:
     """Run the iOS restore shortcut to recover previous brightness and turn off Reduce White Point."""
-    fallback = getattr(server, '_mirros_restore_shortcut', DEFAULT_RESTORE_SHORTCUT)
-    clean_restore = sanitize_shortcut_name(restore_shortcut, fallback)
-    server._mirros_restore_shortcut = clean_restore
-    clean_dim = getattr(server, '_mirros_dim_shortcut', DEFAULT_DIM_SHORTCUT)
-
     async with _get_dim_lock(server):
+        fallback = getattr(server, '_mirros_restore_shortcut', DEFAULT_RESTORE_SHORTCUT)
+        clean_restore = sanitize_shortcut_name(restore_shortcut, fallback)
+        clean_dim = getattr(server, '_mirros_dim_shortcut', DEFAULT_DIM_SHORTCUT)
         if not getattr(server, '_mirros_dim_active', False) and not force:
             return {
                 'status': 'ok',
@@ -205,6 +232,7 @@ async def restore_screen_dim(
                 'restoreShortcut': clean_restore,
                 'message': 'Could not run the iPhone restore shortcut.',
             }
+        server._mirros_restore_shortcut = clean_restore
         server._mirros_dim_active = False
         return {
             'status': 'ok',

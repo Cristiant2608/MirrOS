@@ -277,6 +277,11 @@ async def orientation_connection(server, reader, writer, original):
     elif request == [b'GET', b'/media-state']:
         write_json(writer, b'200 OK', _resolve(adapter_media, 'get_media_state')(server))
     elif request == [b'GET', b'/camera-frame']:
+        if getattr(server, '_mirros_media_pause_reason', None) == 'auto_mic':
+            write_json(writer, b'409 Conflict', {'status': 'error', 'message': 'The iPhone microphone is in use.'})
+            await writer.drain()
+            writer.close()
+            return
         try:
             image_data, content_type = await _resolve(adapter_media, 'camera_snapshot')(server)
             writer.write(

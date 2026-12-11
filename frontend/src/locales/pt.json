@@ -41,6 +41,7 @@
     "recordingStarted": "Gravação iniciada (Ctrl+Shift+R para parar).",
     "recordingStartError": "Não foi possível iniciar a gravação: {msg}",
     "cameraDetected": "Câmera detectada no iPhone. Ativando visor ao vivo…",
+    "microphoneActive": "O microfone do iPhone está em uso. O espelhamento será retomado quando ele for liberado.",
     "cameraClosed": "Câmera fechada no iPhone. Tela retomada a 60 FPS.",
     "accessibilityUpdateFailed": "Não foi possível atualizar a configuração no iPhone.",
     "accessibilityUpdated": {
@@ -69,7 +70,7 @@
       "disabled": "Escurecimento automático ao conectar desativado."
     },
     "screenDimApplied": "Atalho de escurecimento acionado no iPhone (0% de brilho + Reduzir Ponto Branco).",
-    "screenDimRestored": "Atalho de restauração acionado no iPhone (brilho e Ponto Branco restaurados).",
+    "screenDimRestored": "Atalho de restauração enviado para o iPhone.",
     "screenDimFailed": "Não foi possível executar o atalho no iPhone. Verifique se o iPhone está desbloqueado e os Atalhos foram criados.",
     "dimShortcutsSaved": "Nomes dos atalhos salvos.",
     "wakingPhone": "Acordando o iPhone…",
@@ -245,9 +246,9 @@
     "releaseCamMic": "Liberar câmera e microfone",
     "camMicAutoPaused": "Pausa automática · Câmera ou microfone em uso no iOS",
     "camMicManualPaused": "Captura pausada · Sensores disponíveis no iOS",
-    "camMicAutoDetail": "Ativado automaticamente ao abrir Câmera ou Gravador",
+    "camMicAutoDetail": "Responde ao uso da câmera ou do microfone",
     "exitCamAndResume": "Sair da Câmera e retomar tela",
-    "camMicNote": "O iOS bloqueia a câmera e o microfone durante a captura de tela (CoreDevice 9022). O MirrOS alterna automaticamente para o visor DVT ao vivo quando Câmera ou Gravador são abertos e retoma a captura em 60 FPS ao fechá-los.",
+    "camMicNote": "O iOS pode interromper o espelhamento enquanto um app usa a câmera ou o microfone (CoreDevice 9022). O visor DVT está disponível para o app Câmera. O espelhamento retorna quando os sensores são liberados.",
     "physicalDisplayGroup": "Modo da Tela Física",
     "modeLabel": "Modo",
     "dualScreen": "Tela Dupla",

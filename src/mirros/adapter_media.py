@@ -13,6 +13,7 @@ CAMERA_BUNDLE_IDS = frozenset({
 })
 
 SENSOR_BUNDLE_IDS = CAMERA_BUNDLE_IDS
+AUTO_PAUSE_REASONS = {'auto_sensor', 'auto_mic'}
 
 
 def session_health(server):
@@ -38,7 +39,7 @@ def session_health(server):
 
 
 def classify_sensor_log(filename: str, message: str):
-    """Clasifica eventos de os_trace de la app Cámara/Lupa en 'hot', 'cold' o None."""
+    """Classify active camera, active microphone, and released sensors."""
     if not filename or not message:
         return None
     if 'cameracaptured' not in filename and 'audiomxd' not in filename:
@@ -50,12 +51,13 @@ def classify_sensor_log(filename: str, message: str):
         # se registra con cualquier cambio de pantalla (incluso bloqueada) y no indica uso real.
         if 'MediaSafetyNet state:' not in message:
             return None
-        if 'Cam(Hot:' in message:
-            cam_section = message.split('Cam(Hot:', 1)[1].split(')', 1)[0]
-            if any(bundle_id in cam_section for bundle_id in CAMERA_BUNDLE_IDS):
-                return 'hot'
-            return 'cold'
-        if 'Cam(Cold:' in message:
+        _, cam_marker, camera_clients = message.partition('Cam(Hot:')
+        if cam_marker and any(bundle_id in camera_clients.partition(')')[0] for bundle_id in CAMERA_BUNDLE_IDS):
+            return 'hot'
+        _, mic_marker, mic_clients = message.partition('Mic(Hot:')
+        if mic_marker and mic_clients.partition(')')[0].strip():
+            return 'mic'
+        if cam_marker or 'Cam(Cold:' in message or 'Mic(Cold:' in message:
             return 'cold'
     elif filename == 'audiomxd':
         if 'is now Foreground' in message and any(f'Client {bundle_id}' in message for bundle_id in CAMERA_BUNDLE_IDS):
@@ -89,7 +91,7 @@ async def set_media_state(server, paused: bool, *, reason: str = 'manual', exit_
     from mirros.diagnostics import record_diagnostic_error
     if not isinstance(paused, bool):
         return {'status': 'error', 'message': 'Invalid media state.'}
-    pause_reason = reason if reason in ('manual', 'auto_sensor') else 'manual'
+    pause_reason = reason if reason in AUTO_PAUSE_REASONS else 'manual'
     if paused:
         server._mirros_media_paused = True
         server._mirros_media_pause_reason = pause_reason
@@ -120,6 +122,7 @@ async def set_media_state(server, paused: bool, *, reason: str = 'manual', exit_
         await press_home_indigo(server)
         await asyncio.sleep(0.7)
 
+    previous_reason = getattr(server, '_mirros_media_pause_reason', None)
     server._mirros_media_paused = False
     server._mirros_media_pause_reason = None
     server._mirros_display_mode = 'dual'
@@ -149,13 +152,14 @@ async def set_media_state(server, paused: bool, *, reason: str = 'manual', exit_
     except Exception as error:
         server._mirros_media_paused = True
         if _is_media_9022(error):
-            server._mirros_media_pause_reason = 'auto_sensor'
+            pause_reason = previous_reason if previous_reason in AUTO_PAUSE_REASONS else 'auto_sensor'
+            server._mirros_media_pause_reason = pause_reason
             record_diagnostic_error('media_in_use')
             return {
                 'status': 'error',
                 'code': 'media_in_use',
                 'paused': True,
-                'reason': 'auto_sensor',
+                'reason': pause_reason,
                 'message': 'Close the Camera or microphone app on the iPhone first to resume screen mirroring.',
             }
         server._mirros_media_pause_reason = 'manual'
@@ -217,7 +221,7 @@ async def sensor_activity_loop(server):
             await asyncio.sleep(0.85)
             for _attempt in range(3):
                 if not (getattr(server, '_mirros_media_paused', False)
-                        and getattr(server, '_mirros_media_pause_reason', None) == 'auto_sensor'):
+                        and getattr(server, '_mirros_media_pause_reason', None) in AUTO_PAUSE_REASONS):
                     return
                 result = await set_media_state(server, False)
                 if result.get('code') != 'media_in_use':
@@ -245,18 +249,24 @@ async def sensor_activity_loop(server):
                         state = classify_sensor_log(entry.filename, entry.message)
                         if state is None or state == sensor_state:
                             continue
+                        if sensor_state == 'mic' and posixpath.basename(entry.filename) == 'audiomxd':
+                            # Foreground/background events do not report microphone ownership.
+                            continue
                         previous, sensor_state = sensor_state, state
-                        if state == 'hot':
+                        if state in ('hot', 'mic'):
                             # Solo en la transición: si el usuario reanuda a mano con la cámara abierta, no se le contradice.
                             if resume_task is not None and not resume_task.done():
                                 resume_task.cancel()
                                 resume_task = None
+                            reason = 'auto_mic' if state == 'mic' else 'auto_sensor'
                             if not getattr(server, '_mirros_media_paused', False):
                                 log.info('Cámara o micrófono en uso en el iPhone: pausando captura')
-                                await set_media_state(server, True, reason='auto_sensor')
-                        elif previous == 'hot' and (
+                                await set_media_state(server, True, reason=reason)
+                            elif getattr(server, '_mirros_media_pause_reason', None) in AUTO_PAUSE_REASONS:
+                                server._mirros_media_pause_reason = reason
+                        elif previous in ('hot', 'mic') and (
                             getattr(server, '_mirros_media_paused', False)
-                            and getattr(server, '_mirros_media_pause_reason', None) == 'auto_sensor'
+                            and getattr(server, '_mirros_media_pause_reason', None) in AUTO_PAUSE_REASONS
                         ):
                             if resume_task is None or resume_task.done():
                                 log.info('Cámara o micrófono liberados en el iPhone: reanudando captura')

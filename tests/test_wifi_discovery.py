@@ -189,12 +189,13 @@ class WifiCliAndRunnerTests(unittest.TestCase):
                 mock_exit.assert_called_once_with(0)
 
     def test_runner_passes_include_wifi_when_enabled_and_preserves_zero_arg_default(self):
-        with patch("mirros.runner.list_connected_devices", return_value=["wifi-1"]) as mock_list, \
+        with patch("mirros.runner.list_device_connections", return_value={"wifi-1": "Network"}) as mock_list, \
              patch("mirros.runner.device_instructions"), \
-             patch("mirros.runner.prepare_device", return_value=False), \
+             patch("mirros.runner.prepare_device", return_value=False) as mock_prepare, \
              patch("builtins.print"):
             self.assertEqual(run_mirros(include_wifi=True), 1)
             mock_list.assert_called_once_with(include_wifi=True)
+            self.assertEqual(mock_prepare.call_args.kwargs, {"connection_type": "Network"})
 
         with patch("mirros.runner.list_connected_devices", return_value=["usb-1"]) as mock_list, \
              patch("mirros.runner.device_instructions"), \

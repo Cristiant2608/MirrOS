@@ -118,7 +118,7 @@ test('createRecorder validates canvas and combines video and audio tracks', () =
   assert.deepEqual(capturedCombined, [vTrack, aTrack]);
 });
 
-test('createRecorder manages chunk collection, timer ticks, and stops all tracks', async () => {
+test('createRecorder collects chunks and stops only the canvas track', async () => {
   const stoppedTracks = [];
   const vTrack = {id: 'v1', stop: () => stoppedTracks.push('v1')};
   const aTrack = {id: 'a1', stop: () => stoppedTracks.push('a1')};
@@ -191,8 +191,22 @@ test('createRecorder manages chunk collection, timer ticks, and stops all tracks
   assert.ok(typeof result.duration === 'number');
   assert.ok(result.blob);
 
-  // Tracks were stopped
-  assert.deepEqual(stoppedTracks, ['v1', 'a1']);
+  assert.deepEqual(stoppedTracks, ['v1']);
+});
+
+test('a recording that fails to start releases the canvas and leaves live audio available', () => {
+  const stopped = [];
+  const video = {stop: () => stopped.push('video')};
+  const audio = {stop: () => stopped.push('audio')};
+  class BrokenRecorder {
+    start() { throw new Error('Could not start capture'); }
+  }
+  assert.throws(() => createRecorder({
+    canvas: {captureStream: () => ({getVideoTracks: () => [video]})},
+    audioStream: {getAudioTracks: () => [audio]},
+    MediaRecorderClass: BrokenRecorder,
+  }), /Could not start capture/);
+  assert.deepEqual(stopped, ['video']);
 });
 
 test('saveRecording rejects invalid payloads before opening dialog', async () => {

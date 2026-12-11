@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 
 from mirros.processes import TerminationRequested, shutdown_signals, start_process, stop_process, stop_server
 
-from mirros.device import check_usbmuxd_socket, list_connected_devices
+from mirros.device import check_usbmuxd_socket, list_connected_devices, list_device_connections
 
 _LAST_INSPECTED_DEVICE: dict = {}
 
@@ -86,12 +86,14 @@ def wait_for_server(process: subprocess.Popen, port: int, timeout: float = 90) -
     return False
 
 
-def prepare_device(udid: str, userspace: bool, log_path: Path) -> bool:
+def prepare_device(udid: str, userspace: bool, log_path: Path, *, connection_type: str = "USB") -> bool:
     """Mount DDI before opening RSD: without DDI HTML loads, but video/HID will not."""
     _LAST_INSPECTED_DEVICE.clear()
     try:
         from mirros.device import inspect_device
-        info = asyncio.run(inspect_device(udid, reveal_developer_mode=True))
+        info = asyncio.run(inspect_device(
+            udid, reveal_developer_mode=connection_type == "USB", connection_type=connection_type,
+        ))
         if isinstance(info, dict):
             _LAST_INSPECTED_DEVICE.update(info)
     except Exception:
@@ -192,9 +194,14 @@ def run_mirros(port: Optional[int] = None, no_audio: bool = True,
         device_instructions()
         print("[*] Waiting for device (Ctrl+C to cancel)...", flush=True)
         last_error = None
+        connections: dict[str, str] = {}
         while True:
             try:
-                devices = list_connected_devices(include_wifi=True) if include_wifi else list_connected_devices()
+                if include_wifi:
+                    connections = list_device_connections(include_wifi=True)
+                    devices = list(connections)
+                else:
+                    devices = list_connected_devices()
                 last_error = None
             except Exception as error:
                 devices = []
@@ -227,9 +234,11 @@ def run_mirros(port: Optional[int] = None, no_audio: bool = True,
             query_params.append(f"lang={resolved_lang}")
         query_str = f"?{'&'.join(query_params)}" if query_params else ""
         url = f"http://127.0.0.1:{target_port}/{query_str}"
-        print(f"[+] iPhone detected: {target}", flush=True)
+        connection_type = connections.get(target, "USB")
+        transport_name = "local Wi-Fi" if connection_type == "Network" else "USB"
+        print(f"[+] iPhone detected via {transport_name}: {target}", flush=True)
         preparation_log = log_path.with_name(log_path.stem + "-prepare.log")
-        if not prepare_device(target, userspace, preparation_log):
+        if not prepare_device(target, userspace, preparation_log, connection_type=connection_type):
             return 1
         if userspace and _LAST_INSPECTED_DEVICE.get("udid") == target and _LAST_INSPECTED_DEVICE.get("userspace_supported") is False:
             userspace = False

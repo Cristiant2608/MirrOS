@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages} from 'lucide-react';
+import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages, Keyboard} from 'lucide-react';
 import {post} from './transport.js';
 import {bridge, native} from './bridge.js';
 import {resolveBatteryIcon} from './battery.mjs';
@@ -54,6 +54,8 @@ export default function App() {
   const [state, setState] = useConnection();
   const [tab, setTab] = useState('phone'), [notice, setNotice] = useState('');
   const [keyboard, setKeyboard] = useState(false), [text, setText] = useState('');
+  const [sendingText, setSendingText] = useState(false), [textError, setTextError] = useState('');
+  const textDialog = useRef(null), textSendLock = useRef(false), composingText = useRef(false);
   const [sensitivity, setSensitivity] = useState(() => Number(localStorage.getItem('sensibilidad') || 1));
   const [pointer, setPointer] = useState(() => ({
     shape: localStorage.getItem('puntero-forma') || 'flecha',
@@ -74,7 +76,7 @@ export default function App() {
   useEffect(() => { if (!connected) setDropActive(false); }, [connected]);
 
   const sync = useDeviceSync({connected, canvas, state, bridge, native, setNotice, t});
-  const {battery, mediaPaused, mediaBusy, toggleMediaPause, screenDimActive, triggerScreenDim, cameraLive} = sync;
+  const {battery, mediaPaused, mediaPauseReason, mediaBusy, toggleMediaPause, screenDimActive, triggerScreenDim, cameraLive} = sync;
   const {audioEnabled, audioStatus, volume, setVolume, toggleAudio, getAudioStream} = useAudio(connected && !mediaPaused);
   const {dimensions, frames, live, videoStatus, rotation, video, videoMode} = usePhoneVideo(canvas, connected && !mediaPaused, floating, videoQuality, forceSoftware);
   const {
@@ -86,7 +88,12 @@ export default function App() {
   } = useRecording({canvas, connected, live, cameraLive, getAudioStream, bridge, native, setNotice, t});
 
   const shortcutRef = useRef({});
-  shortcutRef.current = {connected, screenDimActive, triggerScreenDim, toggleRecording};
+  function openTextDialog() {
+    if (!connected || !textDialog.current || textDialog.current.open) return;
+    setTextError('');
+    textDialog.current.showModal();
+  }
+  shortcutRef.current = {connected, screenDimActive, triggerScreenDim, toggleRecording, openTextDialog};
   useEffect(() => {
     const handleKeyDown = event => {
       if (event.key === 'F11') {
@@ -96,10 +103,14 @@ export default function App() {
         else document.documentElement.requestFullscreen().catch(() => {});
         return;
       }
+      if (event.isComposing) return;
       const tag = event.target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || event.target?.isContentEditable) return;
       const key = event.key?.toLowerCase();
-      if ((event.ctrlKey || event.metaKey) && event.shiftKey && (key === 'r' || event.code === 'KeyR')) {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && (key === 't' || event.code === 'KeyT') && shortcutRef.current.connected) {
+        event.preventDefault();
+        shortcutRef.current.openTextDialog();
+      } else if ((event.ctrlKey || event.metaKey) && event.shiftKey && (key === 'r' || event.code === 'KeyR')) {
         event.preventDefault();
         shortcutRef.current.toggleRecording();
       } else if ((event.ctrlKey || event.metaKey) && event.shiftKey && (key === 'd' || event.code === 'KeyD')) {
@@ -228,9 +239,28 @@ export default function App() {
     } catch (error) { setNotice(error.message); }
   }
   async function sendText(event) {
-    event.preventDefault(); if (!text.trim()) return;
-    try { await post('/clipboard', {text}); await post('/key', {usages: [227, 25]}); await post('/key', {usages: []}); setText(''); setNotice(t.notices.textSent); }
-    catch (error) { setNotice(error.message); }
+    event.preventDefault();
+    if (!connected || !text.trim() || composingText.current || textSendLock.current) return;
+    textSendLock.current = true;
+    setSendingText(true);
+    setTextError('');
+    try {
+      await post('/clipboard', {text});
+      try {
+        await post('/key', {usages: [227, 25]});
+      } finally {
+        await post('/key', {usages: []});
+      }
+      setText('');
+      textDialog.current?.close();
+      setNotice(t.notices.textSent);
+    } catch (error) {
+      setTextError(error.message);
+      setNotice(error.message);
+    } finally {
+      textSendLock.current = false;
+      setSendingText(false);
+    }
   }
   function handleDragOver(event) {
     if (!connected) return;
@@ -328,6 +358,7 @@ export default function App() {
 
   const input = usePhoneInput({canvas, connected, sensitivity, rotation, floating, onError: setNotice, button, capture, setKeyboard, clipboardShortcut: runClipboardShortcut, wake: wakePhone, appSwitcher, toggleRecording});
   const isDisplaying = live || cameraLive;
+  const microphonePaused = mediaPaused && mediaPauseReason === 'auto_mic';
   const statusLabel = connected ? t.status.connected : state.phase === 'preparando' ? t.status.preparing : state.phase === 'pausado' ? t.status.paused : state.phase === 'error' ? t.status.error : t.status.disconnected;
   const currentSection = sections.find(([, id]) => id === tab);
 
@@ -354,10 +385,10 @@ export default function App() {
         {!isDisplaying && (
           <div className="phone-placeholder">
             <div className="placeholder-symbol">{connected && mediaPaused ? <CameraOff size={26}/> : connected && state.displayMode === 'aod' ? <Moon size={26}/> : connected || state.phase === 'preparando' ? <LoaderCircle size={26} className="spin"/> : <Cable size={28}/>}</div>
-            <strong>{state.phase === 'pausado' ? t.preview.placeholderTitle.paused : state.phase === 'error' ? t.preview.placeholderTitle.error : state.phase === 'preparando' ? t.preview.placeholderTitle.preparing : connected && mediaPaused ? t.preview.placeholderTitle.mediaPaused : connected && state.displayMode === 'aod' ? t.preview.placeholderTitle.aod : connected ? t.preview.placeholderTitle.loading : t.preview.placeholderTitle.disconnected}</strong>
-            <span>{state.phase === 'pausado' ? t.preview.placeholderSub.paused : connected && mediaPaused ? t.preview.placeholderSub.mediaPaused : connected && state.displayMode === 'aod' ? t.preview.placeholderSub.aod : connected ? translateBackendText(videoStatus, lang) : state.phase === 'preparando' ? t.preview.placeholderSub.preparing : t.preview.placeholderSub.disconnected}</span>
+            <strong>{state.phase === 'pausado' ? t.preview.placeholderTitle.paused : state.phase === 'error' ? t.preview.placeholderTitle.error : state.phase === 'preparando' ? t.preview.placeholderTitle.preparing : connected && microphonePaused ? t.inspector.camMicAutoPaused : connected && mediaPaused ? t.preview.placeholderTitle.mediaPaused : connected && state.displayMode === 'aod' ? t.preview.placeholderTitle.aod : connected ? t.preview.placeholderTitle.loading : t.preview.placeholderTitle.disconnected}</strong>
+            <span>{state.phase === 'pausado' ? t.preview.placeholderSub.paused : connected && microphonePaused ? t.notices.microphoneActive : connected && mediaPaused ? t.preview.placeholderSub.mediaPaused : connected && state.displayMode === 'aod' ? t.preview.placeholderSub.aod : connected ? translateBackendText(videoStatus, lang) : state.phase === 'preparando' ? t.preview.placeholderSub.preparing : t.preview.placeholderSub.disconnected}</span>
             {['error', 'pausado'].includes(state.phase) && <button className="small-button" onClick={() => native('retry')}>{t.preview.retry}</button>}
-            {connected && mediaPaused && <div className="placeholder-actions"><button className="small-button" disabled={mediaBusy} onClick={() => toggleMediaPause(false, {exitApp: true})}>{t.preview.exitCameraResume}</button><button className="small-button" disabled={mediaBusy} onClick={() => toggleMediaPause(false)}>{t.preview.resumeScreen}</button></div>}
+            {connected && mediaPaused && <div className="placeholder-actions">{!microphonePaused && <button className="small-button" disabled={mediaBusy} onClick={() => toggleMediaPause(false, {exitApp: true})}>{t.preview.exitCameraResume}</button>}<button className="small-button" disabled={mediaBusy} onClick={() => toggleMediaPause(false)}>{t.preview.resumeScreen}</button></div>}
             {connected && !mediaPaused && state.displayMode === 'aod' && <button className="small-button" onClick={wakePhone}>{t.preview.wakeIphone}</button>}
             <span className="placeholder-line"/>
           </div>
@@ -388,6 +419,7 @@ export default function App() {
             {bridge && <IconButton icon={Maximize2} label={t.controls.fitHeight} onClick={() => native('fitHeight')}/>}
             <IconButton icon={floating ? Monitor : ExternalLink} label={floating ? t.controls.openStudio : t.controls.phoneOnlyView} onClick={() => switchMode(floating ? 'studio' : 'phone')}/>
             <IconButton icon={Languages} label={t.controls.switchLang} active={lang !== 'en'} onClick={toggleLang}/>
+            <IconButton icon={Keyboard} label={t.inspector.sendTextGroup + ' (Ctrl+Shift+T)'} disabled={!connected} onClick={openTextDialog}/>
             {bridge && <IconButton icon={Pin} label={t.controls.alwaysOnTop} active={state.alwaysOnTop} onClick={() => native('pin', !state.alwaysOnTop)}/>}
             <span className="control-separator"/>
             <IconButton icon={audioEnabled ? Volume2 : VolumeX} label={audioEnabled ? t.controls.mutePc : t.controls.unmutePc} active={audioEnabled} onClick={toggleAudio}/>
@@ -405,6 +437,21 @@ export default function App() {
           </div>
         </div>
       </div>
+      <dialog ref={textDialog} className="quick-text-dialog" aria-labelledby="quick-text-title" onClose={() => { composingText.current = false; }}>
+        <header>
+          <h2 id="quick-text-title">{t.inspector.sendTextGroup}</h2>
+          <IconButton icon={X} label={t.appsModal.close} onClick={() => textDialog.current?.close()}/>
+        </header>
+        <p className="group-description">{t.inspector.sendTextNote}</p>
+        <form className="text-form" onSubmit={sendText}>
+          <textarea autoFocus value={text} onChange={event => setText(event.target.value)}
+            onCompositionStart={() => { composingText.current = true; }}
+            onCompositionEnd={() => { composingText.current = false; }}
+            placeholder={t.inspector.sendTextPlaceholder} aria-label={t.inspector.sendTextAria} disabled={sendingText}/>
+          {textError && <p role="alert">{textError}</p>}
+          <button className="primary-button" disabled={!connected || !text.trim() || sendingText}>{t.inspector.pasteOnIphoneBtn}</button>
+        </form>
+      </dialog>
     </div>
   );
 
@@ -417,7 +464,7 @@ export default function App() {
     recording, recordingFormat, setRecordingFormat, recordingQuality, setRecordingQuality, recordingIncludeAudio, setRecordingIncludeAudio,
     loadingApps, loadDeviceApps, appSwitcher, controlCenterSwipe, notificationsSwipe, setDisplayMode, wakePhone, rotatePhone, rotating,
     button, capture, audioEnabled, audioStatus, volume, setVolume, toggleAudio, phoneAudioButton,
-    platformLabel, clipboardBusy, shareClipboard, text, setText, sendText,
+    platformLabel, clipboardBusy, shareClipboard, text, setText, sendText, sendingText,
     setTheme, sensitivity, setSensitivity, pointer, updatePointer, exportDiagnostics,
     lang, setLang, t,
   };

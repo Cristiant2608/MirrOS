@@ -41,6 +41,7 @@
     "recordingStarted": "Enregistrement démarré (Ctrl+Shift+R pour arrêter).",
     "recordingStartError": "Impossible de démarrer l’enregistrement : {msg}",
     "cameraDetected": "Caméra détectée sur l’iPhone. Activation du viseur en direct…",
+    "microphoneActive": "Le microphone de l’iPhone est utilisé. La recopie reprendra dès qu’il sera libéré.",
     "cameraClosed": "Caméra fermée sur l’iPhone. Reprise de l’écran à 60 FPS.",
     "accessibilityUpdateFailed": "Impossible de mettre à jour le réglage sur l’iPhone.",
     "accessibilityUpdated": {
@@ -69,7 +70,7 @@
       "disabled": "Atténuation automatique à la connexion désactivée."
     },
     "screenDimApplied": "Raccourci d’atténuation déclenché sur l’iPhone (luminosité 0 % + Réduire le point blanc).",
-    "screenDimRestored": "Raccourci de restauration déclenché sur l’iPhone (luminosité et point blanc restaurés).",
+    "screenDimRestored": "Raccourci de restauration envoyé à l’iPhone.",
     "screenDimFailed": "Impossible d’exécuter le raccourci sur l’iPhone. Vérifiez qu’il est déverrouillé et que les Raccourcis sont créés.",
     "dimShortcutsSaved": "Noms des raccourcis enregistrés.",
     "wakingPhone": "Réveil de l’iPhone…",
@@ -245,9 +246,9 @@
     "releaseCamMic": "Libérer caméra et microphone",
     "camMicAutoPaused": "Pause auto · Caméra ou micro utilisé sur iOS",
     "camMicManualPaused": "Capture en pause · Capteurs disponibles sur iOS",
-    "camMicAutoDetail": "S’active automatiquement à l’ouverture d’Appareil photo ou Dictaphone",
+    "camMicAutoDetail": "Se déclenche lorsque l’appareil photo ou le micro est utilisé",
     "exitCamAndResume": "Quitter la caméra et reprendre l’écran",
-    "camMicNote": "iOS verrouille la caméra et le micro pendant la capture d’écran (CoreDevice 9022). MirrOS passe automatiquement au viseur DVT en direct lors de l’ouverture d’Appareil photo ou Dictaphone et reprend la capture à 60 FPS à leur fermeture.",
+    "camMicNote": "iOS peut interrompre la recopie lorsqu’une app utilise l’appareil photo ou le micro (CoreDevice 9022). Le viseur DVT est disponible pour l’app Appareil photo. La recopie reprend lorsque les capteurs sont libérés.",
     "physicalDisplayGroup": "Mode d’affichage physique",
     "modeLabel": "Mode",
     "dualScreen": "Double Écran",

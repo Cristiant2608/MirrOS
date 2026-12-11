@@ -592,9 +592,9 @@ class SensorAutoPauseTests(unittest.IsolatedAsyncioTestCase):
         # os_trace entrega la ruta completa del ejecutable.
         self.assertEqual(classify_sensor_log('/usr/libexec/cameracaptured', 'MediaSafetyNet state: Cam(Cold:)'), 'cold')
         self.assertEqual(classify_sensor_log('/usr/sbin/audiomxd', 'Client com.apple.camera is now Foreground'), 'hot')
-        # Micrófono u otras apps (WhatsApp, Instagram, Telegram, Notas de Voz) NO activan el visor de cámara.
-        self.assertEqual(classify_sensor_log('cameracaptured', 'MediaSafetyNet state: Cam(Cold:) Mic(Hot: com.apple.VoiceMemos)'), 'cold')
-        self.assertEqual(classify_sensor_log('cameracaptured', 'MediaSafetyNet state: Cam(Hot: net.whatsapp.WhatsApp) Mic(Hot: net.whatsapp.WhatsApp)'), 'cold')
+        self.assertEqual(classify_sensor_log('cameracaptured', 'MediaSafetyNet state: Cam(Cold:) Mic(Hot: com.apple.VoiceMemos)'), 'mic')
+        self.assertEqual(classify_sensor_log('cameracaptured', 'MediaSafetyNet state: Cam(Hot: net.whatsapp.WhatsApp) Mic(Hot: net.whatsapp.WhatsApp)'), 'mic')
+        self.assertEqual(classify_sensor_log('cameracaptured', 'MediaSafetyNet state: Cam(Cold:) Mic(Cold:)'), 'cold')
         self.assertEqual(classify_sensor_log('audiomxd', 'Client com.apple.camera (pid 12) is now Background'), 'cold')
         self.assertIsNone(classify_sensor_log('cameracaptured', 'Looking for com.apple.camera in the Main Display layout'))
         self.assertIsNone(classify_sensor_log('audiomxd', 'Client com.apple.VoiceMemos (pid 9) is now Foreground'))
@@ -694,14 +694,21 @@ class SensorAutoPauseTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(server._mirros_media_pause_reason)
 
     async def test_sensor_loop_pauses_on_hot_and_resumes_on_cold(self):
+        await self._verify_sensor_transition('Cam(Hot: com.apple.camera)', 'auto_sensor')
+
+    async def test_microphone_releases_stream_without_enabling_camera_viewfinder(self):
+        await self._verify_sensor_transition('Cam(Cold:) Mic(Hot: com.apple.VoiceMemos)', 'auto_mic')
+
+    async def _verify_sensor_transition(self, hot_state, pause_reason):
         from unittest.mock import patch
         from mirros import adapter
         server = self.media_server()
         entries = [
-            SimpleNamespace(filename='cameracaptured', message='MediaSafetyNet state: Cam(Hot: com.apple.camera)'),
-            SimpleNamespace(filename='cameracaptured', message='MediaSafetyNet state: Cam(Cold:)'),
+            SimpleNamespace(filename='cameracaptured', message=f'MediaSafetyNet state: {hot_state}'),
+            SimpleNamespace(filename='cameracaptured', message='MediaSafetyNet state: Cam(Cold:) Mic(Cold:)'),
         ]
         done = asyncio.Event()
+        test_case = self
 
         class FakeTrace:
             def __init__(self, _rsd):
@@ -714,7 +721,9 @@ class SensorAutoPauseTests(unittest.IsolatedAsyncioTestCase):
                 for entry in entries:
                     yield entry
                     if 'Hot' in entry.message:
-                        # Simula el paso del tiempo entre abrir y cerrar Cámara.
+                        test_case.assertEqual(server._mirros_media_pause_reason, pause_reason)
+                        if pause_reason == 'auto_mic':
+                            await test_case._assert_camera_viewfinder_blocked(server)
                         server._mirros_media_paused_at -= 5
                 done.set()
                 await asyncio.Event().wait()
@@ -734,6 +743,18 @@ class SensorAutoPauseTests(unittest.IsolatedAsyncioTestCase):
         server._stop_active_stream.assert_awaited()
         server._ensure_fresh_stream.assert_awaited_with(force=True)
         self.assertFalse(server._mirros_media_paused)
+
+    async def _assert_camera_viewfinder_blocked(self, server):
+        from unittest.mock import Mock, patch
+        from mirros.adapter import orientation_connection
+        reader = asyncio.StreamReader()
+        reader.feed_data(b'GET /camera-frame HTTP/1.1\r\nHost: localhost\r\n\r\n')
+        reader.feed_eof()
+        writer = SimpleNamespace(write=Mock(), drain=AsyncMock(), close=Mock())
+        with patch('mirros.adapter.camera_snapshot', new=AsyncMock()) as snapshot:
+            await orientation_connection(server, reader, writer, AsyncMock())
+        self.assertIn(b'409 Conflict', writer.write.call_args_list[0].args[0])
+        snapshot.assert_not_awaited()
 
     async def test_camera_frame_and_shutter_endpoints(self):
         from unittest.mock import Mock, patch

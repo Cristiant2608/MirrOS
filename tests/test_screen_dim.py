@@ -10,8 +10,6 @@ from mirros.screen_dim import (
     DEFAULT_RESTORE_SHORTCUT,
     HID_KEY_A,
     HID_KEY_BACKSPACE,
-    HID_KEY_ESCAPE,
-    HID_KEY_RETURN,
     HID_KEY_SPACE,
     HID_MOD_LGUI,
     HID_MOD_LSHIFT,
@@ -27,12 +25,16 @@ from mirros.screen_dim import (
 class FakeUHS:
     def __init__(self, fail_on_call=None):
         self.events = []
+        self.touches = []
         self.fail_on_call = fail_on_call
 
     async def send_keyboard(self, kb_id, usages):
         self.events.append((kb_id, list(usages)))
         if self.fail_on_call is not None and len(self.events) == self.fail_on_call:
             raise RuntimeError('HID write failed')
+
+    async def send_touchscreen(self, state, x, y, *, service_id):
+        self.touches.append((state, x, y, service_id))
 
 
 class FakeServer:
@@ -106,24 +108,31 @@ class ScreenDimTests(unittest.TestCase):
         self.assertIsNone(char_to_hid_usages('!'))
 
     def test_spotlight_sequence_and_key_release(self):
+        from pymobiledevice3.remote.core_device.hid_service import TOUCHSCREEN_STATE_CONTACT, TOUCHSCREEN_STATE_RELEASE
         server = FakeServer()
-        asyncio.run(run_ios_shortcut_via_spotlight(
-            server, 'Hi', key_delay=0, spotlight_delay=0, match_delay=0, post_delay=0
-        ))
+        with patch('mirros.screen_dim.press_home_indigo', return_value=True) as home:
+            asyncio.run(run_ios_shortcut_via_spotlight(
+                server, 'Hi', key_delay=0, home_delay=0, spotlight_delay=0, match_delay=0, post_delay=0,
+            ))
+        home.assert_awaited_once_with(server)
+        # First touches swipe down to open Spotlight; last two tap the Top Hit card
+        swipe_touches = server._uhs.touches[:-2]
+        tap_touches = server._uhs.touches[-2:]
+        self.assertGreater(swipe_touches[-1][2], swipe_touches[0][2])
+        self.assertEqual(swipe_touches[-1][0], TOUCHSCREEN_STATE_RELEASE)
+        self.assertEqual(tap_touches[0][:3], (TOUCHSCREEN_STATE_CONTACT, 32768, 13800))
+        self.assertEqual(tap_touches[1][:3], (TOUCHSCREEN_STATE_RELEASE, 32768, 13800))
         usages = [u for _, u in server._uhs.events]
-        self.assertIn([HID_MOD_LGUI, HID_KEY_SPACE], usages)
         self.assertIn([HID_MOD_LGUI, HID_KEY_A], usages)
         self.assertIn([HID_KEY_BACKSPACE], usages)
-        self.assertIn([HID_KEY_RETURN], usages)
-        self.assertIn([HID_KEY_ESCAPE], usages)
         # Must always release all keys at the end
         self.assertEqual(usages[-1], [])
 
     def test_spotlight_releases_keys_on_error(self):
         server = FakeServer(uhs=FakeUHS(fail_on_call=2))
-        with self.assertRaises(RuntimeError):
+        with patch('mirros.screen_dim.press_home_indigo', return_value=True), self.assertRaises(RuntimeError):
             asyncio.run(run_ios_shortcut_via_spotlight(
-                server, 'MirrOS Dim', key_delay=0, spotlight_delay=0, match_delay=0, post_delay=0
+                server, 'MirrOS Dim', key_delay=0, home_delay=0, spotlight_delay=0, match_delay=0, post_delay=0,
             ))
         # Final call in finally block clears held keys
         self.assertEqual(server._uhs.events[-1][1], [])
@@ -137,10 +146,13 @@ class ScreenDimTests(unittest.TestCase):
 
         with patch('mirros.screen_dim.run_ios_shortcut_via_spotlight', side_effect=fake_run):
             first = asyncio.run(apply_screen_dim(server))
-            second = asyncio.run(apply_screen_dim(server))
+            second = asyncio.run(apply_screen_dim(
+                server, dim_shortcut='Other Dim', restore_shortcut='Other Restore'
+            ))
             self.assertEqual(first['status'], 'ok')
             self.assertTrue(first['active'])
             self.assertTrue(second.get('alreadyActive'))
+            self.assertEqual(second['restoreShortcut'], DEFAULT_RESTORE_SHORTCUT)
             self.assertEqual(calls, [DEFAULT_DIM_SHORTCUT])
 
             restored = asyncio.run(restore_screen_dim(server, reason='manual'))

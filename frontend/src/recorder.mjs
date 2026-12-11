@@ -71,8 +71,14 @@ export function createRecorder({
     : canvas.mozCaptureStream(60);
 
   const videoTracks = videoStream?.getVideoTracks?.() || [];
+  // The audio destination belongs to live playback and is reused by later recordings.
   const audioTracks = includeAudio !== false ? (audioStream?.getAudioTracks?.() || []) : [];
   const combinedTracks = [...videoTracks, ...audioTracks];
+  const releaseVideo = () => {
+    for (const track of videoTracks) {
+      try { track.stop?.(); } catch {}
+    }
+  };
 
   let stream;
   if (MediaStreamClass) {
@@ -94,6 +100,7 @@ export function createRecorder({
 
   const RecorderConstructor = MediaRecorderClass || (typeof MediaRecorder !== 'undefined' ? MediaRecorder : null);
   if (!RecorderConstructor) {
+    releaseVideo();
     throw new Error('MediaRecorder no disponible en este entorno.');
   }
 
@@ -109,9 +116,14 @@ export function createRecorder({
 
   let recorder;
   try {
-    recorder = new RecorderConstructor(stream, Object.keys(options).length ? options : undefined);
-  } catch {
-    recorder = new RecorderConstructor(stream, mimeType ? {mimeType} : undefined);
+    try {
+      recorder = new RecorderConstructor(stream, Object.keys(options).length ? options : undefined);
+    } catch {
+      recorder = new RecorderConstructor(stream, mimeType ? {mimeType} : undefined);
+    }
+  } catch (error) {
+    releaseVideo();
+    throw error;
   }
 
   const chunks = [];
@@ -133,6 +145,16 @@ export function createRecorder({
     onStateChange?.('error', event);
   };
 
+  try {
+    try {
+      recorder.start(1000);
+    } catch {
+      recorder.start();
+    }
+  } catch (error) {
+    releaseVideo();
+    throw error;
+  }
   startTime = Date.now();
   timer = setInterval(() => {
     duration = Math.floor((Date.now() - startTime) / 1000);
@@ -141,11 +163,6 @@ export function createRecorder({
   }, 1000);
   timer.unref?.();
 
-  try {
-    recorder.start(1000);
-  } catch {
-    recorder.start();
-  }
   onStateChange?.(recorder.state);
 
   let stopPromise = null;
@@ -163,13 +180,7 @@ export function createRecorder({
       const handleStop = () => {
         onStateChange?.(recorder.state);
 
-        // Stop all media tracks to release camera/canvas/audio capturing
-        const tracks = stream?.getTracks ? stream.getTracks() : combinedTracks;
-        for (const track of tracks) {
-          try {
-            track.stop?.();
-          } catch {}
-        }
+        releaseVideo();
 
         const selectedMime = recorder.mimeType || mimeType || 'video/webm';
         const extension = selectedMime.startsWith('video/mp4') ? 'mp4' : 'webm';

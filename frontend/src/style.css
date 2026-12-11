@@ -124,3 +124,18 @@ html:has(body.floating),body.floating,body.floating #root{background:transparent
 .lang-grid button.selected strong,.lang-grid button.selected small{color:var(--accent)}
 .floating-lang-badge{position:absolute;top:8px;right:8px;z-index:6;padding:3px 7px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:10px;font-weight:650;letter-spacing:.4px;box-shadow:0 2px 6px var(--shadow);-webkit-app-region:no-drag}
 .floating-lang-badge:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+.quick-text-dialog {
+  box-sizing: border-box;
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: inherit;
+}
+.quick-text-dialog::backdrop { background: rgb(0 0 0 / .45); }
+.quick-text-dialog header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.quick-text-dialog h2 { margin: 0; font-size: 1rem; }
+.quick-text-dialog .text-form { margin: 0; }
+.quick-text-dialog textarea { min-height: 6rem; }
