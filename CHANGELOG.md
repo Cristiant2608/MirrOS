@@ -5,6 +5,12 @@
 - **Hardware HEVC Video, Native AAC-ELD Audio & Automatic Fullscreen Landscape:** Decodes HEVC natively via `MediaCodec` (`KEY_LOW_LATENCY=1`) directly to a zero-copy `TextureView`, plays USB AAC-ELD audio natively via Android's `c2.android.aac.decoder` (profile 39) → low-latency `AudioTrack` without FFmpeg/PyAV, records HEVC streams directly to MP4 (`MediaMuxer`), and automatically rotates edge-to-edge into immersive widescreen fullscreen whenever the iPhone rotates into landscape.
 - **Android Documentation & CI:** Adds `ANDROID_PORT.md`, `THIRD_PARTY_LICENSES.md`, Android build workflow (`.github/workflows/android.yml`), and hardware validation notes (Samsung Galaxy Tab A9 / Android 16 + iPhone Air / iOS 27.2.1).
 
+# 1.5.0
+- Añade perfiles de calidad, selección de formato y mezcla de audio del iPhone a la grabación de escritorio.
+- Añade portugués, francés y alemán, y un diálogo para escribir y pegar texto Unicode desde Estudio o la ventana flotante.
+- Admite arrastrar imágenes, texto y enlaces al portapapeles del iPhone y usa I420 como alternativa de video por software en Chromium.
+- Actualiza las dependencias de empaquetado de escritorio. Android prepara candidatos firmados para validar el APK antes de publicarlo.
+
 # 1.4.0 — 2026-11-24
 
 - **Auto-Dim Physical OLED Screen (0% Brightness + Reduce White Point):** Adds opt-in iOS Shortcuts integration (`MirrOS Dim` / `MirrOS Restore`) triggered on connect and automatically restored before closing the USB tunnel on disconnect (`/screen-dim`, `/session/end`), keeping 100% PC stream brightness with an optional sudden-unplug safety automation.

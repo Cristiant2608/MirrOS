@@ -45,14 +45,20 @@ def check_usbmuxd_socket() -> bool:
     return False
 
 
-def list_connected_devices(include_wifi: bool = False) -> List[str]:
-    """No requiere idevice_id; por defecto solo USB (opt-in Wi-Fi local con include_wifi=True)."""
+def list_device_connections(include_wifi: bool = False) -> dict[str, str]:
+    """Return the preferred usbmux connection type for each visible device."""
     from pymobiledevice3.usbmux import list_devices
 
     async def discover():
         return await asyncio.wait_for(list_devices(), timeout=3)
 
-    return [device.serial for device in _select_devices(asyncio.run(discover()), include_wifi=include_wifi)]
+    devices = _select_devices(asyncio.run(discover()), include_wifi=include_wifi)
+    return {device.serial: device.connection_type for device in devices}
+
+
+def list_connected_devices(include_wifi: bool = False) -> List[str]:
+    """List serials; USB is preferred and Wi-Fi is opt-in."""
+    return list(list_device_connections(include_wifi))
 
 
 async def inspect_device(

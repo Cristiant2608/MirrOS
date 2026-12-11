@@ -20,7 +20,7 @@ export const InspectorContent = memo(function InspectorContent({
   dimShortcutName = 'MirrOS Dim', restoreShortcutName = 'MirrOS Restore', updateDimShortcuts,
   loadingApps, loadDeviceApps, appSwitcher, controlCenterSwipe, notificationsSwipe, setDisplayMode, wakePhone, rotatePhone, rotating,
   button, capture, audioEnabled, audioStatus, volume, setVolume, toggleAudio, phoneAudioButton,
-  platformLabel, clipboardBusy, shareClipboard, text, setText, sendText,
+  platformLabel, clipboardBusy, shareClipboard, text, setText, sendText, sendingText,
   setTheme, sensitivity, setSensitivity, pointer, updatePointer, exportDiagnostics,
   lang = 'en', setLang, t = STRINGS.en,
 }) {
@@ -262,7 +262,7 @@ export const InspectorContent = memo(function InspectorContent({
         <section className="settings-group"><h2>{s.clipboardShortcutsGroup}</h2><div className="settings-box"><div className="info-row"><span>{s.selectAllIos}</span><kbd>Ctrl + A</kbd></div><div className="info-row"><span>{s.copyToPc}</span><kbd>Ctrl + C</kbd></div><div className="info-row"><span>{s.cutInIos}</span><kbd>Ctrl + X</kbd></div><div className="info-row"><span>{s.pasteToIphone}</span><kbd>Ctrl + V</kbd></div><div className="info-row"><span>{s.undoInIos}</span><kbd>Ctrl + Z</kbd></div></div><p className="group-description">{s.clipboardShortcutsNote}</p>{clipboardBusy && <p className="group-description" role="status">{s.clipboardBusyStatus}</p>}</section>
         <details className="settings-group"><summary>{s.manualTransferSummary}</summary>
         <section className="settings-group"><h2>{s.shareClipboardGroup}</h2><div className="transfer-stack"><button disabled={!bridge || !connected || clipboardBusy} onClick={() => shareClipboard('toPhone')}><span className="transfer-icon"><Send size={20}/></span><span><strong>PC → iPhone</strong><small>{s.pcToIphoneSub}</small></span><ChevronRight size={16}/></button><button disabled={!bridge || !connected || clipboardBusy} onClick={() => shareClipboard('toPC')}><span className="transfer-icon"><Download size={20}/></span><span><strong>iPhone → PC</strong><small>{s.iphoneToPcSub}</small></span><ChevronRight size={16}/></button></div><p className="group-description">{clipboardBusy ? s.transferringNote : s.transferReadyNote}</p></section>
-        <section className="settings-group"><h2>{s.sendTextGroup}</h2><form className="text-form" onSubmit={sendText}><textarea value={text} onChange={event => setText(event.target.value)} placeholder={s.sendTextPlaceholder} aria-label={s.sendTextAria}/><button className="primary-button" disabled={!connected || !text.trim()}><Send size={15}/>{s.pasteOnIphoneBtn}</button></form><p className="group-description">{s.sendTextNote}</p></section>
+        <section className="settings-group"><h2>{s.sendTextGroup}</h2><form className="text-form" onSubmit={sendText}><textarea value={text} onChange={event => setText(event.target.value)} placeholder={s.sendTextPlaceholder} aria-label={s.sendTextAria} disabled={sendingText}/><button className="primary-button" disabled={!connected || !text.trim() || sendingText}><Send size={15}/>{s.pasteOnIphoneBtn}</button></form><p className="group-description">{s.sendTextNote}</p></section>
         </details>
         <div className="note"><Clipboard size={16}/><p>{s.clipboardPrivacyNote}</p></div>
       </>}

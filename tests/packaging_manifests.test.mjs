@@ -109,8 +109,8 @@ test('parseChecksumsText extracts asset digests cleanly', () => {
   assert.equal(parsed['Mirros-1.4.0-Linux-x64.deb'], SAMPLE_DEB_SHA);
 });
 
-test('committed packaging manifests exist and match pyproject.toml version', () => {
-  const version = readPyprojectVersion(ROOT);
+test('committed packaging manifests agree on a published artifact version', () => {
+  const sourceVersion = readPyprojectVersion(ROOT);
 
   const pkgbuildPath = path.join(ROOT, 'packaging', 'aur', 'PKGBUILD');
   const versionManifestPath = path.join(ROOT, 'packaging', 'winget', 'Cristiant2608.MirrOS.yaml');
@@ -140,6 +140,13 @@ test('committed packaging manifests exist and match pyproject.toml version', () 
   const versionManifest = fs.readFileSync(versionManifestPath, 'utf8');
   const installerManifest = fs.readFileSync(installerManifestPath, 'utf8');
   const localeManifest = fs.readFileSync(localeManifestPath, 'utf8');
+
+  const version = /^pkgver=(\d+\.\d+\.\d+)$/m.exec(pkgbuild)?.[1];
+  assert.ok(version, 'AUR must name a release version');
+  // Package checksums are only available after the release has been built and published.
+  const sourceParts = sourceVersion.split('.').map(Number);
+  const versionDelta = version.split('.').map((part, index) => Number(part) - sourceParts[index]);
+  assert.ok((versionDelta.find(delta => delta !== 0) ?? 0) <= 0, 'Package manifests must not target a future source version');
 
   assert.match(pkgbuild, new RegExp(`^pkgver=${version.replace(/\./g, '\\.')}$`, 'm'));
   assert.match(pkgbuild, /^sha256sums=\('[0-9a-f]{64}'\)$/m);

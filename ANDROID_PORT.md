@@ -40,7 +40,7 @@ Port completamente autónomo de [MirrOS](https://github.com/Cristiant2608/MirrOS
 
 ### 1. Instalar el APK
 - Descarga `MirrOS-Android-arm64.apk` de la versión **Android preview** más reciente en [Releases](https://github.com/Cristiant2608/MirrOS/releases). Los controles del PR también publican el APK como artefacto en [Android ARM64 APK](https://github.com/Cristiant2608/MirrOS/actions/workflows/android.yml).
-- Estas compilaciones usan firma de depuración y se publican como versiones preliminares. La firma puede cambiar entre compilaciones: si Android rechaza una actualización por firma incompatible, desinstala la versión previa antes de instalar (esto elimina ajustes y registros de emparejamiento locales).
+- Los APK de prueba de los PR y las versiones preliminares anteriores a la firma persistente usan una firma de depuración. El primer cambio a un APK firmado para distribución puede requerir retirar la compilación de depuración, lo que elimina los ajustes y emparejamientos locales. Las siguientes actualizaciones de distribución usan la misma clave y un código de versión creciente.
 - Por ADB:
   ```bash
   adb install -r MirrOS-Android-arm64.apk
@@ -72,6 +72,12 @@ cd android
 ```
 
 El APK generado queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+### Candidatos firmados
+
+Desde **Actions → Android ARM64 APK**, ejecuta el workflow en `main` con `signed_candidate`. GitHub Actions usa un almacén PKCS#12 con alias `mirros`, configurado en los secretos `MIRROS_ANDROID_KEYSTORE_BASE64` y `MIRROS_ANDROID_KEYSTORE_PASSWORD`. Conserva una copia segura de esa clave para poder firmar actualizaciones.
+
+El artefacto `MirrOS-Android-arm64-signed` contiene el APK que se debe instalar y validar. Comprueba una instalación limpia y una actualización, reconexión USB, rotación, audio y grabación. Al publicar, usa ese mismo APK y su SHA-256.
 
 ---
 

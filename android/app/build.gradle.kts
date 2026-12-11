@@ -16,6 +16,20 @@ val resolvedChaquopyPython: String? =
         ?: localProps.getProperty("chaquopy.python")
         ?: System.getenv("MIRROS_ANDROID_PYTHON")
         ?: System.getenv("PYTHON312")
+val mirrosVersion = requireNotNull(Regex("""(?m)^version = "([0-9]+\.[0-9]+\.[0-9]+)"$""")
+    .find(file("../../pyproject.toml").readText())) { "Could not read the MirrOS version" }.groupValues[1]
+val releaseKeystore = System.getenv("MIRROS_ANDROID_KEYSTORE")
+val releasePassword = System.getenv("MIRROS_ANDROID_KEYSTORE_PASSWORD")
+val releaseVersionCode = System.getenv("MIRROS_ANDROID_VERSION_CODE")?.toInt()
+
+if (releaseKeystore != null || releasePassword != null) {
+    require(!releaseKeystore.isNullOrBlank() && !releasePassword.isNullOrBlank()) {
+        "Set both Android signing variables to build a signed APK"
+    }
+    require(releaseVersionCode != null && releaseVersionCode > 1) {
+        "A signed build requires an Android version code greater than 1"
+    }
+}
 
 android {
     namespace = "com.mirros.android"
@@ -26,8 +40,8 @@ android {
         applicationId = "com.mirros.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.4.0-android"
+        versionCode = releaseVersionCode ?: 1
+        versionName = mirrosVersion
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -40,8 +54,19 @@ android {
         }
     }
 
+    if (releaseKeystore != null) {
+        signingConfigs.create("mirrosRelease") {
+            storeType = "PKCS12"
+            storeFile = file(releaseKeystore)
+            storePassword = releasePassword
+            keyAlias = "mirros"
+            keyPassword = releasePassword
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("mirrosRelease")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

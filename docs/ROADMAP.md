@@ -35,10 +35,10 @@ This roadmap tracks planned engineering improvements, packaging channels, and us
 - [x] **Native packaging manifests & SLSA attestations:** Debian `.deb` release asset, `winget` manifest, AUR `PKGBUILD`, and verifiable SLSA build provenance attestations alongside `SHA256SUMS.txt`.
 - [ ] **PyPI distribution:** Publish Python wheel/sdist to PyPI (`pip install mirros` / `uv tool install mirros`).
 
-### `v1.5.0` — Rendering Efficiency, Audio/Video Sync & Community i18n (Completed)
+### `v1.5.0` — Rendering Efficiency, Audio/Video Sync & Community i18n
 - [x] **Direct `I420` YUV / `VideoFrame` software fallback:** Direct `I420` YUV frame upload into WebCodecs `VideoFrame` in Chromium, eliminating JPEG encode/decode overhead when software decoding is active.
 - [x] **Adaptive A/V drift correction & Pro Recording controls:** Coordinated frame timestamps and `audio-worklet.js` adaptive drift correction alongside Pro Recording controls (format, bitrate, and iPhone audio mix toggle) for up to 60 FPS captures.
-- [x] **Opt-in local Wi-Fi discovery (`--wifi` / `--enable-wifi`):** Guided, opt-in workflow via `pymobiledevice3` `tunneld` for USB-paired iPhones on trusted local networks.
+- [ ] **Wi-Fi mirroring end to end:** The CLI can enable wireless pairing and discover Network devices reported by usbmux. A Linux test found and authenticated an iPhone 15 Pro over Bonjour with the cable removed. The CoreDevice video tunnel closed during setup. USB remains the validated transport for mirroring.
 - [x] **Community UI locales (`PT` / `FR` / `DE`):** Full JSON localization parity for Portuguese, French, and German alongside English and Spanish (additional languages such as Japanese welcome via community PRs).
 
 ### `v2.0.0` — Trusted Binaries & Cross-Platform Expansion

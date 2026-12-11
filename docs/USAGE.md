@@ -118,9 +118,11 @@ mirros --audio
 # Force direct I420 YUV software decoding fallback (recommended on Linux without HEVC hardware support)
 mirros --force-software --video-quality balanced
 
-# Opt-in local Wi-Fi discovery via pymobiledevice3 tunneld (for USB-paired iPhones on a trusted LAN)
+# Enable Wi-Fi connections while the trusted iPhone is connected over USB
+mirros --enable-wifi
+
+# Attempt discovery on the same local network after unplugging the cable
 mirros --wifi
-# (alias: mirros --enable-wifi)
 
 # Specify iPhone UDID, port, or browser executable
 mirros --udid <UDID> --port 8080 --browser chromium

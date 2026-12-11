@@ -113,6 +113,7 @@ Una modificación en `main` necesita un paquete publicado para actualizar un EXE
 | Atenuar / restaurar pantalla OLED | `Ctrl+Shift+D` |
 | Seleccionar todo / Cortar / Deshacer (en iOS) | `Ctrl+A` / `Ctrl+X` / `Ctrl+Z` |
 | Enviar imagen o texto por Drag & Drop | Arrastrar y soltar sobre la pantalla del iPhone |
+| Componer y pegar texto Unicode | `Ctrl+Shift+T` |
 | Volumen del iPhone | `Ctrl+[` y `Ctrl+]` |
 | Siri | `Ctrl+S` |
 
@@ -128,9 +129,11 @@ mirros --studio --audio
 # Forzar decodificación directa I420 YUV por software
 mirros --force-software --video-quality balanced
 
-# Descubrimiento Wi-Fi local opcional (opt-in) mediante pymobiledevice3 tunneld
+# Por USB, habilitar primero la conexión Wi-Fi en un iPhone de confianza
+mirros --enable-wifi
+
+# En la misma red local, intentar descubrir y conectar ese iPhone sin el cable
 mirros --wifi
-# (alias equivalente: mirros --enable-wifi)
 ```
 
 ## Si no aparece imagen
