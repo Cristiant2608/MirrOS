@@ -112,12 +112,12 @@ __all__ = [
 
 def check_backend_contract(module):
     """Fail before patching anything when the pinned upstream contract changes."""
-    if version('pymobiledevice3') != '11.32.0':
-        raise RuntimeError('MirrOS requiere pymobiledevice3 11.32.0. Repite la instalación.')
+    if version('pymobiledevice3') != '11.72.1':
+        raise RuntimeError('MirrOS requiere pymobiledevice3 11.72.1. Repite la instalación.')
     required = ('_hid_worker', '_serve_connection', '_handle_key', '_handle_touch',
                 '_stop_hid', '_ensure_hid', '_missing_audio_deps', 'serve', '_keep_awake_loop')
     missing = [name for name in required if not callable(getattr(module.ScreenStreamServer, name, None))]
-    marker = b'const decoderConfig = { codec, description, optimizeForLatency: true };'
+    marker = b'let decoderConfig = { codec, description, optimizeForLatency: true };'
     if missing or not callable(getattr(module, 'read_pasteboard', None)) or module.VIEWER_JS_TEMPLATE.count(marker) != 1:
         raise RuntimeError('El contrato del backend cambió; revisa el adaptador de MirrOS.')
 
@@ -135,10 +135,10 @@ def configure_viewer() -> None:
         screen_stream.AACELDDecoder = AACELDDecoder
         screen_stream.ScreenStreamServer._missing_audio_deps = staticmethod(lambda: [])
 
-    marker = b'const decoderConfig = { codec, description, optimizeForLatency: true };'
+    marker = b'let decoderConfig = { codec, description, optimizeForLatency: true };'
     replacement = b'''const dimensions = iosScrcpyHevcDimensions(description);
     log('video size: ' + dimensions.codedWidth + 'x' + dimensions.codedHeight);
-    const decoderConfig = { codec, description, ...dimensions, optimizeForLatency: true };'''
+    let decoderConfig = { codec, description, ...dimensions, optimizeForLatency: true };'''
     source = screen_stream.VIEWER_JS_TEMPLATE
     if source.count(marker) != 1:
         raise RuntimeError('El visor del backend cambió; revisa la versión fijada de pymobiledevice3.')
