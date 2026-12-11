@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="desktop/icon.png" width="88" height="88" alt="MirrOS Logo" />
+  <img src="docs/screenshots/mirros-logo.png" width="112" height="112" alt="MirrOS Logo" />
 </p>
 
 <h1 align="center">MirrOS</h1>
