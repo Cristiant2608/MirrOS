@@ -361,7 +361,7 @@
     "downloadVersion": "{v} herunterladen",
     "restartAndUpdate": "Neu starten & Update installieren",
     "connectStepsGroup": "iPhone verbinden",
-    "step1": "Verbinden Sie Ihr iPhone mit einem USB-Datenkabel.",
+    "step1": "Verbinden Sie Ihr iPhone per USB-Kabel (oder über lokales WLAN, nachdem Sie einmal WLAN aktivieren geklickt haben).",
     "step2": "Entsperren Sie das iPhone und tippen Sie auf \"Diesem Computer vertrauen\".",
     "step3": "Aktivieren Sie den Entwicklermodus unter Einstellungen → Datenschutz & Sicherheit.",
     "controlsHelpGroup": "Maussteuerung",

@@ -361,7 +361,7 @@
     "downloadVersion": "Baixar {v}",
     "restartAndUpdate": "Reiniciar e instalar atualização",
     "connectStepsGroup": "Conectando Seu iPhone",
-    "step1": "Conecte seu iPhone com um cabo de dados USB.",
+    "step1": "Conecte seu iPhone com um cabo USB (ou via Wi-Fi local após clicar em Ativar Wi-Fi uma vez).",
     "step2": "Desbloqueie o iPhone e toque em \"Confiar Neste Computador\".",
     "step3": "Ative o Modo Desenvolvedor em Ajustes → Privacidade e Segurança.",
     "controlsHelpGroup": "Controles do Mouse",
