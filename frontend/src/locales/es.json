@@ -41,6 +41,7 @@
     "recordingStarted": "Grabación iniciada (Ctrl+Shift+R para detener).",
     "recordingStartError": "No se pudo iniciar la grabación: {msg}",
     "cameraDetected": "Cámara detectada en el iPhone. Activando visor en vivo…",
+    "microphoneActive": "El iPhone está usando el micrófono. La duplicación se reanudará cuando quede libre.",
     "cameraClosed": "Cámara cerrada en el iPhone. Pantalla reanudada a 60 FPS.",
     "accessibilityUpdateFailed": "No se pudo actualizar el ajuste en el iPhone.",
     "accessibilityUpdated": {
@@ -69,7 +70,7 @@
       "disabled": "Atenuado automático al conectar desactivado."
     },
     "screenDimApplied": "Atajo de atenuación enviado al iPhone (brillo 0% + Reducir punto blanco).",
-    "screenDimRestored": "Atajo de restauración enviado al iPhone (brillo y punto blanco restaurados).",
+    "screenDimRestored": "Atajo de restauración enviado al iPhone.",
     "screenDimFailed": "No se pudo ejecutar el atajo en el iPhone. Comprueba que esté desbloqueado y los Atajos creados.",
     "dimShortcutsSaved": "Nombres de atajos guardados.",
     "wakingPhone": "Despertando iPhone…",
@@ -245,9 +246,9 @@
     "releaseCamMic": "Liberar cámara y micrófono",
     "camMicAutoPaused": "Pausa automática · Cámara o micrófono en uso en iOS",
     "camMicManualPaused": "Captura en pausa · Sensores disponibles en iOS",
-    "camMicAutoDetail": "Se activa sola al abrir Cámara o Notas de Voz",
+    "camMicAutoDetail": "Se activa cuando una app usa cámara o micrófono",
     "exitCamAndResume": "Salir de Cámara y reanudar pantalla",
-    "camMicNote": "iOS bloquea la cámara y el micrófono mientras transmite la pantalla (CoreDevice 9022). MirrOS activa el visor DVT en directo automáticamente al abrir Cámara o Notas de Voz y reanuda la captura al cerrarlas.",
+    "camMicNote": "iOS puede interrumpir la duplicación cuando una app usa la cámara o el micrófono (CoreDevice 9022). El visor DVT está disponible para Cámara. La duplicación se reanuda al liberar los sensores.",
     "physicalDisplayGroup": "Modo de pantalla física",
     "modeLabel": "Modo",
     "dualScreen": "Pantalla Dual",

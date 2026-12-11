@@ -157,12 +157,12 @@ export const InspectorContent = memo(function InspectorContent({
           <div className="settings-box">
             <Toggle
               label={s.releaseCamMic}
-              detail={mediaPaused ? (mediaPauseReason === 'auto_sensor' ? s.camMicAutoPaused : s.camMicManualPaused) : s.camMicAutoDetail}
+              detail={mediaPaused ? (mediaPauseReason === 'manual' ? s.camMicManualPaused : s.camMicAutoPaused) : s.camMicAutoDetail}
               value={mediaPaused}
               disabled={!connected || mediaBusy}
               onClick={() => toggleMediaPause(!mediaPaused)}
             />
-            {mediaPaused && <button className="row-button" disabled={!connected || mediaBusy} onClick={() => toggleMediaPause(false, {exitApp: true})}>
+            {mediaPaused && mediaPauseReason !== 'auto_mic' && <button className="row-button" disabled={!connected || mediaBusy} onClick={() => toggleMediaPause(false, {exitApp: true})}>
               <Home size={15}/>{s.exitCamAndResume}<ChevronRight size={14}/>
             </button>}
           </div>

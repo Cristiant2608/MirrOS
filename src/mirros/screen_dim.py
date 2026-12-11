@@ -133,17 +133,13 @@ async def apply_screen_dim(
     """Run the iOS dim shortcut (idempotent unless force=True so saved brightness is not overwritten)."""
     clean_dim = sanitize_shortcut_name(dim_shortcut, DEFAULT_DIM_SHORTCUT)
     clean_restore = sanitize_shortcut_name(restore_shortcut, DEFAULT_RESTORE_SHORTCUT)
-    server._mirros_dim_shortcut = clean_dim
-    server._mirros_restore_shortcut = clean_restore
 
     async with _get_dim_lock(server):
         if getattr(server, '_mirros_dim_active', False) and not force:
             return {
                 'status': 'ok',
-                'active': True,
                 'alreadyActive': True,
-                'dimShortcut': clean_dim,
-                'restoreShortcut': clean_restore,
+                **get_screen_dim_state(server),
             }
         try:
             await asyncio.wait_for(run_ios_shortcut_via_spotlight(server, clean_dim), timeout=timeout)
@@ -158,6 +154,8 @@ async def apply_screen_dim(
                 'restoreShortcut': clean_restore,
                 'message': 'Could not run the iPhone dim shortcut.',
             }
+        server._mirros_dim_shortcut = clean_dim
+        server._mirros_restore_shortcut = clean_restore
         server._mirros_dim_active = True
         return {
             'status': 'ok',
@@ -176,12 +174,10 @@ async def restore_screen_dim(
     timeout: float = DIM_ACTION_TIMEOUT,
 ) -> dict[str, Any]:
     """Run the iOS restore shortcut to recover previous brightness and turn off Reduce White Point."""
-    fallback = getattr(server, '_mirros_restore_shortcut', DEFAULT_RESTORE_SHORTCUT)
-    clean_restore = sanitize_shortcut_name(restore_shortcut, fallback)
-    server._mirros_restore_shortcut = clean_restore
-    clean_dim = getattr(server, '_mirros_dim_shortcut', DEFAULT_DIM_SHORTCUT)
-
     async with _get_dim_lock(server):
+        fallback = getattr(server, '_mirros_restore_shortcut', DEFAULT_RESTORE_SHORTCUT)
+        clean_restore = sanitize_shortcut_name(restore_shortcut, fallback)
+        clean_dim = getattr(server, '_mirros_dim_shortcut', DEFAULT_DIM_SHORTCUT)
         if not getattr(server, '_mirros_dim_active', False) and not force:
             return {
                 'status': 'ok',
@@ -205,6 +201,7 @@ async def restore_screen_dim(
                 'restoreShortcut': clean_restore,
                 'message': 'Could not run the iPhone restore shortcut.',
             }
+        server._mirros_restore_shortcut = clean_restore
         server._mirros_dim_active = False
         return {
             'status': 'ok',

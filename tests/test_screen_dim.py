@@ -137,10 +137,13 @@ class ScreenDimTests(unittest.TestCase):
 
         with patch('mirros.screen_dim.run_ios_shortcut_via_spotlight', side_effect=fake_run):
             first = asyncio.run(apply_screen_dim(server))
-            second = asyncio.run(apply_screen_dim(server))
+            second = asyncio.run(apply_screen_dim(
+                server, dim_shortcut='Other Dim', restore_shortcut='Other Restore'
+            ))
             self.assertEqual(first['status'], 'ok')
             self.assertTrue(first['active'])
             self.assertTrue(second.get('alreadyActive'))
+            self.assertEqual(second['restoreShortcut'], DEFAULT_RESTORE_SHORTCUT)
             self.assertEqual(calls, [DEFAULT_DIM_SHORTCUT])
 
             restored = asyncio.run(restore_screen_dim(server, reason='manual'))

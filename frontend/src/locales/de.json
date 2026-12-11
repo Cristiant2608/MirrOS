@@ -41,6 +41,7 @@
     "recordingStarted": "Aufnahme gestartet (Ctrl+Shift+R zum Stoppen).",
     "recordingStartError": "Aufnahme konnte nicht gestartet werden: {msg}",
     "cameraDetected": "Kamera auf dem iPhone erkannt. Live-Sucher wird aktiviert…",
+    "microphoneActive": "Das iPhone-Mikrofon ist in Gebrauch. Die Bildschirmsynchronisierung wird danach fortgesetzt.",
     "cameraClosed": "Kamera auf dem iPhone geschlossen. Bildschirm mit 60 FPS fortgesetzt.",
     "accessibilityUpdateFailed": "Einstellung auf dem iPhone konnte nicht aktualisiert werden.",
     "accessibilityUpdated": {
@@ -69,7 +70,7 @@
       "disabled": "Automatisches Dimmen beim Verbinden deaktiviert."
     },
     "screenDimApplied": "iPhone-Dimm-Kurzbefehl ausgelöst (0 % Helligkeit + Weißpunkt reduzieren).",
-    "screenDimRestored": "iPhone-Wiederherstellungs-Kurzbefehl ausgelöst (Helligkeit & Weißpunkt wiederhergestellt).",
+    "screenDimRestored": "iPhone-Wiederherstellungs-Kurzbefehl gesendet.",
     "screenDimFailed": "iPhone-Kurzbefehl konnte nicht ausgeführt werden. Stellen Sie sicher, dass das iPhone entsperrt ist und die Kurzbefehle existieren.",
     "dimShortcutsSaved": "Kurzbefehlnamen gespeichert.",
     "wakingPhone": "iPhone wird aufgeweckt…",
@@ -245,9 +246,9 @@
     "releaseCamMic": "Kamera & Mikrofon freigeben",
     "camMicAutoPaused": "Auto-Pause · Kamera oder Mikrofon auf iOS aktiv",
     "camMicManualPaused": "Erfassung pausiert · Sensoren auf iOS verfügbar",
-    "camMicAutoDetail": "Wird beim Öffnen von Kamera oder Sprachmemos automatisch ausgelöst",
+    "camMicAutoDetail": "Reagiert auf die Nutzung von Kamera oder Mikrofon",
     "exitCamAndResume": "Kamera beenden & Bildschirm fortsetzen",
-    "camMicNote": "iOS sperrt Kamera und Mikrofon während der Bildschirmaufnahme (CoreDevice 9022). MirrOS wechselt beim Öffnen von Kamera oder Sprachmemos automatisch zum Live-DVT-Sucher und setzt nach dem Schließen mit 60 FPS fort.",
+    "camMicNote": "iOS kann die Bildschirmübertragung sperren, wenn eine App Kamera oder Mikrofon verwendet (CoreDevice 9022). Der DVT-Sucher ist für die Kamera verfügbar. Nach Freigabe der Sensoren wird die Bildschirmübertragung fortgesetzt.",
     "physicalDisplayGroup": "Physischer Anzeigemodus",
     "modeLabel": "Modus",
     "dualScreen": "Dual Screen",

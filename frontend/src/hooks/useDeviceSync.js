@@ -98,6 +98,8 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, bridge, n
         if (previous.paused === data.paused && previous.reason === (data.paused ? data.reason || 'manual' : null)) return;
         if (data.paused && !previous.paused && data.reason === 'auto_sensor') {
           setNotice(tRef.current.notices.cameraDetected);
+        } else if (data.paused && data.reason === 'auto_mic') {
+          setNotice(tRef.current.notices.microphoneActive);
         } else if (!data.paused && previous.paused && previous.reason === 'auto_sensor') {
           setNotice(tRef.current.notices.cameraClosed);
         }
@@ -148,7 +150,7 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, bridge, n
 
   // DVT live camera viewfinder loop when media stream is paused for camera access
   useEffect(() => {
-    if (!connected || !mediaPaused) {
+    if (!connected || !mediaPaused || mediaPauseReason === 'auto_mic') {
       setCameraLive(false);
       return;
     }
@@ -199,7 +201,7 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, bridge, n
       abort.abort();
       setCameraLive(false);
     };
-  }, [connected, mediaPaused, targetCanvas]);
+  }, [connected, mediaPaused, mediaPauseReason, targetCanvas]);
 
   const toggleAutoDimOnConnect = useCallback(async () => {
     const next = !autoDimOnConnect;

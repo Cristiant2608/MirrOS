@@ -9,6 +9,7 @@
 - Añade perfiles de calidad, selección de formato y mezcla de audio del iPhone a la grabación de escritorio.
 - Añade portugués, francés y alemán, y un diálogo para escribir y pegar texto Unicode desde Estudio o la ventana flotante.
 - Admite arrastrar imágenes, texto y enlaces al portapapeles del iPhone y usa I420 como alternativa de video por software en Chromium.
+- Conserva el audio entre grabaciones consecutivas, distingue la pausa por micrófono del visor de Cámara y mantiene el atajo de restauración asociado a la atenuación activa.
 - Actualiza las dependencias de empaquetado de escritorio. Android prepara candidatos firmados para validar el APK antes de publicarlo.
 
 # 1.4.0 — 2026-11-24

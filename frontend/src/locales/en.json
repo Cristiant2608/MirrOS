@@ -41,6 +41,7 @@
     "recordingStarted": "Recording started (Ctrl+Shift+R to stop).",
     "recordingStartError": "Could not start recording: {msg}",
     "cameraDetected": "Camera detected on iPhone. Activating live viewfinder…",
+    "microphoneActive": "The iPhone microphone is in use. Mirroring will resume when it is released.",
     "cameraClosed": "Camera closed on iPhone. Screen resumed at 60 FPS.",
     "accessibilityUpdateFailed": "Could not update setting on iPhone.",
     "accessibilityUpdated": {
@@ -69,7 +70,7 @@
       "disabled": "Auto-dim on connect disabled."
     },
     "screenDimApplied": "iPhone dim shortcut triggered (0% brightness + Reduce White Point).",
-    "screenDimRestored": "iPhone restore shortcut triggered (brightness & White Point restored).",
+    "screenDimRestored": "Restore shortcut sent to the iPhone.",
     "screenDimFailed": "Could not run the iPhone shortcut. Make sure your iPhone is unlocked and the Shortcuts are created.",
     "dimShortcutsSaved": "Shortcut names saved.",
     "wakingPhone": "Waking iPhone…",
@@ -245,9 +246,9 @@
     "releaseCamMic": "Release camera & microphone",
     "camMicAutoPaused": "Auto-paused · Camera or microphone in use on iOS",
     "camMicManualPaused": "Capture paused · Sensors available on iOS",
-    "camMicAutoDetail": "Triggers automatically when opening Camera or Voice Memos",
+    "camMicAutoDetail": "Responds when the camera or microphone is in use",
     "exitCamAndResume": "Exit Camera & resume screen",
-    "camMicNote": "iOS locks the camera and microphone during screen capture (CoreDevice 9022). MirrOS automatically switches to the live DVT viewfinder when Camera or Voice Memos is opened and resumes 60 FPS screen capture when closed.",
+    "camMicNote": "iOS can suspend screen mirroring while an app uses the camera or microphone (CoreDevice 9022). The DVT viewfinder is available for Camera. Mirroring resumes when the sensors are released.",
     "physicalDisplayGroup": "Physical Display Mode",
     "modeLabel": "Mode",
     "dualScreen": "Dual Screen",
