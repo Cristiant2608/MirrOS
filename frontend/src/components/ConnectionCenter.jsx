@@ -133,6 +133,12 @@ export function ConnectionCenter({state, open, onClose, t, lang, recording, fram
     <div className="connection-prompt" role="status">
       <strong><Sun size={15}/>{s.dimPromptTitle}</strong>
       <p>{s.dimPromptBody}</p>
+      <details className="connection-details">
+        <summary>{s.dimPromptGuideToggle}</summary>
+        <p>{s.dimPromptGuideStep1}</p>
+        <p>{s.dimPromptGuideStep2}</p>
+        <p><small>{s.dimPromptGuideNote}</small></p>
+      </details>
       <div className="connection-actions">
         <button className="secondary-button" onClick={() => dismissDimPrompt(false)}>{s.dimPromptLater}</button>
         <button className="primary-button" onClick={() => dismissDimPrompt(true)}>{s.dimPromptEnable}</button>

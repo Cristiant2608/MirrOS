@@ -41,7 +41,11 @@
     "dimPromptTitle": "Dim the iPhone screen?",
     "dimPromptBody": "Silently lowers physical brightness while using MirrOS and restores it on disconnect.",
     "dimPromptEnable": "Enable dimming",
-    "dimPromptLater": "Not now"
+    "dimPromptLater": "Not now",
+    "dimPromptGuideToggle": "Optional: extra OLED dim with iOS Shortcuts",
+    "dimPromptGuideStep1": "1. Open Apple Shortcuts and create \"MirrOS Dim\": Set Brightness → 0% + Set White Point → On.",
+    "dimPromptGuideStep2": "2. Create \"MirrOS Restore\": Set White Point → Off + Set Brightness → your usual level.",
+    "dimPromptGuideNote": "Without shortcuts, MirrOS still dims and restores brightness silently via HID."
   },
   "appTitle": "MirrOS · iPhone Mirroring & USB Control",
   "yourSystem": "your system",
