@@ -222,11 +222,17 @@ class WifiCliAndRunnerTests(unittest.TestCase):
             self.assertIsNotNone(url_line)
             self.assertIn("lang=pt", url_line)
 
+    def test_wifi_uses_native_remote_pairing_without_a_usb_daemon(self):
+        from mirros.runner import build_server_command
+        args = build_server_command(8080, True, True, "paired-phone", connection_type="Wi-Fi")
+        self.assertIn("--remotepairing", args)
+        self.assertNotIn("--userspace", args)
+
     def test_wifi_tunnel_prefers_ipv4_and_deduplicates_remote_pairing(self):
         from mirros.wifi_tunnel import _pick_preferred_service, discover_remote_pairing_devices
 
-        ipv6 = SimpleNamespace(remote_identifier="iphone-1", hostname="fe80::1%eno1", port=49152)
-        ipv4 = SimpleNamespace(remote_identifier="iphone-1", hostname="192.168.10.64", port=49152)
+        ipv6 = SimpleNamespace(remote_identifier="iphone-1", hostname="fe80::1%eno1", port=49152, close=AsyncMock())
+        ipv4 = SimpleNamespace(remote_identifier="iphone-1", hostname="192.168.10.64", port=49152, close=AsyncMock())
         self.assertIs(_pick_preferred_service([ipv6, ipv4]), ipv4)
 
         with patch(
@@ -234,18 +240,21 @@ class WifiCliAndRunnerTests(unittest.TestCase):
             new=AsyncMock(return_value=[ipv6, ipv4]),
         ):
             found = asyncio.run(discover_remote_pairing_devices())
+        ipv4.close.assert_awaited_once()
+        ipv6.close.assert_awaited_once()
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0]["udid"], "iphone-1")
         self.assertEqual(found[0]["hostname"], "192.168.10.64")
         self.assertEqual(found[0]["connection"], "Wi-Fi")
 
     def test_inspect_connected_devices_falls_back_to_remote_pairing_when_usbmux_fails(self):
-        rp_dev = [{"udid": "wifi-rp-1", "hostname": "192.168.10.64", "port": 49152, "connection": "Wi-Fi"}]
+        rp_dev = [{"udid": "wifi-rp-1", "hostname": "192.168.10.64", "port": 49153, "connection": "Wi-Fi"}]
         with patch("pymobiledevice3.usbmux.list_devices", new=AsyncMock(side_effect=OSError("no usbmuxd"))), \
              patch("mirros.wifi_tunnel.discover_remote_pairing_devices", new=AsyncMock(return_value=rp_dev)):
             infos = asyncio.run(inspect_connected_devices(reveal_developer_mode=False, include_wifi=True))
         self.assertEqual(len(infos), 1)
         self.assertEqual(infos[0]["udid"], "wifi-rp-1")
+        self.assertEqual(infos[0]["port"], 49153)
         self.assertEqual(infos[0]["connection"], "Wi-Fi")
         self.assertEqual(infos[0]["state"], "ready")
 

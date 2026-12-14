@@ -1,4 +1,4 @@
-"""Android bridge for MirrOS + pymobiledevice3 11.32.0.
+"""Android bridge for MirrOS + pymobiledevice3.
 
 Runs entirely in-process on Android ARM64 without root:
   - Connects to the embedded native usbmuxd JNI server on 127.0.0.1:27015
@@ -454,6 +454,7 @@ def run_self_test_json() -> str:
         "mirros.device",
         "mirros.adapter",
         "mirros.adapter_http",
+        "mirros.http_transport",
         "mirros.adapter_media",
         "mirros.adapter_device",
         "mirros.adapter_hid",

@@ -51,7 +51,18 @@ function createSession({workerArgs, publish, getState, writeLog, fetchRequest = 
       publish({phase: 'buscando', device, message: 'Enable Developer Mode in Settings > Privacy & Security' + suffix});
       return;
     }
-    const tunnelArgs = device?.userspace_supported === false ? ['--tunnel', device.udid] : ['--userspace'];
+    const wireless = device.connection === 'Wi-Fi';
+    let tunnelArgs = device.userspace_supported === false ? ['--tunnel', device.udid] : ['--userspace'];
+    if (wireless) {
+      // Reuse the authenticated endpoint for both workers. A second Bonjour
+      // lookup can miss the phone even when its tunnel is reachable.
+      const family = net.isIP(device.hostname);
+      const host = family === 6 ? `[${device.hostname}]` : device.hostname;
+      const validPort = Number.isInteger(device.port) && device.port > 0 && device.port <= 65535;
+      tunnelArgs = family && validPort
+        ? ['--remotepairing-host', `${host}:${device.port}`]
+        : ['--remotepairing'];
+    }
     connecting = true;
     const token = ++generation;
     publish({phase: 'preparando', message: 'Preparing your iPhone. The first connection may take a few minutes.', device});
@@ -113,7 +124,7 @@ function createSession({workerArgs, publish, getState, writeLog, fetchRequest = 
                 }
               }
               if (token !== generation || quitting) return;
-              publish({phase: 'conectado', message: 'iPhone connected via USB.' + displayWarning});
+              publish({phase: 'conectado', message: (wireless ? 'iPhone connected via Wi-Fi.' : 'iPhone connected via USB.') + displayWarning});
               return;
             }
           }
@@ -146,7 +157,8 @@ function createSession({workerArgs, publish, getState, writeLog, fetchRequest = 
           healthy = response.ok && (await response.json()).healthy === true;
         } catch {}
         if (quitting || paused || token !== generation) return;
-        if (!device || result.usb_error || !healthy) {
+        // A missing Bonjour announcement is not evidence of a broken live tunnel.
+        if (!healthy) {
           const reset = ++generation;
           connecting = true;
           publish({phase:'buscando', devices, message:'USB session interrupted. Reconnecting…'});
@@ -155,7 +167,7 @@ function createSession({workerArgs, publish, getState, writeLog, fetchRequest = 
           if (quitting || reset !== generation) return;
           if (device && !result.usb_error) await connectDevice(device);
           else publish({phase:'buscando', device:null, devices, message:'Connect your iPhone via USB and unlock it.'});
-        } else {
+        } else if (device) {
           publish({devices});
         }
       } else if (result.usb_error) {
@@ -168,7 +180,7 @@ function createSession({workerArgs, publish, getState, writeLog, fetchRequest = 
       } else {
         publish({phase: 'buscando', device: null, devices, message: result.usb_error ? 'Apple USB service is not responding. Open Apple Devices or iTunes and retry.' : 'Connect your iPhone via USB and unlock it.'});
       }
-    } catch { if (!quitting && token === generation) publish({phase: 'buscando', message: 'Searching for your iPhone via USB…'}); }
+    } catch { if (!backend && !quitting && token === generation) publish({phase: 'buscando', message: 'Searching for your iPhone via USB…'}); }
     finally { scanning = false; }
   }
 

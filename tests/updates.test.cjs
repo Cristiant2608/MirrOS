@@ -14,6 +14,8 @@ test('stable versions compare numerically and never downgrade',()=>{
 });
 test('updates accept only matching official assets with a digest',()=>{
   assert.equal(releaseAsset(release,'win32','x64').hash,hash);
+  const canonical = {...asset, browser_download_url:asset.browser_download_url.replace('/mirros/', '/MirrOS/')};
+  assert.equal(releaseAsset({...release,assets:[canonical]},'win32','x64').hash,hash);
   assert.equal(releaseAsset(release,'linux','x64'),null);
   assert.equal(releaseAsset({...release,assets:[{...asset,browser_download_url:'https://evil.example/update.exe'}]},'win32','x64'),null);
   assert.equal(releaseAsset({...release,assets:[{...asset,digest:null}]},'win32','x64'),null);

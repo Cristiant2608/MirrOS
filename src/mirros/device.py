@@ -238,6 +238,7 @@ async def inspect_connected_devices(
                     "state": "ready",
                     "connection": "Wi-Fi",
                     "hostname": dev.get("hostname", ""),
+                    "port": dev.get("port", 0),
                 })
         except Exception:
             pass

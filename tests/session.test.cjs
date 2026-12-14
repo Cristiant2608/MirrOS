@@ -67,9 +67,10 @@ function connectedFixture(options = {}) {
     spawnProcess: (_file, args) => {
       const child = Object.assign(new EventEmitter(), {stdout:new PassThrough(), stderr:new PassThrough(), pid:1, exitCode:null});
       active.add(child);
+      options.onSpawn?.(args);
       if (args[0] === 'serve') {serves++; healthy = true;}
       else queueMicrotask(() => {
-        if (args[0] === 'status') child.stdout.write(JSON.stringify({devices:[{udid:'same-phone'}]}));
+        if (args[0] === 'status') child.stdout.write(JSON.stringify(options.discovery?.() ?? {devices:[{udid:'same-phone'}]}));
         stopWorker(child);
       });
       return child;
@@ -88,6 +89,49 @@ function connectedFixture(options = {}) {
   return {session, state:() => state, serves:() => serves, active,
     loseTunnel:() => {healthy = false;}, deferHealth:callback => {healthReply = callback;}};
 }
+
+test('Wi-Fi uses RemotePairing and a missing advertisement does not tear down a healthy session', async () => {
+  let visible = true;
+  const calls = [];
+  const f = connectedFixture({
+    onSpawn: args => calls.push(args),
+    discovery: () => ({devices: visible ? [{udid:'same-phone', connection:'Wi-Fi'}] : []}),
+  });
+  try {
+    await f.session.scan();
+    assert.match(f.state().message, /Wi-Fi/);
+    for (const command of ['prepare', 'serve']) {
+      const args = calls.find(args => args[0] === command);
+      assert.ok(args.includes('--remotepairing'));
+      assert.ok(!args.includes('--userspace'));
+    }
+    visible = false;
+    await f.session.scan();
+    assert.equal(f.state().phase, 'conectado');
+    assert.equal(f.active.size, 1);
+    f.loseTunnel();
+    await f.session.scan();
+    assert.equal(f.active.size, 0);
+    assert.equal(f.state().phase, 'buscando');
+  } finally {await f.session.close();}
+});
+
+test('both Wi-Fi workers reuse the discovered address and port without another browse', async () => {
+  for (const [hostname, target] of [['192.0.2.4', '192.0.2.4:49153'], ['fe80::1%eth0', '[fe80::1%eth0]:49153']]) {
+    const calls = [];
+    const f = connectedFixture({
+      onSpawn: args => calls.push(args),
+      discovery: () => ({devices: [{udid:'phone', connection:'Wi-Fi', hostname, port:49153}]}),
+    });
+    try {
+      await f.session.scan();
+      for (const command of ['prepare', 'serve']) {
+        const args = calls.find(args => args[0] === command);
+        assert.equal(args[args.indexOf('--remotepairing-host') + 1], target);
+      }
+    } finally {await f.session.close();}
+  }
+});
 
 test('a lost tunnel restarts even when USB discovery sees the same reconnected phone', async () => {
   const f = connectedFixture();

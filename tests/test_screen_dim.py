@@ -51,10 +51,6 @@ class FakeServer:
     def _refuse_request(self, _headers):
         return None
 
-    async def _read_body(self, reader, headers):
-        length = int(headers.get('content-length', '0'))
-        return await reader.readexactly(length) if length else b''
-
 
 class FakeWriter:
     def __init__(self):

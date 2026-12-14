@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from typing import Any, Optional
 
@@ -71,23 +72,29 @@ async def discover_remote_pairing_devices(udid: Optional[str] = None) -> list[di
     from pymobiledevice3.remote.tunnel_service import get_remote_pairing_tunnel_services
 
     services = await get_remote_pairing_tunnel_services(udid=udid)
-    by_udid: dict[str, list[Any]] = {}
-    for svc in services:
-        ident = getattr(svc, 'remote_identifier', None)
-        if not ident:
-            continue
-        by_udid.setdefault(ident, []).append(svc)
+    try:
+        by_udid: dict[str, list[Any]] = {}
+        for svc in services:
+            ident = getattr(svc, 'remote_identifier', None)
+            if not ident:
+                continue
+            by_udid.setdefault(ident, []).append(svc)
 
-    results: list[dict[str, Any]] = []
-    for ident, group in by_udid.items():
-        chosen = _pick_preferred_service(group)
-        results.append({
-            'udid': ident,
-            'hostname': getattr(chosen, 'hostname', ''),
-            'port': getattr(chosen, 'port', 0),
-            'connection': 'Wi-Fi',
-        })
-    return results
+        results: list[dict[str, Any]] = []
+        for ident, group in by_udid.items():
+            chosen = _pick_preferred_service(group)
+            results.append({
+                'udid': ident,
+                'hostname': getattr(chosen, 'hostname', ''),
+                'port': getattr(chosen, 'port', 0),
+                'connection': 'Wi-Fi',
+            })
+        return results
+    finally:
+        # Discovery receives live services. Only the session owns a long-lived tunnel.
+        for service in services:
+            with contextlib.suppress(Exception):
+                await service.close()
 
 
 def install_wifi_userspace_fallback() -> None:
@@ -100,7 +107,7 @@ def install_wifi_userspace_fallback() -> None:
             ConnectionFailedToUsbmuxdError,
             NoDeviceConnectedError,
         )
-        from pymobiledevice3.remote import tunnel_service, userspace_tunnel
+        from pymobiledevice3.remote import userspace_tunnel
     except Exception:
         return
 
@@ -118,17 +125,9 @@ def install_wifi_userspace_fallback() -> None:
             if not remotepairing_fallback:
                 raise
             logger.info('USB unavailable; searching for RemotePairing iPhone over local Wi-Fi...')
-            services = await tunnel_service.get_remote_pairing_tunnel_services(udid=serial)
-            if not services:
-                raise
-            chosen = _pick_preferred_service(services)
-            logger.info(
-                'Using Wi-Fi RemotePairing tunnel for %s (%s:%s)',
-                getattr(chosen, 'remote_identifier', serial or 'iPhone'),
-                getattr(chosen, 'hostname', ''),
-                getattr(chosen, 'port', ''),
-            )
-            return chosen, None
+            # Use the native provider so the selected pairing record is honored,
+            # even if more than one paired device is available on the LAN.
+            return await userspace_tunnel._create_remotepairing_tunnel_provider(serial)
 
     userspace_tunnel._create_no_root_tunnel_provider = _usb_or_wifi_provider
     _tunnel_patched = True

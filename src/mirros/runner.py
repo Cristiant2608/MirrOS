@@ -58,13 +58,16 @@ def find_browser() -> Optional[str]:
     return None
 
 
-def build_server_command(port: int, no_audio: bool, userspace: bool, udid: str) -> list[str]:
+def _tunnel_args(udid: str, userspace: bool, connection_type: str) -> list[str]:
+    if userspace and connection_type == "Wi-Fi":
+        return ["--remotepairing"]
+    return ["--userspace"] if userspace else ["--tunnel", udid]
+
+
+def build_server_command(port: int, no_audio: bool, userspace: bool, udid: str, *, connection_type: str = "USB") -> list[str]:
     cmd = [sys.executable, "-m", "mirros.backend", "developer", "core-device", "display", "serve-web",
            "--bind", "127.0.0.1", "--http-port", str(port)]
-    if userspace:
-        cmd.append("--userspace")
-    else:
-        cmd.extend(["--tunnel", udid])
+    cmd.extend(_tunnel_args(udid, userspace, connection_type))
     if no_audio:
         cmd.append("--no-audio")
     return cmd
@@ -91,7 +94,8 @@ def prepare_device(udid: str, userspace: bool, log_path: Path, *, connection_typ
     _LAST_INSPECTED_DEVICE.clear()
     try:
         from mirros.device import inspect_device
-        info = asyncio.run(inspect_device(
+        # RemotePairing was authenticated during discovery and has no usbmux endpoint.
+        info = {} if connection_type == "Wi-Fi" else asyncio.run(inspect_device(
             udid, reveal_developer_mode=connection_type == "USB", connection_type=connection_type,
         ))
         if isinstance(info, dict):
@@ -110,10 +114,7 @@ def prepare_device(udid: str, userspace: bool, log_path: Path, *, connection_typ
     if userspace and info.get("userspace_supported") is False:
         userspace = False
     command = [sys.executable, "-m", "mirros.backend", "mounter", "auto-mount"]
-    if userspace:
-        command.append("--userspace")
-    else:
-        command.extend(["--tunnel", udid])
+    command.extend(_tunnel_args(udid, userspace, connection_type))
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "PYMOBILEDEVICE3_UDID": udid}
     print("[*] Preparing iPhone services (first run downloads the developer disk image)...", flush=True)
     process = None
@@ -235,7 +236,7 @@ def run_mirros(port: Optional[int] = None, no_audio: bool = True,
         query_str = f"?{'&'.join(query_params)}" if query_params else ""
         url = f"http://127.0.0.1:{target_port}/{query_str}"
         connection_type = connections.get(target, "USB")
-        transport_name = "local Wi-Fi" if connection_type == "Network" else "USB"
+        transport_name = "local Wi-Fi" if connection_type in ("Network", "Wi-Fi") else "USB"
         print(f"[+] iPhone detected via {transport_name}: {target}", flush=True)
         preparation_log = log_path.with_name(log_path.stem + "-prepare.log")
         if not prepare_device(target, userspace, preparation_log, connection_type=connection_type):
@@ -246,7 +247,7 @@ def run_mirros(port: Optional[int] = None, no_audio: bool = True,
         with log_path.open("w", encoding="utf-8") as log:
             env = {**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1",
                    "PYMOBILEDEVICE3_UDID": target}
-            server = start_process(build_server_command(target_port, no_audio, userspace, target),
+            server = start_process(build_server_command(target_port, no_audio, userspace, target, connection_type=connection_type),
                                       stdout=log, stderr=subprocess.STDOUT, env=env)
             if not wait_for_server(server, target_port):
                 print("[!] Server could not start. Check device trust, Developer Mode, and iOS version.")
