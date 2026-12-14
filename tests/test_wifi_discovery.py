@@ -379,10 +379,11 @@ class WifiCliAndRunnerTests(unittest.TestCase):
             return browse_out if args[0] == "-B" else lookup_out
 
         async def run():
+            import socket
             loop = asyncio.get_running_loop()
             fake_infos = [
-                (23, 1, 6, "", ("fe80::1", 49152, 0, 23)),
-                (2, 1, 6, "", ("192.168.10.68", 49152)),
+                (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("fe80::1", 49152, 0, 23)),
+                (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.168.10.68", 49152)),
             ]
             with (
                 patch("mirros.wifi_tunnel.sys.platform", "win32"),
