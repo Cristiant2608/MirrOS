@@ -14,7 +14,10 @@ const port = await new Promise((resolve, reject) => {
   server.once('error', reject);
   server.listen(0, '127.0.0.1', () => {const selected = server.address().port; server.close(() => resolve(selected));});
 });
-const child = spawn(path.resolve(process.argv[2]), [], {windowsHide:true, detached:process.platform !== 'win32', stdio:['ignore','pipe','pipe'], env:{...process.env, MIRROS_TEST_PROFILE:profile, MIRROS_DEBUG_PORT:String(port)}});
+// Editors built on Electron can export this flag to integrated terminals.
+const desktopEnv = {...process.env, MIRROS_TEST_PROFILE:profile, MIRROS_DEBUG_PORT:String(port)};
+delete desktopEnv.ELECTRON_RUN_AS_NODE;
+const child = spawn(path.resolve(process.argv[2]), [], {windowsHide:true, detached:process.platform !== 'win32', stdio:['ignore','pipe','pipe'], env:desktopEnv});
 child.mirrosProcessGroup = process.platform !== 'win32';
 let logs = '', ws, pageId, sequence = 0;
 const pending = new Map();

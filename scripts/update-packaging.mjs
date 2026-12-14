@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,9 +11,8 @@ const DEFAULT_ROOT = path.resolve(__dirname, '..');
 
 const REPO_URL = 'https://github.com/Cristiant2608/MirrOS';
 const PACKAGE_IDENTIFIER = 'Cristiant2608.MirrOS';
-const PLACEHOLDER_SHA256 = '0'.repeat(64);
 const SHA256_RE = /^[0-9a-fA-F]{64}$/;
-const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const VERSION_RE = /^\d+\.\d+\.\d+$/;
 
 function assertValidVersion(version) {
   if (typeof version !== 'string' || !VERSION_RE.test(version.trim())) {
@@ -21,26 +21,12 @@ function assertValidVersion(version) {
   return version.trim();
 }
 
-function normalizeAurSha256(sha256) {
-  if (sha256 == null || sha256 === '' || sha256 === 'SKIP') {
-    return 'SKIP';
-  }
-  const value = String(sha256).trim();
-  if (!SHA256_RE.test(value)) {
-    throw new Error(`Invalid DEB SHA-256 checksum: ${value}`);
+function requireSha256(sha256, asset) {
+  const value = String(sha256 ?? '').trim();
+  if (!SHA256_RE.test(value) || /^0+$/.test(value)) {
+    throw new Error(`Invalid or missing ${asset} SHA-256 checksum`);
   }
   return value.toLowerCase();
-}
-
-function normalizeWingetSha256(sha256) {
-  if (sha256 == null || sha256 === '') {
-    return PLACEHOLDER_SHA256;
-  }
-  const value = String(sha256).trim();
-  if (!SHA256_RE.test(value)) {
-    throw new Error(`Invalid Windows SHA-256 checksum: ${value}`);
-  }
-  return value.toUpperCase();
 }
 
 export function readPyprojectVersion(rootDir = DEFAULT_ROOT) {
@@ -63,16 +49,22 @@ export function parseChecksumsText(text) {
     const match = line.match(/^([0-9a-fA-F]{64})\s+\*?(.+)$/);
     if (!match) continue;
     const [, digest, fileName] = match;
+    if (Object.hasOwn(result, fileName.trim())) {
+      throw new Error(`Duplicate checksum for ${fileName.trim()}`);
+    }
     result[fileName.trim()] = digest.toLowerCase();
   }
   return result;
 }
 
-export function renderAurPkgbuild({ version, debSha256 = 'SKIP' }) {
+export function renderAurPkgbuild({ version, debSha256 }) {
   const pkgver = assertValidVersion(version);
-  const checksum = normalizeAurSha256(debSha256);
+  const checksum = requireSha256(debSha256, 'DEB');
+  const licenseSha256 = createHash('sha256')
+    .update(fs.readFileSync(path.join(DEFAULT_ROOT, 'LICENSE'), 'utf8').replace(/\r\n/g, '\n'))
+    .digest('hex');
   return [
-    `# Maintainer: Cristiant2608 <${REPO_URL}>`,
+    '# Maintainer: Cristiant2608 <39715540+Cristiant2608@users.noreply.github.com>',
     'pkgname=mirros-bin',
     `pkgver=${pkgver}`,
     'pkgrel=1',
@@ -80,20 +72,22 @@ export function renderAurPkgbuild({ version, debSha256 = 'SKIP' }) {
     "arch=('x86_64')",
     `url="${REPO_URL}"`,
     "license=('MIT')",
-    "depends=('usbmuxd' 'gtk3' 'nss' 'alsa-lib')",
+    "depends=('usbmuxd' 'gtk3' 'nss' 'alsa-lib' 'libnotify' 'libxss' 'libxtst' 'xdg-utils' 'at-spi2-core' 'libsecret' 'libdrm' 'mesa')",
     "optdepends=('wl-clipboard: Wayland clipboard sync')",
     "provides=('mirros')",
     "conflicts=('mirros')",
     "options=('!strip')",
-    `source=("${REPO_URL}/releases/download/v\${pkgver}/Mirros-\${pkgver}-Linux-x64.deb")`,
-    `sha256sums=('${checksum}')`,
+    `source=("${REPO_URL}/releases/download/v\${pkgver}/Mirros-\${pkgver}-Linux-x64.deb"`,
+    '        "mirros-${pkgver}-LICENSE::https://raw.githubusercontent.com/Cristiant2608/MirrOS/v${pkgver}/LICENSE")',
+    `sha256sums=('${checksum}'`,
+    `            '${licenseSha256}')`,
     '',
     'package() {',
     '  bsdtar -xf "${srcdir}/data.tar."* -C "${pkgdir}/"',
-    '  if [ -f "${pkgdir}/opt/Mirros/mirros" ] && [ ! -e "${pkgdir}/usr/bin/mirros" ]; then',
-    '    install -dm755 "${pkgdir}/usr/bin"',
-    '    ln -s /opt/Mirros/mirros "${pkgdir}/usr/bin/mirros"',
-    '  fi',
+    '  test -x "${pkgdir}/opt/Mirros/mirros" || return 1',
+    '  install -dm755 "${pkgdir}/usr/bin"',
+    '  ln -s /opt/Mirros/mirros "${pkgdir}/usr/bin/mirros"',
+    '  install -Dm644 "${srcdir}/mirros-${pkgver}-LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"',
     '}',
     '',
   ].join('\n');
@@ -114,7 +108,7 @@ export function renderWingetVersionManifest({ version }) {
 
 export function renderWingetInstallerManifest({ version, winSha256 }) {
   const packageVersion = assertValidVersion(version);
-  const installerSha256 = normalizeWingetSha256(winSha256);
+  const installerSha256 = requireSha256(winSha256, 'Windows').toUpperCase();
   const installerUrl = `${REPO_URL}/releases/download/v${packageVersion}/Mirros-${packageVersion}-Windows.exe`;
   return [
     '# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json',
@@ -236,12 +230,15 @@ function runCli(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (args.help) {
     console.log(
-      'Usage: node scripts/update-packaging.mjs [--version X.Y.Z] [--checksums SHA256SUMS.txt|-] [--win-sha256 HEX] [--deb-sha256 HEX|SKIP]'
+      'Usage: node scripts/update-packaging.mjs [--version X.Y.Z] (--checksums SHA256SUMS.txt|- | --win-sha256 HEX --deb-sha256 HEX)'
     );
     return;
   }
 
   const version = args.version ? assertValidVersion(args.version) : readPyprojectVersion(args.rootDir);
+  if (args.checksumsPath && (args.winSha256 != null || args.debSha256 != null)) {
+    throw new Error('Use either --checksums or explicit hashes, never both');
+  }
   let checksums = {};
   if (args.checksumsPath) {
     const text =
@@ -254,7 +251,7 @@ function runCli(argv = process.argv.slice(2)) {
   const winAsset = `Mirros-${version}-Windows.exe`;
   const debAsset = `Mirros-${version}-Linux-x64.deb`;
   const winSha256 = args.winSha256 ?? checksums[winAsset] ?? null;
-  const debSha256 = args.debSha256 ?? checksums[debAsset] ?? 'SKIP';
+  const debSha256 = args.debSha256 ?? checksums[debAsset] ?? null;
 
   const written = writePackagingManifests({
     rootDir: args.rootDir,
