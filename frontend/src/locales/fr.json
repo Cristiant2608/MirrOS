@@ -37,7 +37,15 @@
     "duration": "Session",
     "latency": "Latence de commande",
     "failures": "Erreurs de commande",
-    "failed": "Échec de la connexion. Vérifiez l’adresse et le jumelage."
+    "failed": "Échec de la connexion. Vérifiez l’adresse et le jumelage.",
+    "dimPromptTitle": "Assombrir l'écran de l'iPhone ?",
+    "dimPromptBody": "Baisse silencieusement la luminosité physique pendant l'utilisation de MirrOS et la restaure à la déconnexion.",
+    "dimPromptEnable": "Activer",
+    "dimPromptLater": "Plus tard",
+    "dimPromptGuideToggle": "Optionnel : créer les raccourcis iOS (Point blanc)",
+    "dimPromptGuideStep1": "1. Ouvrez Raccourcis sur iPhone et créez « MirrOS Dim » : Régler la luminosité → 0 % + Point blanc → Activé.",
+    "dimPromptGuideStep2": "2. Créez « MirrOS Restore » : Point blanc → Désactivé + Régler la luminosité → niveau habituel.",
+    "dimPromptGuideNote": "Sans raccourcis, MirrOS baisse et restaure déjà la luminosité silencieusement via HID."
   },
   "appTitle": "MirrOS · Recopie iPhone et contrôle USB",
   "yourSystem": "votre système",

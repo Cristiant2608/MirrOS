@@ -37,7 +37,15 @@
     "duration": "Sessão",
     "latency": "Latência de controle",
     "failures": "Erros de controle",
-    "failed": "Falha na conexão. Confira o endereço e o emparelhamento."
+    "failed": "Falha na conexão. Confira o endereço e o emparelhamento.",
+    "dimPromptTitle": "Escurecer a tela do iPhone?",
+    "dimPromptBody": "Reduz o brilho físico silenciosamente ao usar o MirrOS e restaura ao desconectar.",
+    "dimPromptEnable": "Ativar escurecimento",
+    "dimPromptLater": "Agora não",
+    "dimPromptGuideToggle": "Opcional: como criar os atalhos do iOS (Ponto Branco)",
+    "dimPromptGuideStep1": "1. Abra Atalhos no iPhone e crie \"MirrOS Dim\": Definir Brilho → 0% + Definir Ponto Branco → Ativar.",
+    "dimPromptGuideStep2": "2. Crie \"MirrOS Restore\": Definir Ponto Branco → Desativar + Definir Brilho → seu nível habitual.",
+    "dimPromptGuideNote": "Sem atalhos, o MirrOS ainda reduz e restaura o brilho silenciosamente via HID."
   },
   "appTitle": "MirrOS · Espelhamento de iPhone e Controle USB",
   "yourSystem": "seu sistema",

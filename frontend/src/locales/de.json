@@ -37,7 +37,15 @@
     "duration": "Sitzung",
     "latency": "Steuerlatenz",
     "failures": "Steuerfehler",
-    "failed": "Verbindung fehlgeschlagen. Adresse und Kopplung prüfen."
+    "failed": "Verbindung fehlgeschlagen. Adresse und Kopplung prüfen.",
+    "dimPromptTitle": "iPhone-Bildschirm dimmen?",
+    "dimPromptBody": "Senkt die physische Helligkeit während der Nutzung von MirrOS lautlos und stellt sie beim Trennen wieder her.",
+    "dimPromptEnable": "Dimmen aktivieren",
+    "dimPromptLater": "Nicht jetzt",
+    "dimPromptGuideToggle": "Optional: iOS-Kurzbefehle erstellen (Weißpunkt)",
+    "dimPromptGuideStep1": "1. Öffne Kurzbefehle auf dem iPhone und erstelle „MirrOS Dim“: Helligkeit → 0 % + Weißpunkt → Ein.",
+    "dimPromptGuideStep2": "2. Erstelle „MirrOS Restore“: Weißpunkt → Aus + Helligkeit → gewohnter Wert.",
+    "dimPromptGuideNote": "Auch ohne Kurzbefehle dimmt und stellt MirrOS die Helligkeit lautlos per HID wieder her."
   },
   "appTitle": "MirrOS · iPhone-Spiegelung & USB-Steuerung",
   "yourSystem": "Ihr System",

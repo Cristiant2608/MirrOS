@@ -100,6 +100,20 @@ export function ConnectionCenter({state, open, onClose, t, lang, recording, fram
   const cableAvailable = connected && device?.connection === 'Wi-Fi' && devices.some(d =>
     d.udid === device.udid && d.connection === 'USB' && d.paired && d.developer_mode !== false);
   const [wifiBusy, setWifiBusy] = useState(false);
+  const dimPromptKey = device?.udid ? `mirros-dim-prompted-${device.udid}` : '';
+  const [dimDismissed, setDimDismissed] = useState(false);
+  useEffect(() => {
+    if (!dimPromptKey) { setDimDismissed(false); return; }
+    try { setDimDismissed(localStorage.getItem(dimPromptKey) === '1'); }
+    catch { setDimDismissed(false); }
+  }, [dimPromptKey]);
+  function dismissDimPrompt(enable) {
+    setDimDismissed(true);
+    if (dimPromptKey) {
+      try { localStorage.setItem(dimPromptKey, '1'); } catch {}
+    }
+    if (enable) toggleAutoDimOnConnect?.(true);
+  }
   async function run(action, value) {
     setFeedback('');
     if (action === 'enableWifi') setWifiBusy(true);
@@ -115,8 +129,24 @@ export function ConnectionCenter({state, open, onClose, t, lang, recording, fram
   const recovery = (state.brightnessPending || state.brightnessRecovering) && <p role="status" className="connection-recovery">
     <Sun size={14}/><span>{state.brightnessRecovering ? s.recovering : <>{s.pending} · <strong>{state.restoreShortcutName || 'MirrOS Restore'}</strong></>}</span>
   </p>;
+  const dimOffer = connected && device?.udid && !state.autoDimOnConnect && !dimDismissed && !prompt && !recovery && (
+    <div className="connection-prompt" role="status">
+      <strong><Sun size={15}/>{s.dimPromptTitle}</strong>
+      <p>{s.dimPromptBody}</p>
+      <details className="connection-details">
+        <summary>{s.dimPromptGuideToggle}</summary>
+        <p>{s.dimPromptGuideStep1}</p>
+        <p>{s.dimPromptGuideStep2}</p>
+        <p><small>{s.dimPromptGuideNote}</small></p>
+      </details>
+      <div className="connection-actions">
+        <button className="secondary-button" onClick={() => dismissDimPrompt(false)}>{s.dimPromptLater}</button>
+        <button className="primary-button" onClick={() => dismissDimPrompt(true)}>{s.dimPromptEnable}</button>
+      </div>
+    </div>
+  );
   return <>
-    {!open && (prompt || recovery) && <div className="connection-banner">{prompt}{recovery}{feedback && <p role="alert">{feedback}</p>}</div>}
+    {!open && (prompt || recovery || dimOffer) && <div className="connection-banner">{prompt}{recovery}{dimOffer}{feedback && <p role="alert">{feedback}</p>}</div>}
     <dialog className="connection-center" ref={dialog} aria-labelledby="connection-heading" onClose={onClose}>
       <header><h2 id="connection-heading">{s.title}</h2><IconButton icon={X} label={t.appsModal.close} onClick={onClose}/></header>
       {open && <div className="connection-body">
