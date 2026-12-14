@@ -29,6 +29,8 @@ def session_health(server):
         return {'healthy': False, 'reason': 'transport_closed'}
     if getattr(server, '_mirros_media_paused', False):
         return {'healthy': True, 'reason': 'media_paused'}
+    if getattr(server, '_mirros_input_stats', {}).get('consecutive_failures', 0) >= 3:
+        return {'healthy': False, 'reason': 'input_unresponsive'}
     # A static display sends RTCP reports even when it emits no video frames.
     # Give explicit wake/resume actions time to restart the media session.
     last_activity = max(
@@ -42,6 +44,16 @@ def session_health(server):
     if age >= 20:
         record_diagnostic_error('video_stalled')
     return {'healthy': age < 20, 'reason': 'ok' if age < 20 else 'video_stalled'}
+
+
+def is_unauthenticated_touch_log(filename: str, message: str) -> bool:
+    """Detect backboardd silently dropping dtuhidd touches as externalAccessory."""
+    if not filename or not message:
+        return False
+    if posixpath.basename(filename) != 'backboardd':
+        return False
+    lower = message.lower()
+    return 'ignoring digitizer event' in lower and ('unsupported service' in lower or 'externalaccessory' in lower)
 
 
 def classify_sensor_log(filename: str, message: str):
@@ -252,6 +264,10 @@ async def sensor_activity_loop(server):
                         entries_seen += 1
                         if entries_seen % 32 == 0:
                             await asyncio.sleep(0)
+                        if is_unauthenticated_touch_log(entry.filename, entry.message):
+                            from mirros.input_health import recover_touch_auth
+                            asyncio.create_task(recover_touch_auth(server))
+                            continue
                         state = classify_sensor_log(entry.filename, entry.message)
                         if state is None or state == sensor_state:
                             continue

@@ -18,6 +18,57 @@ from mirros.runner import run_mirros
 
 
 class WifiDiscoveryTests(unittest.TestCase):
+    def test_address_probe_prefers_ipv4_before_ipv6_and_closes_discovery_connection(self):
+        from mirros.wifi_tunnel import discover_remote_pairing_devices
+        ipv6 = SimpleNamespace(full_ip='fe80::1%12')
+        ipv4 = SimpleNamespace(full_ip='192.0.2.1')
+        answer = SimpleNamespace(addresses=[ipv6, ipv4], port=49152)
+        service = SimpleNamespace(connect=AsyncMock(), close=AsyncMock(), hostname=ipv4.full_ip,
+                                  remote_identifier='target', port=49152)
+
+        async def browse(**kwargs):
+            yield answer
+
+        with patch('pymobiledevice3.remote.tunnel_service.iter_remote_pair_records_by_identifier', return_value=[
+            ('target', None, {'peer_alt_irk': b'a' * 16})]), \
+             patch('pymobiledevice3.bonjour.iter_browse_remotepairing', browse), \
+             patch('pymobiledevice3.remote.tunnel_service._match_remote_pair_record', return_value='target'), \
+             patch('pymobiledevice3.remote.tunnel_service.RemotePairingTunnelService', return_value=service) as create:
+            result = asyncio.run(discover_remote_pairing_devices('target'))
+        create.assert_called_once_with('target', ipv4.full_ip, 49152)
+        service.connect.assert_awaited_once_with(autopair=False)
+        service.close.assert_awaited_once()
+        self.assertEqual(result[0]['udid'], 'target')
+
+    def test_failed_ipv4_connection_is_closed_before_ipv6_fallback(self):
+        from mirros.wifi_tunnel import get_paired_wifi_services
+        failed = SimpleNamespace(connect=AsyncMock(side_effect=OSError('offline')), close=AsyncMock())
+        connected = SimpleNamespace(connect=AsyncMock(), close=AsyncMock())
+
+        async def browse(**kwargs):
+            yield SimpleNamespace(addresses=[SimpleNamespace(full_ip='fe80::1%12'),
+                                             SimpleNamespace(full_ip='192.0.2.1')], port=49152)
+
+        with patch('pymobiledevice3.remote.tunnel_service.iter_remote_pair_records_by_identifier', return_value=[
+            ('target', None, {'peer_alt_irk': b'a' * 16})]), \
+             patch('pymobiledevice3.bonjour.iter_browse_remotepairing', browse), \
+             patch('pymobiledevice3.remote.tunnel_service._match_remote_pair_record', return_value='target'), \
+             patch('pymobiledevice3.remote.tunnel_service.RemotePairingTunnelService', side_effect=[failed, connected]):
+            result = asyncio.run(get_paired_wifi_services('target'))
+        self.assertEqual(result, [connected])
+        failed.close.assert_awaited_once()
+        connected.close.assert_not_awaited()
+
+    def test_remote_pairing_failure_is_not_reported_as_wifi_ready(self):
+        lockdown = SimpleNamespace(paired=True, set_enable_wifi_connections=AsyncMock())
+        ctx = AsyncMock()
+        ctx.__aenter__.return_value = lockdown
+        with patch('pymobiledevice3.lockdown.create_using_usbmux', new=AsyncMock(return_value=ctx)), \
+             patch('mirros.wifi_tunnel.pair_remote_wifi_over_usb', new=AsyncMock(side_effect=TimeoutError('fixture'))):
+            with self.assertRaises(TimeoutError):
+                asyncio.run(enable_wifi_connections('usb-fixture'))
+
+
     def test_list_connected_devices_default_ignores_network_devices(self):
         devices = [
             SimpleNamespace(serial="usb-1", connection_type="USB"),
@@ -277,7 +328,7 @@ class WifiCliAndRunnerTests(unittest.TestCase):
         self.assertIs(_pick_preferred_service([ipv6, ipv4]), ipv4)
 
         with patch(
-            "pymobiledevice3.remote.tunnel_service.get_remote_pairing_tunnel_services",
+            "mirros.wifi_tunnel.get_paired_wifi_services",
             new=AsyncMock(return_value=[ipv6, ipv4]),
         ):
             found = asyncio.run(discover_remote_pairing_devices())
@@ -298,6 +349,52 @@ class WifiCliAndRunnerTests(unittest.TestCase):
         self.assertEqual(infos[0]["port"], 49153)
         self.assertEqual(infos[0]["connection"], "Wi-Fi")
         self.assertEqual(infos[0]["state"], "ready")
+
+    def test_windows_dnssd_parsers_and_fallback_matching(self):
+        from mirros.wifi_tunnel import (
+            _browse_remotepairing_windows_dnssd,
+            _parse_dnssd_instances,
+            _parse_dnssd_lookup,
+        )
+
+        browse_out = (
+            "Browsing for _remotepairing._tcp.local.\n"
+            "11:18:51.636  Add     2 23 local.                    _remotepairing._tcp.      324CA98B-21CC-41F9-8A8E-2DAD04B72900\n"
+            "11:18:51.700  Add     2 23 local.                    _remotepairing._tcp.      324CA98B-21CC-41F9-8A8E-2DAD04B72900\n"
+        )
+        self.assertEqual(_parse_dnssd_instances(browse_out), ["324CA98B-21CC-41F9-8A8E-2DAD04B72900"])
+
+        lookup_out = (
+            "Lookup 324CA98B-21CC-41F9-8A8E-2DAD04B72900._remotepairing._tcp.local.\n"
+            "11:19:40.330  324CA98B-21CC-41F9-8A8E-2DAD04B72900._remotepairing._tcp.local. "
+            "can be reached at iPhone-Mateo.local.:49152 (interface 23)\n"
+            " identifier=324CA98B-21CC-41F9-8A8E-2DAD04B72900 authTag=Kh2T+bMC ver=26 minVer=8 flags=0\n"
+        )
+        host, port, props = _parse_dnssd_lookup(lookup_out)
+        self.assertEqual(host, "iPhone-Mateo.local")
+        self.assertEqual(port, 49152)
+        self.assertEqual(props["authTag"], "Kh2T+bMC")
+
+        async def fake_capture(args, timeout, *, stop_when=None):
+            return browse_out if args[0] == "-B" else lookup_out
+
+        async def run():
+            loop = asyncio.get_running_loop()
+            fake_infos = [
+                (23, 1, 6, "", ("fe80::1", 49152, 0, 23)),
+                (2, 1, 6, "", ("192.168.10.68", 49152)),
+            ]
+            with (
+                patch("mirros.wifi_tunnel.sys.platform", "win32"),
+                patch("mirros.wifi_tunnel.shutil.which", return_value="C:\\Windows\\System32\\dns-sd.exe"),
+                patch("mirros.wifi_tunnel._run_dnssd_capture", side_effect=fake_capture),
+                patch("pymobiledevice3.remote.tunnel_service._match_remote_pair_record", return_value="UDID-1"),
+                patch.object(loop, "getaddrinfo", new=AsyncMock(return_value=fake_infos)),
+            ):
+                return await _browse_remotepairing_windows_dnssd({"UDID-1": b"0" * 16})
+
+        candidates = asyncio.run(run())
+        self.assertEqual(candidates, {"UDID-1": [("fe80::1%23", 49152), ("192.168.10.68", 49152)]})
 
 
 if __name__ == "__main__":

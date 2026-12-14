@@ -16,8 +16,11 @@ DIM_ACTION_TIMEOUT = 6.0
 HID_PAGE_CONSUMER = 0x0C
 HID_USAGE_BRIGHTNESS_UP = 0x006F
 HID_USAGE_BRIGHTNESS_DOWN = 0x0070
-DEFAULT_DIM_STEPS = 16
+DEFAULT_DIM_STEPS = 22
 DEFAULT_RESTORE_STEPS = 10
+MAX_HID_BRIGHTNESS_STEPS = 24
+HID_RESTORE_BATCH_STEPS = 2
+HID_RESTORE_TOLERANCE = 1500
 
 # USB HID Keyboard/Keypad usage page (0x07) constants.
 HID_MOD_LSHIFT = 0xE1
@@ -161,6 +164,27 @@ async def run_ios_shortcut_via_spotlight(
         await _sequence()
 
 
+async def read_hardware_brightness(server, timeout: float = 1.5) -> Optional[int]:
+    """Read the current OLED backlight level (0..65536) from AppleARMBacklight when available."""
+    rsd = getattr(server, '_rsd', None)
+    if rsd is None:
+        return None
+    try:
+        from pymobiledevice3.services.diagnostics import DiagnosticsService
+
+        async def _query() -> Optional[int]:
+            async with DiagnosticsService(rsd) as diag:
+                bl = await diag.ioregistry(name='AppleARMBacklight')
+                if not isinstance(bl, dict):
+                    return None
+                val = (bl.get('IODisplayParameters') or {}).get('brightness', {}).get('value')
+                return int(val) if isinstance(val, (int, float)) else None
+
+        return await asyncio.wait_for(_query(), timeout=timeout)
+    except Exception:
+        return None
+
+
 async def adjust_brightness_via_hid(
     server,
     direction: str,
@@ -173,6 +197,12 @@ async def adjust_brightness_via_hid(
     Returns True when IndigoHIDService handled the request, or False when Indigo is unavailable
     so callers can fall back to the Spotlight shortcut flow.
     """
+    started = getattr(server, '_mirros_started', None)
+    if started is not None and getattr(server, '_uhs', None) is None:
+        from mirros.input_health import TOUCH_AUTH_SETTLE_SECONDS
+        remaining = TOUCH_AUTH_SETTLE_SECONDS - (asyncio.get_running_loop().time() - started)
+        if 0 < remaining <= TOUCH_AUTH_SETTLE_SECONDS:
+            await asyncio.sleep(remaining)
     ensure_hid = getattr(server, '_ensure_hid', None)
     if callable(ensure_hid):
         await ensure_hid()
@@ -186,23 +216,51 @@ async def adjust_brightness_via_hid(
     )
 
     usage = HID_USAGE_BRIGHTNESS_DOWN if direction == 'down' else HID_USAGE_BRIGHTNESS_UP
-    count = steps if steps is not None else (DEFAULT_DIM_STEPS if direction == 'down' else DEFAULT_RESTORE_STEPS)
     hid_lock = getattr(server, '_hid_lock', None)
 
-    async def _pulse() -> None:
-        for _ in range(max(1, int(count))):
-            await indigo.send_button(HID_PAGE_CONSUMER, usage, HID_BUTTON_STATE_DOWN)
-            if step_delay > 0:
-                await asyncio.sleep(step_delay)
-            await indigo.send_button(HID_PAGE_CONSUMER, usage, HID_BUTTON_STATE_UP)
-            if step_delay > 0:
-                await asyncio.sleep(step_delay)
+    async def _pulse(n: int) -> None:
+        async def _send() -> None:
+            for _ in range(int(n)):
+                await indigo.send_button(HID_PAGE_CONSUMER, usage, HID_BUTTON_STATE_DOWN)
+                if step_delay > 0:
+                    await asyncio.sleep(step_delay)
+                await indigo.send_button(HID_PAGE_CONSUMER, usage, HID_BUTTON_STATE_UP)
+                if step_delay > 0:
+                    await asyncio.sleep(step_delay)
 
-    if hid_lock is not None:
-        async with hid_lock:
-            await _pulse()
+        if hid_lock is not None:
+            async with hid_lock:
+                await _send()
+        else:
+            await _send()
+
+    if steps is not None:
+        if steps > 0:
+            await _pulse(steps)
+        return True
+
+    if direction == 'down':
+        current = await read_hardware_brightness(server)
+        if current is not None and current > 0:
+            server._mirros_dim_saved_brightness = current
+        await _pulse(DEFAULT_DIM_STEPS)
+        return True
+
+    saved = getattr(server, '_mirros_dim_saved_brightness', None)
+    current = await read_hardware_brightness(server) if saved is not None else None
+    if saved is not None and current is not None:
+        sent = 0
+        while current < saved - HID_RESTORE_TOLERANCE and sent < MAX_HID_BRIGHTNESS_STEPS:
+            batch = min(HID_RESTORE_BATCH_STEPS, MAX_HID_BRIGHTNESS_STEPS - sent)
+            await _pulse(batch)
+            sent += batch
+            updated = await read_hardware_brightness(server, timeout=0.8)
+            if updated is None or updated <= current:
+                break
+            current = updated
     else:
-        await _pulse()
+        await _pulse(DEFAULT_RESTORE_STEPS)
+    server._mirros_dim_saved_brightness = None
     return True
 
 

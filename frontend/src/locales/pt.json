@@ -249,6 +249,7 @@
     "enableWifi": "Ativar Wi-Fi",
     "enablingWifi": "Ativando Wi-Fi…",
     "wifiReady": "Wi-Fi ativado. Encerre a sessão antes de retirar o cabo e procure o iPhone.",
+    "wifiPaired": "Emparelhamento salvo. O iPhone ainda não aparece por Wi-Fi. Conecte os dois à mesma rede e mantenha o cabo conectado.",
     "wifiFailed": "Não foi possível ativar o Wi-Fi. Mantenha o iPhone desbloqueado via USB.",
     "version": "Versão",
     "connectedIphones": "iPhones conectados",

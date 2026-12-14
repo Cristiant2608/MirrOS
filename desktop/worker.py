@@ -10,7 +10,8 @@ import sys
 async def status(*, include_wifi=True):
     from mirros.device import inspect_connected_devices
     result = await inspect_connected_devices(reveal_developer_mode=True, include_wifi=include_wifi)
-    print(json.dumps({'devices': result}, ensure_ascii=False), flush=True)
+    from mirros.wifi_tunnel import wifi_diagnostics
+    print(json.dumps({'devices': result, 'wifi': wifi_diagnostics()}, ensure_ascii=False), flush=True)
 
 
 def main():
@@ -42,9 +43,18 @@ def main():
         try:
             from mirros.device import enable_wifi_connections
             ok = asyncio.run(enable_wifi_connections(udid))
-            print(json.dumps({'ok': bool(ok)}, ensure_ascii=False), flush=True)
+            reachable = False
+            if ok:
+                from mirros.wifi_tunnel import discover_remote_pairing_devices
+                try:
+                    async def probe():
+                        return bool(await asyncio.wait_for(discover_remote_pairing_devices(udid), 9.5))
+                    reachable = asyncio.run(probe())
+                except Exception:
+                    pass
+            print(json.dumps({'ok': bool(ok), 'reachable': reachable}, ensure_ascii=False), flush=True)
         except Exception as error:
-            print(json.dumps({'ok': False, 'error': str(error)}, ensure_ascii=False), flush=True)
+            print(json.dumps({'ok': False, 'error': 'RemotePairing could not be completed.', 'code': type(error).__name__}, ensure_ascii=False), flush=True)
         return
     if command not in ('prepare', 'serve'):
         raise SystemExit(2)

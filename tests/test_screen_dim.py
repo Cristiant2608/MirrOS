@@ -275,6 +275,36 @@ class ScreenDimTests(unittest.TestCase):
             self.assertFalse(restore_res['active'])
             self.assertTrue(any(u == HID_USAGE_BRIGHTNESS_UP for _, u, _ in server._indigo.buttons))
 
+    def test_silent_hid_restore_matches_saved_hardware_brightness(self):
+        from mirros.screen_dim import HID_USAGE_BRIGHTNESS_UP, apply_screen_dim, restore_screen_dim
+
+        class FakeIndigo:
+            def __init__(self):
+                self.buttons = []
+
+            async def send_button(self, page, usage, state):
+                self.buttons.append((page, usage, state))
+
+        server = FakeServer()
+        server._indigo = FakeIndigo()
+
+        async def ensure_hid():
+            return None
+
+        server._ensure_hid = ensure_hid
+        # Simulate starting at 38000 -> dimmed to 14000 -> closed-loop batches reaching 37200.
+        with patch('mirros.screen_dim.read_hardware_brightness', side_effect=[38000, 14000, 22000, 30000, 37200]):
+            dim_res = asyncio.run(apply_screen_dim(server))
+            self.assertEqual(dim_res['status'], 'ok')
+            self.assertEqual(server._mirros_dim_saved_brightness, 38000)
+
+            server._indigo.buttons.clear()
+            restore_res = asyncio.run(restore_screen_dim(server, reason='manual'))
+            self.assertEqual(restore_res['status'], 'ok')
+            up_presses = sum(1 for _, u, _ in server._indigo.buttons if u == HID_USAGE_BRIGHTNESS_UP) // 2
+            self.assertEqual(up_presses, 6)
+            self.assertIsNone(server._mirros_dim_saved_brightness)
+
 
 if __name__ == '__main__':
     unittest.main()

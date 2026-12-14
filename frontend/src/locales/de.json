@@ -249,6 +249,7 @@
     "enableWifi": "WLAN aktivieren",
     "enablingWifi": "WLAN wird aktiviert…",
     "wifiReady": "WLAN aktiviert. Sitzung vor dem Abziehen des Kabels beenden, dann nach dem iPhone suchen.",
+    "wifiPaired": "Kopplung gespeichert. Das iPhone ist noch nicht über WLAN sichtbar. Verbinde beide Geräte mit demselben Netzwerk und lasse USB angeschlossen.",
     "wifiFailed": "WLAN konnte nicht aktiviert werden. Lass das iPhone per USB entsperrt.",
     "version": "Version",
     "connectedIphones": "Verbundene iPhones",

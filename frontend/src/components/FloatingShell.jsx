@@ -11,19 +11,23 @@ export function FloatingShell({connectionButton, connectionCenter, audioStatus, 
   return (
     <div className="floating-app" data-audio-status={audioStatus}>
       {preview}
-      {connectionButton}
-      {connectionCenter}
-      {toggleLang && (
-        <button
-          type="button"
-          className="floating-lang-badge"
-          title={`${t?.controls?.switchLang || 'Switch language'} (${currentLang[2]})`}
-          aria-label={`${t?.controls?.switchLang || 'Switch language'}: ${currentLang[2]}`}
-          onClick={toggleLang}
-        >
-          {currentLang[1]}
-        </button>
+      {(connectionButton || toggleLang) && (
+        <div className="floating-top-bar">
+          {connectionButton}
+          {toggleLang && (
+            <button
+              type="button"
+              className="floating-lang-badge"
+              title={`${t?.controls?.switchLang || 'Switch language'} (${currentLang[2]})`}
+              aria-label={`${t?.controls?.switchLang || 'Switch language'}: ${currentLang[2]}`}
+              onClick={toggleLang}
+            >
+              {currentLang[1]}
+            </button>
+          )}
+        </div>
       )}
+      {connectionCenter}
       {bridge && <ResizeHandles t={t}/>}
       {notice && <div className="floating-notice" role="status">{notice}</div>}
     </div>

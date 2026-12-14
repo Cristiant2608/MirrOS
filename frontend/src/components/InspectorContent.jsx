@@ -38,7 +38,7 @@ export const InspectorContent = memo(function InspectorContent({
     setWifiNote('');
     try {
       const res = await window.mirros.action('enableWifi');
-      setWifiNote(res?.ok ? s.wifiReady : s.wifiFailed);
+      setWifiNote(res?.ok ? (res.reachable === true ? s.wifiReady : s.wifiPaired) : s.wifiFailed);
     } catch {
       setWifiNote(s.wifiFailed);
     } finally {

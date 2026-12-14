@@ -12,6 +12,8 @@ binaries, hiddenimports = [], [
     'mirros.adapter_device',
     'mirros.adapter_http',
     'mirros.screen_dim',
+    'mirros.input_health',
+    'mirros.wifi_tunnel',
 ]
 if sys.platform == 'win32':
     # Imported by the upstream tunnel module, even when using --userspace.

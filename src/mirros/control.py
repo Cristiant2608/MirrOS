@@ -92,7 +92,7 @@ async def serve_control(server, reader, writer, headers, release):
                     started = time.perf_counter()
                     handler = server._handle_touch if path == '/touch' else server._handle_key
                     # Patched handlers share a lock with legacy HTTP commands.
-                    code, _ = await asyncio.wait_for(handler(json.dumps(data).encode()), 2)
+                    code, _ = await asyncio.wait_for(handler(json.dumps(data).encode()), 5)
                     micros = min(0xffffffff, int((time.perf_counter() - started) * 1e6))
                     writer.write(ws.send(BytesMessage(data=struct.pack('>BIHI', 1, sequence, code, micros))))
                     await writer.drain()

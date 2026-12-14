@@ -19,5 +19,10 @@ test('version synchronization repairs manifests and rejects mismatched release t
     assert.equal(run('--tag', 'v1.2.3').status, 0);
     assert.notEqual(run('--tag', 'v1.2.4').status, 0);
     assert.equal(JSON.parse(await fs.readFile(path.join(directory, 'package.json'))).version, '1.2.3');
+    await fs.writeFile(path.join(directory, 'pyproject.toml'), '[project]\nversion = "1.2.4rc1"\n');
+    assert.equal(run('--write').status, 0);
+    assert.equal(JSON.parse(await fs.readFile(path.join(directory, 'package.json'))).version, '1.2.4-rc.1');
+    assert.equal(run('--tag', 'v1.2.4-rc.1').status, 0);
+    assert.notEqual(run('--tag', 'v1.2.4').status, 0);
   } finally {await fs.rm(directory, {recursive:true, force:true});}
 });
