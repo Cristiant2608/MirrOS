@@ -5,6 +5,11 @@
 - **Hardware HEVC Video, Native AAC-ELD Audio & Automatic Fullscreen Landscape:** Decodes HEVC natively via `MediaCodec` (`KEY_LOW_LATENCY=1`) directly to a zero-copy `TextureView`, plays USB AAC-ELD audio natively via Android's `c2.android.aac.decoder` (profile 39) → low-latency `AudioTrack` without FFmpeg/PyAV, records HEVC streams directly to MP4 (`MediaMuxer`), and automatically rotates edge-to-edge into immersive widescreen fullscreen whenever the iPhone rotates into landscape.
 - **Android Documentation & CI:** Adds `ANDROID_PORT.md`, `THIRD_PARTY_LICENSES.md`, Android build workflow (`.github/workflows/android.yml`), and hardware validation notes (Samsung Galaxy Tab A9 / Android 16 + iPhone Air / iOS 27.2.1).
 
+# 1.6.1
+
+- **Atenuación y restauración silenciosa por HID (`IndigoHIDService`):** baja y restaura el brillo físico del iPhone en menos de 0.6 s mediante teclas HID Consumer (`0x0C / 0x0070` y `0x006F`) sin abrir Spotlight, sin salir de ninguna app y sin requerir atajos obligatorios.
+- **Aviso al conectar con guía de atajos:** al conectar un iPhone por primera vez, MirrOS pregunta si deseas activar la atenuación e incluye una guía desplegable en 5 idiomas para crear los atajos opcionales de Punto Blanco (`MirrOS Dim` / `MirrOS Restore`).
+
 # 1.6.0
 
 - Añade el panel Conexiones, las preferencias por iPhone, la confirmación de cambios entre USB y Wi-Fi y la recuperación del brillo pendiente.
