@@ -310,7 +310,7 @@ async def close_camera_snapshot(server):
             await stack.aclose()
 
 
-async def camera_snapshot(server) -> tuple[bytes, str]:
+async def camera_snapshot(server, *, native_png=False) -> tuple[bytes, str]:
     """Captura la pantalla por DVT; a diferencia de DisplayService, incluye el visor de la cámara.
     Devuelve (datos_imagen, content_type).
     """
@@ -338,6 +338,10 @@ async def camera_snapshot(server) -> tuple[bytes, str]:
             await close_camera_snapshot(server)
             raise
 
+    # DVT already sent a full PNG across the device link. For the local
+    # desktop renderer, avoid decoding and re-encoding it a second time.
+    if native_png and png_data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return png_data, 'image/png'
     try:
         jpeg_data = await asyncio.to_thread(_png_to_jpeg, png_data, 75)
         return jpeg_data, 'image/jpeg'

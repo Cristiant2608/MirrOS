@@ -256,7 +256,11 @@ async def orientation_connection(server, reader, writer, original):
             writer.close()
             return
         try:
-            image_data, content_type = await _resolve(adapter_media, 'camera_snapshot')(server)
+            snapshot = _resolve(adapter_media, 'camera_snapshot')
+            if headers.get('accept') == 'image/png':
+                image_data, content_type = await snapshot(server, native_png=True)
+            else:
+                image_data, content_type = await snapshot(server)
             writer.write(
                 b'HTTP/1.1 200 OK\r\nContent-Type: ' + content_type.encode() +
                 b'\r\nCache-Control: no-store\r\nContent-Length: ' +

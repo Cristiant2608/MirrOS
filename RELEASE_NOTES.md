@@ -17,6 +17,7 @@ Standalone packages bundle Electron, Python, and the MirrOS backend. Neither Pyt
 ## What changed
 
 - MirrOS now reuses the authenticated Wi-Fi address for device preparation and video startup. A missed Bonjour announcement no longer ends a healthy session.
+- Connecting a trusted USB cable to the same iPhone switches the session to USB once screen capture is active. The desktop camera preview skips an extra JPEG conversion.
 - The connection monitor recognizes activity on a static screen with pymobiledevice3 11.72.1.
 - Smaller Linux packages and a fix for update detection when GitHub uses the name MirrOS.
 - Android remains a separate USB-only preview.
@@ -24,6 +25,7 @@ Standalone packages bundle Electron, Python, and the MirrOS backend. Neither Pyt
 ## Novedades
 
 - MirrOS reutiliza la dirección Wi-Fi autenticada para preparar el iPhone e iniciar el video. Si se pierde un anuncio de Bonjour, la sesión activa continúa.
+- Al conectar el mismo iPhone de confianza por cable, MirrOS pasa a USB cuando la captura está activa. El visor de cámara evita una conversión adicional a JPEG.
 - El monitor de conexión reconoce la actividad aunque la pantalla permanezca quieta.
 - Paquetes de Linux más pequeños y una corrección en la detección de actualizaciones de GitHub.
 - Android continúa como versión preliminar independiente por USB.

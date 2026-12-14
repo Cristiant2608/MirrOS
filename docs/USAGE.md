@@ -25,6 +25,8 @@ MirrOS lets you mirror, record, and control your iPhone over USB or local Wi-Fi 
 
 Choose **Enable Wi-Fi** while connected by USB. Keep both devices on the same LAN, unplug the cable and check for **Wi-Fi** in the status bar. If the phone disappears, unlock it and select **Retry**. Make sure the network allows Bonjour and communication between devices. The computer can use Ethernet.
 
+Plugging the same trusted iPhone back in switches the session to USB. If Camera or the microphone has paused mirroring, resume it first. To dim automatically, create the shortcuts and enable the auto-dim option in the iPhone profile. Camera preview uses screenshots and may be slower than regular video on Wi-Fi. Use USB for lower latency.
+
 ## Desktop & Floating UI (`v1.6.0`)
 
 MirrOS opens directly in a **compact floating phone window** with a collapsible side control rail so you can keep your iPhone beside an editor, browser, or terminal:

@@ -7,9 +7,9 @@ import runpy
 import sys
 
 
-async def status():
+async def status(*, include_wifi=True):
     from mirros.device import inspect_connected_devices
-    result = await inspect_connected_devices(reveal_developer_mode=True, include_wifi=True)
+    result = await inspect_connected_devices(reveal_developer_mode=True, include_wifi=include_wifi)
     print(json.dumps({'devices': result}, ensure_ascii=False), flush=True)
 
 
@@ -17,7 +17,7 @@ def main():
     command = sys.argv[1] if len(sys.argv) > 1 else 'status'
     if command == 'status':
         try:
-            asyncio.run(status())
+            asyncio.run(status(include_wifi='--usb-only' not in sys.argv[2:]))
         except Exception as error:
             print(json.dumps({'devices': [], 'usb_error': type(error).__name__}), flush=True)
         return

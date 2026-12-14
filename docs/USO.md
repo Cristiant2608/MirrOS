@@ -28,6 +28,8 @@ Se recomienda iOS 17.4 o posterior para el túnel USB sin privilegios. El lanzad
 
 Con el iPhone conectado por USB, selecciona **Habilitar Wi-Fi**. Mantén el PC y el iPhone en la misma red local, retira el cable y comprueba que el indicador cambie a **Wi-Fi**. Si el teléfono no aparece, desbloquéalo y pulsa **Reintentar**. Comprueba que la red permita Bonjour y la comunicación entre equipos. El PC puede estar conectado al router por Ethernet.
 
+Al conectar el cable al mismo iPhone de confianza, MirrOS pasa a USB. Si Cámara o el micrófono tienen la captura en pausa, reanúdala antes del cambio. Para bajar el brillo al iniciar, crea los atajos y activa **Atenuar al conectar** en el perfil del iPhone. La vista de Cámara utiliza capturas de pantalla y puede ser más lenta por Wi-Fi que el video habitual. Para reducir el retardo, usa USB.
+
 ## Pantalla y controles
 
 ![Demo interactiva de MirrOS Studio](screenshots/mirros-demo.gif)

@@ -146,22 +146,33 @@ function createSession({workerArgs, publish, getState, writeLog, fetchRequest = 
     if (quitting || paused || scanning || connecting || ['error', 'pausado', 'cerrando'].includes(getState().phase)) return;
     scanning = true;
     try {
-      const result = await workerResult(['status']);
+      // An active Wi-Fi tunnel does not need a second authenticated Bonjour
+      // connection every five seconds. Only look for a preferred USB cable.
+      const wireless = backend && getState().device?.connection === 'Wi-Fi';
+      const result = await workerResult(wireless ? ['status', '--usb-only'] : ['status']);
       if (quitting || paused || token !== generation || connecting || ['error', 'pausado', 'cerrando'].includes(getState().phase)) return;
       const devices = Array.isArray(result.devices) ? result.devices : [];
       if (backend) {
         const device = devices.find(item => item.udid === getState().device?.udid);
-        let healthy = false;
+        let healthy = false, mediaPaused = false;
         try {
           const response = await fetchRequest(`http://127.0.0.1:${backendPort}/health`, {signal: AbortSignal.timeout(3000)});
-          healthy = response.ok && (await response.json()).healthy === true;
+          if (response.ok) {
+            const health = await response.json();
+            healthy = health.healthy === true;
+            mediaPaused = health.reason === 'media_paused';
+          }
         } catch {}
         if (quitting || paused || token !== generation) return;
         // A missing Bonjour announcement is not evidence of a broken live tunnel.
-        if (!healthy) {
+        // Starting a new display service while Camera owns the sensors fails
+        // with CoreDevice 9022. Wait until the user resumes mirroring.
+        const switchToUsb = wireless && !mediaPaused && device?.connection_type === 'USB'
+          && device.paired === true && device.developer_mode !== false && !result.usb_error;
+        if (!healthy || switchToUsb) {
           const reset = ++generation;
           connecting = true;
-          publish({phase:'buscando', devices, message:'USB session interrupted. Reconnecting…'});
+          publish({phase:'buscando', devices, message:switchToUsb ? 'Switching to USB…' : 'Connection interrupted. Reconnecting…'});
           try { await stopBackend(); }
           finally { if (reset === generation) connecting = false; }
           if (quitting || reset !== generation) return;

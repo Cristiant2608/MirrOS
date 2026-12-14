@@ -123,7 +123,7 @@ test('desktop main, runtime, and inspector wire /screen-dim cleanly', () => {
   assert.match(mainSrc, /'\/screen-dim'/);
   assert.match(mainSrc, /case 'autoDim':/);
   assert.match(mainSrc, /autoDimOnConnect/);
-  assert.match(runtimeSrc, /AbortSignal\.timeout\(5000\)/);
+  assert.match(runtimeSrc, /AbortSignal\.timeout\(8000\)/);
   assert.match(inspectorSrc, /s\.autoDimOnConnect/);
   assert.match(inspectorSrc, /triggerScreenDim\?\.\('dim'\)/);
   assert.match(inspectorSrc, /triggerScreenDim\?\.\('restore'\)/);

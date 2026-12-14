@@ -161,6 +161,7 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, bridge, n
       while (!cancelled) {
         try {
           const res = await fetch('/camera-frame', {
+            headers: bridge ? {Accept: 'image/png'} : {},
             signal: abort.signal,
             cache: 'no-store',
           });
@@ -201,7 +202,7 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, bridge, n
       abort.abort();
       setCameraLive(false);
     };
-  }, [connected, mediaPaused, mediaPauseReason, targetCanvas]);
+  }, [bridge, connected, mediaPaused, mediaPauseReason, targetCanvas]);
 
   const toggleAutoDimOnConnect = useCallback(async () => {
     const next = !autoDimOnConnect;

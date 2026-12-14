@@ -133,6 +133,39 @@ test('both Wi-Fi workers reuse the discovered address and port without another b
   }
 });
 
+test('a trusted cable takes over Wi-Fi for the same phone after media resumes', async () => {
+  const calls = [], dims = [];
+  let devices = [{udid:'phone',connection:'Wi-Fi'}];
+  const f = connectedFixture({
+    state: {autoDimOnConnect:true},
+    onSpawn: args => calls.push(args),
+    onFetch: url => { if (url.endsWith('/screen-dim')) dims.push(url); },
+    discovery: () => ({devices}),
+  });
+  try {
+    await f.session.scan();
+    devices = [{udid:'other', connection_type:'USB', paired:true}];
+    await f.session.scan();
+    assert.deepEqual(calls.at(-1), ['status','--usb-only']);
+    assert.equal(f.serves(), 1);
+    devices = [{udid:'phone', connection_type:'USB', paired:false}];
+    await f.session.scan();
+    assert.equal(f.serves(), 1);
+    devices[0].paired = true;
+    f.deferHealth(async () => ({ok:true,json:async()=>({healthy:true,reason:'media_paused'})}));
+    await f.session.scan();
+    assert.equal(f.serves(), 1);
+    f.deferHealth(null);
+    await f.session.scan();
+    assert.equal(f.serves(), 2);
+    assert.equal(f.state().device.connection_type, 'USB');
+    assert.ok(calls.at(-1).includes('--userspace'));
+    assert.equal(dims.length, 2);
+    await f.session.scan();
+    assert.equal(f.serves(), 2);
+  } finally {await f.session.close();}
+});
+
 test('a lost tunnel restarts even when USB discovery sees the same reconnected phone', async () => {
   const f = connectedFixture();
   try {

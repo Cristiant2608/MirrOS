@@ -777,6 +777,17 @@ class SensorAutoPauseTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b'409 Conflict', writer.write.call_args_list[0].args[0])
         snapshot.assert_not_awaited()
 
+    async def test_desktop_preview_uses_original_png_without_reencoding(self):
+        from unittest.mock import patch
+        from mirros.adapter_media import camera_snapshot
+        png = b'\x89PNG\r\n\x1a\nfixture'
+        shot = SimpleNamespace(get_screenshot=AsyncMock(return_value=png))
+        server = SimpleNamespace(_mirros_snapshot=shot)
+        with patch('mirros.adapter_media._png_to_jpeg', return_value=b'jpeg') as encode:
+            self.assertEqual(await camera_snapshot(server, native_png=True), (png, 'image/png'))
+            encode.assert_not_called()
+            self.assertEqual(await camera_snapshot(server), (b'jpeg', 'image/jpeg'))
+
     async def test_camera_frame_and_shutter_endpoints(self):
         from unittest.mock import Mock, patch
         from mirros.adapter import orientation_connection
