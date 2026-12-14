@@ -162,7 +162,7 @@ test('committed packaging manifests agree on a published artifact version', () =
   const version = /^pkgver=(\d+\.\d+\.\d+)$/m.exec(pkgbuild)?.[1];
   assert.ok(version, 'AUR must name a release version');
   // Package checksums are only available after the release has been built and published.
-  const sourceParts = sourceVersion.split('.').map(Number);
+  const sourceParts = sourceVersion.split('-')[0].split('.').map(Number);
   const versionDelta = version.split('.').map((part, index) => Number(part) - sourceParts[index]);
   assert.ok((versionDelta.find(delta => delta !== 0) ?? 0) <= 0, 'Package manifests must not target a future source version');
 

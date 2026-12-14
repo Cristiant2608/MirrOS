@@ -63,6 +63,7 @@ function connectedFixture(options = {}) {
     active.delete(child); child.exitCode = 0; child.emit('exit', 0);
   };
   const session = createSession({
+    now: options.now,
     brightness: options.brightness,
     getDevicePrefs: options.getDevicePrefs,
     workerArgs: args => ['fake-worker', args],
@@ -73,6 +74,10 @@ function connectedFixture(options = {}) {
       if (args[0] === 'serve') {serves++; healthy = true;}
       else queueMicrotask(() => {
         if (args[0] === 'verify-wifi') child.stdout.write(JSON.stringify(options.verified || {}));
+        if (args[0] === 'prepare' && options.prepareExit?.()) {
+          child.exitCode = 1; active.delete(child); child.emit('exit', 1); return;
+        }
+        if (args[0] === 'diagnostics') child.stdout.write('{}');
         if (args[0] === 'status') child.stdout.write(JSON.stringify(options.discovery?.() ?? {devices:[{udid:'same-phone'}]}));
         stopWorker(child);
       });
@@ -81,7 +86,7 @@ function connectedFixture(options = {}) {
     fetchRequest: async (url, fetchOptions) => {
       if (options.onFetch) options.onFetch(url, fetchOptions);
       if (url.endsWith('/health') && healthReply) return await healthReply();
-      return {ok:true, json:async () => url.endsWith('/health') ? {healthy} : {codec:'fixture', description:'fixture'}};
+      return {ok:true, json:async () => url.endsWith('/health') ? {healthy, reason:healthy ? 'ok' : 'transport_closed'} : {codec:'fixture', description:'fixture'}};
     },
     stopWorker,
     endSession: stopWorker,
@@ -248,11 +253,85 @@ test('diagnostics worker returns allowlisted JSON without altering session state
   });
   try {
     const report = await session.diagnostics();
-    assert.deepEqual(report, {schema_version: 1, usb: {status: 'ok', device_count: 1}});
+    assert.equal(report.schema_version, 1);
+    assert.deepEqual(report.usb, {status:'ok', device_count:1});
+    assert.deepEqual(report.wifi, {discovery:{status:'not_probed'}, pairing:null});
+    assert.equal(report.session.disconnects, 0);
     assert.equal(state.phase, 'buscando');
   } finally {
     await session.close();
   }
+});
+
+test('brief Wi-Fi health failures recover without restarting and successful probes reset the count', async () => {
+  const f = connectedFixture({state:{autoConnectWifi:true}, discovery:() => ({devices:[{udid:'phone',connection:'Wi-Fi'}]})});
+  try {
+    await f.session.scan();
+    const stalled = async () => ({ok:false,status:503,json:async()=>({healthy:false,reason:'video_stalled'})});
+    f.deferHealth(stalled);
+    await f.session.scan(); await f.session.scan();
+    assert.equal(f.state().phase, 'conectado');
+    assert.equal(f.serves(), 1);
+    f.deferHealth(null); await f.session.scan();
+    f.deferHealth(stalled); await f.session.scan(); await f.session.scan();
+    assert.equal(f.state().phase, 'conectado');
+    await f.session.scan();
+    assert.equal(f.state().phase, 'buscando');
+    assert.equal(f.active.size, 0);
+    const report = await f.session.diagnostics();
+    assert.equal(report.session.lastReason, 'video_stalled');
+    assert.equal(report.session.disconnects, 1);
+  } finally { await f.session.close(); }
+});
+
+test('local health timeouts tolerate two probes but a confirmed 503 closed tunnel disconnects immediately', async () => {
+  const f = connectedFixture({state:{autoConnectWifi:true}, discovery:() => ({devices:[{udid:'phone',connection:'Wi-Fi'}]})});
+  try {
+    await f.session.scan();
+    f.deferHealth(async () => { throw new Error('temporary local timeout'); });
+    await f.session.scan(); await f.session.scan();
+    assert.equal(f.state().phase, 'conectado');
+    f.deferHealth(async () => ({ok:false,status:503,json:async()=>({healthy:false,reason:'transport_closed'})}));
+    await f.session.scan();
+    assert.equal(f.state().phase, 'buscando');
+    assert.equal(f.active.size, 0);
+  } finally { await f.session.close(); }
+});
+
+test('Wi-Fi reconnect verifies the same cached address without Bonjour and respects pause', async () => {
+  let clock = 100000, visible = true;
+  const wifi = {udid:'phone',connection:'Wi-Fi',hostname:'192.168.1.50',port:49153,paired:true};
+  const calls = [];
+  const f = connectedFixture({now:() => clock, state:{autoConnectWifi:true}, verified:{device:wifi},
+    onSpawn:args => calls.push(args), discovery:() => ({devices:visible ? [wifi] : []})});
+  try {
+    await f.session.scan(); visible = false; f.loseTunnel(); await f.session.scan();
+    await f.session.scan(); assert.equal(f.serves(), 1);
+    clock += 2100; await f.session.scan();
+    assert.equal(f.serves(), 2);
+    assert.deepEqual(calls.find(args => args[0] === 'verify-wifi'), ['verify-wifi',wifi.hostname,'49153','phone']);
+    assert.equal(f.state().phase, 'conectado');
+    await f.session.disconnect(); clock += 60000; await f.session.scan();
+    assert.equal(f.serves(), 2);
+    assert.equal(f.state().phase, 'pausado');
+  } finally { await f.session.close(); }
+});
+
+test('failed wireless recovery remains retryable with backoff instead of sticking in error', async () => {
+  let clock = 100000, fail = false;
+  const wifi = {udid:'phone',connection:'Wi-Fi',hostname:'192.168.1.50',port:49153,paired:true};
+  let prepares = 0;
+  const f = connectedFixture({now:() => clock, state:{autoConnectWifi:true},
+    prepareExit:() => fail, onSpawn:args => {if (args[0] === 'prepare') prepares++;}, discovery:() => ({devices:[wifi]})});
+  try {
+    await f.session.scan(); f.loseTunnel(); await f.session.scan();
+    fail = true; clock += 2100; await f.session.scan();
+    assert.equal(f.state().phase, 'buscando'); assert.equal(f.state().reconnecting, true);
+    assert.equal(prepares, 2);
+    clock += 2000; await f.session.scan(); assert.equal(prepares, 2);
+    fail = false; clock += 2100; await f.session.scan();
+    assert.equal(prepares, 3); assert.equal(f.state().phase, 'conectado');
+  } finally { await f.session.close(); }
 });
 
 test('unpaired or developer-mode-disabled phones report actionable instructions without spawning prepare', async () => {
@@ -268,7 +347,11 @@ test('unpaired or developer-mode-disabled phones report actionable instructions 
         spawned.push(args);
         const child = Object.assign(new EventEmitter(), {stdout: new PassThrough(), stderr: new PassThrough(), pid: 1, exitCode: null});
         queueMicrotask(() => {
-          if (args[0] === 'status') child.stdout.write(JSON.stringify({devices: [device]}));
+          if (args[0] === 'prepare' && options.prepareExit?.()) {
+          child.exitCode = 1; active.delete(child); child.emit('exit', 1); return;
+        }
+        if (args[0] === 'diagnostics') child.stdout.write('{}');
+        if (args[0] === 'status') child.stdout.write(JSON.stringify({devices: [device]}));
           child.exitCode = 0;
           child.emit('exit', 0);
         });

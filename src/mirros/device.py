@@ -258,7 +258,14 @@ async def enable_wifi_connections(udid: str) -> bool:
         if not getattr(lockdown, "paired", True):
             return False
         await asyncio.wait_for(lockdown.set_enable_wifi_connections(True), timeout=5)
-        return await asyncio.wait_for(pair_remote_wifi_over_usb(lockdown), timeout=10)
+        try:
+            if not await asyncio.wait_for(pair_remote_wifi_over_usb(lockdown), timeout=25):
+                raise RuntimeError('RemotePairing did not confirm Wi-Fi pairing.')
+        except Exception:
+            from mirros.diagnostics import record_diagnostic_error
+            record_diagnostic_error('wifi_pairing_failed')
+            raise
+        return True
 
 
 def enable_wifi_cli(udid: Optional[str] = None) -> int:

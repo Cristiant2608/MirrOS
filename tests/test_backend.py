@@ -108,12 +108,13 @@ class ClipboardPolicyTests(unittest.IsolatedAsyncioTestCase):
         reader.feed_data(b'POST /key HTTP/1.1\r\nHost: localhost\r\nContent-Length: 13\r\n\r\n{"usages":[]}GET /clipboard/state HTTP/1.1\r\nHost: localhost\r\n\r\n')
         reader.feed_eof()
         server = SimpleNamespace(_refuse_request=Mock(return_value=None),
-                                 _hid_queue=asyncio.Queue())
+                                 _hid_queue=asyncio.Queue(), _handle_key=AsyncMock(return_value=(200, b'ok')))
         writer = SimpleNamespace(write=Mock(), drain=AsyncMock(), close=Mock())
         original = AsyncMock()
         with patch('mirros.adapter.clipboard_revision', new=AsyncMock(return_value='fixture:6')):
             await orientation_connection(server, reader, writer, original)
-        self.assertEqual(server._hid_queue.get_nowait(), ('/key', b'{"usages":[]}'))
+        server._handle_key.assert_awaited_once_with(b'{"usages":[]}')
+        self.assertTrue(server._hid_queue.empty())
         self.assertIn(b'"revision": "fixture:6"', writer.write.call_args.args[0])
         original.assert_not_awaited()
 

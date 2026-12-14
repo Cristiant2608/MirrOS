@@ -5,8 +5,9 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = fs.readFileSync(path.join(root, 'pyproject.toml'), 'utf8');
-const version = /^version = "(\d+\.\d+\.\d+)"$/m.exec(source)?.[1];
-if (!version) throw new Error('Falta una versión X.Y.Z en pyproject.toml.');
+const match = /^version = "(\d+\.\d+\.\d+)(?:rc(\d+))?"$/m.exec(source);
+if (!match) throw new Error('Falta una versión X.Y.Z o X.Y.ZrcN en pyproject.toml.');
+const version = match[1] + (match[2] ? `-rc.${match[2]}` : '');
 const args = process.argv.slice(2);
 const tagIndex = args.indexOf('--tag');
 if (tagIndex >= 0 && args[tagIndex + 1] !== `v${version}`) {

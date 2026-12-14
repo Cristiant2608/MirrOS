@@ -3,7 +3,7 @@ import {spawn, execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import net from 'node:net';
 import runtime from '../desktop/runtime.cjs';
-import {mkdtemp, rm, readFile} from 'node:fs/promises';
+import {mkdtemp, rm, readFile, mkdir, writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -21,6 +21,19 @@ const child = spawn(path.resolve(process.argv[2]), [], {windowsHide:true, detach
 child.mirrosProcessGroup = process.platform !== 'win32';
 let logs = '', ws, pageId, sequence = 0;
 const pending = new Map();
+async function screenshot(name) {
+  const directory = process.env.MIRROS_SMOKE_SCREENSHOTS;
+  if (!directory) return;
+  const id = ++sequence;
+  const reply = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {pending.delete(id); reject(Error('Screenshot timed out'));}, 10000);
+    pending.set(id, message => {clearTimeout(timer); resolve(message);});
+    ws.send(JSON.stringify({id, method:'Page.captureScreenshot', params:{format:'png'}}));
+  });
+  if (reply.error || !reply.result?.data) throw Error('Could not capture desktop');
+  await mkdir(directory, {recursive:true});
+  await writeFile(path.join(directory, name + '.png'), Buffer.from(reply.result.data, 'base64'));
+}
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 child.stdout.on('data', data => {logs += data;});
 child.stderr.on('data', data => {logs += data;});
@@ -65,7 +78,7 @@ async function attach(previousId, mode = 'studio') {
   }
   assert(ready, `Preload and React ${mode} layout did not become ready: ${logs.slice(-4000)}`);
 }
-async function checkConnections() {
+async function checkConnections(mode) {
   const result = await evaluate(`(async () => {
     const button = document.querySelector('.connection-button');
     if (!button?.getClientRects().length) return 'missing connection button';
@@ -77,20 +90,31 @@ async function checkConnections() {
     const prefs = dialog.querySelector('.connection-policy select');
     if (prefs?.value !== 'ask') return 'missing default confirmation';
     if (dialog.getBoundingClientRect().width > innerWidth + 1) return 'dialog overflow';
-    dialog.close();
-    await wait();
     return 'ok';
   })()`);
   assert.equal(result, 'ok');
+  await screenshot(mode + '-connections');
+  await evaluate("document.querySelector('dialog.connection-center').close()");
 }
 try {
   await attach();
-  await checkConnections();
+  await checkConnections('studio');
+  await screenshot('studio');
   assert.equal((await evaluate('window.mirros.state()')).version, expectedVersion);
   assert(await evaluate("document.querySelector('.studio') !== null && document.querySelector('.controls-tab') !== null"));
   await evaluate("window.mirros.action('mode','phone')");
   await attach(pageId, 'phone');
-  await checkConnections();
+  await checkConnections('floating');
+  const floatingClear = await evaluate(`(() => {
+    const lang = document.querySelector('.floating-lang-badge')?.getBoundingClientRect();
+    const firstControl = document.querySelector('.phone-controls .icon-button')?.getBoundingClientRect();
+    if (!lang || !firstControl) return 'missing';
+    const overlapX = Math.min(lang.right, firstControl.right) - Math.max(lang.left, firstControl.left);
+    const overlapY = Math.min(lang.bottom, firstControl.bottom) - Math.max(lang.top, firstControl.top);
+    return overlapX > 0 && overlapY > 0 ? 'overlap' : 'ok';
+  })()`);
+  assert.equal(floatingClear, 'ok', 'Floating language badge must not overlap the controls rail');
+  await screenshot('floating');
   assert(await evaluate("document.querySelector('.floating-app') !== null && document.querySelector('.control-drag') !== null"));
   await evaluate("window.mirros.action('mode','studio')");
   await attach(pageId);

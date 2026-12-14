@@ -249,6 +249,7 @@
     "enableWifi": "Enable Wi-Fi",
     "enablingWifi": "Enabling Wi-Fi…",
     "wifiReady": "Wi-Fi pairing enabled. Disconnect safely before unplugging, then search for your iPhone.",
+    "wifiPaired": "Pairing saved. The iPhone is not visible over Wi-Fi yet: connect both devices to the same network and keep USB connected until detected.",
     "wifiFailed": "Could not enable Wi-Fi. Keep iPhone unlocked over USB.",
     "version": "Version",
     "connectedIphones": "Connected iPhones",

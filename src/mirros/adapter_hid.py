@@ -30,7 +30,9 @@ async def release_input(server, release_touch=True):
             finally:
                 server._uhs = None
                 server._kb_service_id = None
+                server._touch_service_id = None
         server._kb_service_id = None
+        server._mirros_keys_held = False
 
 
 async def touch_request(server, body, original):
@@ -49,7 +51,8 @@ async def touch_request(server, body, original):
             if remaining <= 0:
                 break
             await asyncio.sleep(max(.016, remaining))
-    result = await original(server, body)
+    from mirros.input_health import dispatch_input
+    result = await dispatch_input(server, body, original, new_gesture=data.get('type') in ('contact', 'tap'))
     if result[0] == 200:
         if data.get('type') == 'contact':
             if getattr(server, '_mirros_contact', None) is None:
@@ -83,7 +86,11 @@ async def keyboard_request(server, body, original):
         return 200, b'ok'
     if not usages and server._kb_service_id is None:
         return 200, b'ok'
-    result = await original(server, body)
+    from mirros.input_health import dispatch_input
+    result = await dispatch_input(server, body, original, new_gesture=bool(usages))
+    if result[0] != 200:
+        return result
+    server._mirros_keys_held = bool(usages)
     if usages and getattr(server, '_mirros_display_mode', 'dual') == 'aod':
         with contextlib.suppress(Exception):
             server._mirros_resumed_t = asyncio.get_running_loop().time()
@@ -93,16 +100,29 @@ async def keyboard_request(server, body, original):
     # A lost USB connection/window cannot leave a held key indefinitely.
     async def expire():
         await asyncio.sleep(5)
-        await release_input(server, release_touch=False)
+        # The keyboard and touch share UHS. Never close it during a click/drag.
+        from mirros.control import control_lock
+        while getattr(server, '_mirros_keyboard_lease', None) is asyncio.current_task():
+            async with control_lock(server):
+                if getattr(server, '_mirros_contact', None) is None:
+                    await release_input(server, release_touch=False)
+                    server._mirros_keys_held = False
+                    return
+            # A held finger is intentional input. Blur/disconnect still releases it.
+            await asyncio.sleep(.25)
 
     server._mirros_keyboard_lease = asyncio.create_task(expire())
     return result
 
 
 async def warm_input(server, worker):
-    """Open HID before the first click; preserve upstream lazy recovery on failure."""
+    """Wait for backboardd to authenticate the stream before opening HID."""
     try:
+        from mirros.input_health import TOUCH_AUTH_SETTLE_SECONDS
+        await asyncio.sleep(TOUCH_AUTH_SETTLE_SECONDS)
         await asyncio.wait_for(server._ensure_hid(), timeout=3)
+    except asyncio.CancelledError:
+        raise
     except Exception:
         logging.getLogger(__name__).debug('HID warm-up deferred until first input', exc_info=True)
     await worker(server)

@@ -14,7 +14,7 @@ export function encodeControl(path, data, sequence) {
   return bytes;
 }
 
-export function createTransport({WebSocket: Socket = globalThis.WebSocket, location = globalThis.location, fetch: request = globalThis.fetch, timeout = 3000} = {}) {
+export function createTransport({WebSocket: Socket = globalThis.WebSocket, location = globalThis.location, fetch: request = globalThis.fetch, timeout = 6000} = {}) {
   let socket, opening, pending, sequence = 0, retryAt = 0, chain = Promise.resolve();
   const stats = {acknowledged: 0, httpFallbacks: 0, failures: 0, lastRoundTripMs: null, lastDispatchMs: null};
   const failure = () => new Error('Control connection interrupted. Check connection.');

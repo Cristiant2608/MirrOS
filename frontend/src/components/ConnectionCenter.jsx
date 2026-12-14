@@ -120,7 +120,7 @@ export function ConnectionCenter({state, open, onClose, t, lang, recording, fram
     try {
       const result = await native(action, value);
       if (result?.ok === false) setFeedback(action === 'enableWifi' ? t.inspector.wifiFailed : s.failed);
-      else if (action === 'enableWifi') setFeedback(t.inspector.wifiReady);
+      else if (action === 'enableWifi') setFeedback(result?.reachable === true ? t.inspector.wifiReady : t.inspector.wifiPaired);
       else if (action === 'forget') setConfirm(false);
     } catch { setFeedback(action === 'enableWifi' ? t.inspector.wifiFailed : s.failed); }
     finally { if (action === 'enableWifi') setWifiBusy(false); }

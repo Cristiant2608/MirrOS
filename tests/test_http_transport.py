@@ -11,7 +11,8 @@ from mirros.http_transport import MAX_BODY, MAX_HEADERS
 
 class TransportTests(unittest.IsolatedAsyncioTestCase):
     async def submit(self, data, refusal=None):
-        self.server = SimpleNamespace(_refuse_request=Mock(return_value=refusal), _hid_queue=asyncio.Queue())
+        self.server = SimpleNamespace(_refuse_request=Mock(return_value=refusal), _hid_queue=asyncio.Queue(),
+                                      _handle_key=AsyncMock(return_value=(200, b'ok')))
         self.reader = asyncio.StreamReader()
         self.reader.feed_data(data)
         self.reader.feed_eof()
@@ -27,7 +28,8 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         body = b'x' * MAX_BODY
         response = await self.submit(b'POST /key HTTP/1.1\r\nContent-Length: %d\r\n\r\n' % len(body) + body)
         self.assertIn(b'200 OK', response)
-        self.assertEqual(self.server._hid_queue.get_nowait(), ('/key', body))
+        self.server._handle_key.assert_awaited_once_with(body)
+        self.assertTrue(self.server._hid_queue.empty())
 
     async def test_ambiguous_incomplete_or_oversized_posts_never_queue_input(self):
         cases = (

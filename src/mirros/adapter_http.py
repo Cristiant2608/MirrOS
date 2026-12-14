@@ -139,6 +139,7 @@ async def orientation_connection(server, reader, writer, original):
         if payload is None:
             return
         headers, body = payload
+        code, response_body = 200, b'ok'
         if not hid:
             break
         if request[1] == b'/button' and getattr(server, '_mirros_media_paused', False):
@@ -150,11 +151,16 @@ async def orientation_connection(server, reader, writer, original):
                     asyncio.create_task(press_btn(server, bname))
             except Exception:
                 pass
+        elif request[1] in (b'/touch', b'/key'):
+            handler = server._handle_touch if request[1] == b'/touch' else server._handle_key
+            code, response_body = await handler(body)
         else:
             server._hid_queue.put_nowait((request[1].decode(), body))
         keep_alive = headers.get('connection', '').lower() != 'close'
         connection = b'keep-alive' if keep_alive else b'close'
-        writer.write(b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: ' + connection + b'\r\n\r\nok')
+        reason = b'OK' if code == 200 else b'Bad Request' if code == 400 else b'Service Unavailable'
+        writer.write(b'HTTP/1.1 ' + str(code).encode() + b' ' + reason + b'\r\nContent-Length: ' +
+                     str(len(response_body)).encode() + b'\r\nConnection: ' + connection + b'\r\n\r\n' + response_body)
         await writer.drain()
         if not keep_alive:
             writer.close()
@@ -348,7 +354,9 @@ async def orientation_connection(server, reader, writer, original):
         write_json(writer, b'200 OK', {'model': model or 'iPhone', 'product_type': product_type})
     elif request == [b'GET', b'/diagnostics']:
         from mirros.diagnostics import collect_report
+        from mirros.input_health import input_status
         report = await asyncio.to_thread(collect_report, True)
+        report['input'] = input_status(server)
         model = await _resolve(adapter_device, 'get_device_model')(server)
         if model:
             report['model'] = model

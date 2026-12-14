@@ -10,6 +10,11 @@ import shutil
 import sys
 
 ALLOWED_ERROR_CODES = frozenset({
+    'hid_timeout',
+    'hid_transport_failed',
+    'hid_rejected',
+    'hid_unauthenticated',
+    'wifi_pairing_failed',
     'transport_closed',
     'video_stalled',
     'clipboard_unavailable',

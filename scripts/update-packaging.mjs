@@ -38,7 +38,11 @@ export function readPyprojectVersion(rootDir = DEFAULT_ROOT) {
   if (!versionMatch) {
     throw new Error(`Could not find [project] version in ${pyprojectPath}`);
   }
-  return assertValidVersion(versionMatch[1]);
+  // Read local PEP 440 candidates too. Published manifest renderers remain stable-only.
+  if (!/^\d+\.\d+\.\d+(?:rc\d+)?$/.test(versionMatch[1])) {
+    throw new Error(`Invalid version: ${versionMatch[1]}`);
+  }
+  return versionMatch[1].replace(/rc(\d+)$/, '-rc.$1');
 }
 
 export function parseChecksumsText(text) {
