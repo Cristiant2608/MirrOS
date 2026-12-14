@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,19 +31,39 @@ test('renderAurPkgbuild renders exact AUR metadata, URL, and SHA-256', () => {
   assert.match(pkgbuild, /^pkgname=mirros-bin$/m);
   assert.match(pkgbuild, /^pkgver=1\.4\.0$/m);
   assert.match(pkgbuild, /^license=\('MIT'\)$/m);
-  assert.match(pkgbuild, /^depends=\('usbmuxd' 'gtk3' 'nss' 'alsa-lib'\)$/m);
+  assert.match(pkgbuild, /^depends=\('usbmuxd' 'gtk3' 'nss' 'alsa-lib' .*'libsecret' .*'mesa'\)$/m);
   assert.match(pkgbuild, /^optdepends=\('wl-clipboard: Wayland clipboard sync'\)$/m);
   assert.match(
     pkgbuild,
-    /^source=\("https:\/\/github\.com\/Cristiant2608\/MirrOS\/releases\/download\/v\$\{pkgver\}\/Mirros-\$\{pkgver\}-Linux-x64\.deb"\)$/m
+    /^source=\("https:\/\/github\.com\/Cristiant2608\/MirrOS\/releases\/download\/v\$\{pkgver\}\/Mirros-\$\{pkgver\}-Linux-x64\.deb"$/m
   );
-  assert.match(pkgbuild, new RegExp(`^sha256sums=\\('${SAMPLE_DEB_SHA}'\\)$`, 'm'));
+  assert.match(pkgbuild, new RegExp(`^sha256sums=\\('${SAMPLE_DEB_SHA}'$`, 'm'));
 });
 
-test('renderAurPkgbuild defaults to SKIP when debSha256 is omitted', () => {
-  const pkgbuild = renderAurPkgbuild({ version: '2.0.0' });
-  assert.match(pkgbuild, /^pkgver=2\.0\.0$/m);
-  assert.match(pkgbuild, /^sha256sums=\('SKIP'\)$/m);
+test('require real release digests before generating either manifest', () => {
+  for (const hash of [undefined, '', 'SKIP', '0'.repeat(64), 'g'.repeat(64)]) {
+    assert.throws(() => renderAurPkgbuild({ version: '1.5.0', debSha256: hash }), /DEB SHA-256/);
+    assert.throws(() => renderWingetInstallerManifest({ version: '1.5.0', winSha256: hash }), /Windows SHA-256/);
+  }
+  assert.throws(() => parseChecksumsText(`${SAMPLE_WIN_SHA}  foo.exe\n${SAMPLE_DEB_SHA}  foo.exe`), /Duplicate/);
+});
+
+test('CLI rejects partial checksums without overwriting any manifests', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mirros-manifests-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const run = input => spawnSync(process.execPath, [
+    path.join(ROOT, 'scripts/update-packaging.mjs'), '--root', dir,
+    '--version', '1.5.0', '--checksums', '-',
+  ], { input, encoding: 'utf8' });
+  const win = `${SAMPLE_WIN_SHA}  Mirros-1.5.0-Windows.exe\n`;
+  const deb = `${SAMPLE_DEB_SHA}  Mirros-1.5.0-Linux-x64.deb\n`;
+  for (const input of [win, deb, '']) {
+    assert.equal(run(input).status, 1);
+    assert.deepEqual(fs.readdirSync(dir), []);
+  }
+  assert.equal(run(win + deb).status, 0);
+  assert.equal(fs.readFileSync(path.join(dir, 'packaging/aur/PKGBUILD'), 'utf8'),
+    renderAurPkgbuild({ version: '1.5.0', debSha256: SAMPLE_DEB_SHA }));
 });
 
 test('renderWingetVersionManifest renders valid 1.6.0 version manifest', () => {
@@ -74,11 +96,6 @@ test('renderWingetInstallerManifest renders portable x64 installer with uppercas
   );
   assert.match(manifest, /^ManifestType: installer$/m);
   assert.match(manifest, /^ManifestVersion: 1\.6\.0$/m);
-});
-
-test('renderWingetInstallerManifest falls back to 64-zero hex placeholder when SHA-256 is omitted', () => {
-  const manifest = renderWingetInstallerManifest({ version: '1.4.0' });
-  assert.match(manifest, new RegExp(`^    InstallerSha256: ${'0'.repeat(64)}$`, 'm'));
 });
 
 test('renderWingetLocaleManifest renders MIT locale metadata, description, and tags', () => {
@@ -136,10 +153,11 @@ test('committed packaging manifests agree on a published artifact version', () =
     assert.ok(fs.existsSync(filePath), `Expected manifest file to exist: ${filePath}`);
   }
 
-  const pkgbuild = fs.readFileSync(pkgbuildPath, 'utf8');
-  const versionManifest = fs.readFileSync(versionManifestPath, 'utf8');
-  const installerManifest = fs.readFileSync(installerManifestPath, 'utf8');
-  const localeManifest = fs.readFileSync(localeManifestPath, 'utf8');
+  const readManifest = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  const pkgbuild = readManifest(pkgbuildPath);
+  const versionManifest = readManifest(versionManifestPath);
+  const installerManifest = readManifest(installerManifestPath);
+  const localeManifest = readManifest(localeManifestPath);
 
   const version = /^pkgver=(\d+\.\d+\.\d+)$/m.exec(pkgbuild)?.[1];
   assert.ok(version, 'AUR must name a release version');
@@ -149,7 +167,15 @@ test('committed packaging manifests agree on a published artifact version', () =
   assert.ok((versionDelta.find(delta => delta !== 0) ?? 0) <= 0, 'Package manifests must not target a future source version');
 
   assert.match(pkgbuild, new RegExp(`^pkgver=${version.replace(/\./g, '\\.')}$`, 'm'));
-  assert.match(pkgbuild, /^sha256sums=\('[0-9a-f]{64}'\)$/m);
+  const debSha256 = /^sha256sums=\('([0-9a-f]{64})'$/m.exec(pkgbuild)?.[1];
+  const winSha256 = /^    InstallerSha256: ([0-9A-F]{64})$/m.exec(installerManifest)?.[1];
+  assert.equal(pkgbuild, renderAurPkgbuild({ version, debSha256 }));
+  assert.equal(installerManifest, renderWingetInstallerManifest({ version, winSha256 }));
+  assert.equal(versionManifest, renderWingetVersionManifest({ version }));
+  assert.equal(localeManifest, renderWingetLocaleManifest({ version }));
+  const info = readManifest(path.join(ROOT, 'packaging/aur/.SRCINFO'));
+  assert.ok(info.includes(`\tpkgver = ${version}\n`));
+  assert.ok(info.includes(`\tsha256sums = ${debSha256}\n`));
 
   assert.match(versionManifest, new RegExp(`^PackageVersion: ${version.replace(/\./g, '\\.')}$`, 'm'));
   assert.match(installerManifest, new RegExp(`^PackageVersion: ${version.replace(/\./g, '\\.')}$`, 'm'));

@@ -29,8 +29,14 @@ def session_health(server):
         return {'healthy': False, 'reason': 'transport_closed'}
     if getattr(server, '_mirros_media_paused', False):
         return {'healthy': True, 'reason': 'media_paused'}
-    last_frame = server._last_good_au_t or getattr(server, '_mirros_started', 0)
-    age = asyncio.get_running_loop().time() - last_frame
+    # A static display sends RTCP reports even when it emits no video frames.
+    # Give explicit wake/resume actions time to restart the media session.
+    last_activity = max(
+        getattr(server, '_last_packet_t', 0),
+        getattr(server, '_mirros_started', 0),
+        getattr(server, '_mirros_resumed_t', 0),
+    )
+    age = asyncio.get_running_loop().time() - last_activity
     if age >= 20 and getattr(server, '_mirros_display_mode', 'dual') == 'aod':
         return {'healthy': True, 'reason': 'aod_idle'}
     if age >= 20:
@@ -147,7 +153,7 @@ async def set_media_state(server, paused: bool, *, reason: str = 'manual', exit_
                     raise
         server._consecutive_restarts = 0
         with contextlib.suppress(Exception):
-            server._last_good_au_t = asyncio.get_running_loop().time()
+            server._mirros_resumed_t = asyncio.get_running_loop().time()
         return {'status': 'ok', 'paused': False, 'reason': None}
     except Exception as error:
         server._mirros_media_paused = True
@@ -177,7 +183,7 @@ async def guarded_fresh_stream(server, original, force=False):
     if force and getattr(server, '_mirros_display_mode', 'dual') == 'aod':
         server._consecutive_restarts = 0
         with contextlib.suppress(Exception):
-            server._last_good_au_t = asyncio.get_running_loop().time()
+            server._mirros_resumed_t = asyncio.get_running_loop().time()
             if callable(getattr(server, '_request_recovery_idr', None)):
                 server._request_recovery_idr(reason='aod_watchdog_idr')
         return None
@@ -304,7 +310,7 @@ async def close_camera_snapshot(server):
             await stack.aclose()
 
 
-async def camera_snapshot(server) -> tuple[bytes, str]:
+async def camera_snapshot(server, *, native_png=False) -> tuple[bytes, str]:
     """Captura la pantalla por DVT; a diferencia de DisplayService, incluye el visor de la cámara.
     Devuelve (datos_imagen, content_type).
     """
@@ -332,6 +338,10 @@ async def camera_snapshot(server) -> tuple[bytes, str]:
             await close_camera_snapshot(server)
             raise
 
+    # DVT already sent a full PNG across the device link. For the local
+    # desktop renderer, avoid decoding and re-encoding it a second time.
+    if native_png and png_data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return png_data, 'image/png'
     try:
         jpeg_data = await asyncio.to_thread(_png_to_jpeg, png_data, 75)
         return jpeg_data, 'image/jpeg'

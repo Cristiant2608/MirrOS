@@ -6,6 +6,7 @@ import logging
 from typing import Any, Optional
 
 from mirros.adapter_hid import press_home_indigo
+from mirros import brightness
 
 DEFAULT_DIM_SHORTCUT = 'MirrOS Dim'
 DEFAULT_RESTORE_SHORTCUT = 'MirrOS Restore'
@@ -173,6 +174,8 @@ async def apply_screen_dim(
                 **get_screen_dim_state(server),
             }
         try:
+            # Write ahead: USB can disappear immediately after the final tap.
+            brightness.remember(clean_restore)
             await asyncio.wait_for(run_ios_shortcut_via_spotlight(server, clean_dim), timeout=timeout)
         except Exception as error:
             from mirros.diagnostics import record_diagnostic_error
@@ -223,8 +226,6 @@ async def restore_screen_dim(
             from mirros.diagnostics import record_diagnostic_error
             record_diagnostic_error('screen_restore_failed')
             logging.getLogger(__name__).warning('Failed to trigger restore shortcut %r (%s): %s', clean_restore, reason, error)
-            if reason != 'manual':
-                server._mirros_dim_active = False
             return {
                 'status': 'error',
                 'active': bool(getattr(server, '_mirros_dim_active', False)),
@@ -234,6 +235,7 @@ async def restore_screen_dim(
             }
         server._mirros_restore_shortcut = clean_restore
         server._mirros_dim_active = False
+        brightness.clear(getattr(server, '_mirros_recovery_udid', None))
         return {
             'status': 'ok',
             'active': False,

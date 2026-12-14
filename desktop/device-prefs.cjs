@@ -1,6 +1,28 @@
 // Pure local per-UDID preference helpers stored inside preferencias.json.
 // Strictly local — zero network or cloud telemetry.
 
+const CONNECTION_DEFAULTS = Object.freeze({
+  autoConnectUsb: true,
+  autoConnectWifi: false,
+  onUsbInsert: 'ask',
+  onUsbRemove: 'ask',
+  autoReconnect: true,
+  restoreOnDisconnect: true,
+  showConnectionStats: false,
+});
+
+function connectionPrefs(raw) {
+  const clean = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return clean;
+  for (const [key, fallback] of Object.entries(CONNECTION_DEFAULTS)) {
+    const value = raw[key];
+    if (typeof fallback === 'boolean' ? typeof value === 'boolean' : ['ask', 'switch', 'stay'].includes(value)) {
+      clean[key] = value;
+    }
+  }
+  return clean;
+}
+
 const DEVICE_PREF_KEYS = Object.freeze([
   'theme',
   'size',
@@ -11,6 +33,7 @@ const DEVICE_PREF_KEYS = Object.freeze([
   'alwaysOnTop',
   'floatingBounds',
   'controlsVisible',
+  ...Object.keys(CONNECTION_DEFAULTS),
 ]);
 
 const MAX_DEVICE_PREFS = 32;
@@ -44,7 +67,7 @@ function sanitizeFloatingBounds(value) {
 
 function sanitizeDevicePrefs(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  const clean = {};
+  const clean = connectionPrefs(raw);
   if (VALID_THEMES.has(raw.theme)) clean.theme = raw.theme;
   if (VALID_SIZES.has(raw.size)) clean.size = raw.size;
   if (VALID_DISPLAY_MODES.has(raw.displayMode)) clean.displayMode = raw.displayMode;
@@ -127,6 +150,7 @@ function clearDevicePrefs(store, udid) {
 }
 
 module.exports = {
+  CONNECTION_DEFAULTS, connectionPrefs,
   DEVICE_PREF_KEYS,
   MAX_DEVICE_PREFS,
   normalizeUdid,

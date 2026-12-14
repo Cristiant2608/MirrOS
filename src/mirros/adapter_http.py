@@ -9,6 +9,7 @@ import sys
 from urllib.parse import parse_qs, urlsplit
 
 from mirros import adapter_device, adapter_hid, adapter_media
+from mirros.http_transport import PrefixedReader, read_payload
 
 _ORIG_HANDLERS = {
     'press_button_indigo': adapter_hid.press_button_indigo,
@@ -41,22 +42,6 @@ def _resolve(module, name: str):
         if patched is not None and patched is not orig:
             return patched
     return getattr(module, name)
-
-
-class PrefixedReader:
-    """Return a peeked request line before delegating to the original stream."""
-
-    def __init__(self, line, reader):
-        self.line, self.reader = line, reader
-
-    async def readline(self):
-        if self.line is not None:
-            line, self.line = self.line, None
-            return line
-        return await self.reader.readline()
-
-    def __getattr__(self, name):
-        return getattr(self.reader, name)
 
 
 WEB_ASSETS = {
@@ -132,6 +117,9 @@ async def orientation_connection(server, reader, writer, original):
     from mirros.diagnostics import record_diagnostic_error
     while True:
         line = await reader.readline()
+        if not line:
+            writer.close()
+            return
         request = line.split()[:2]
         video_quality = 'balanced'
         if len(request) == 2 and request[0] == b'GET' and request[1].startswith((b'/frames.bin?', b'/frames.yuv?')):
@@ -147,22 +135,12 @@ async def orientation_connection(server, reader, writer, original):
         route_key = tuple(request) if len(request) == 2 else ()
         if not hid and route_key not in MIRROS_ROUTES:
             return await original(server, PrefixedReader(line, reader), writer)
-        headers = {}
-        while True:
-            header = await reader.readline()
-            if header in (b'\r\n', b''):
-                break
-            name, _, value = header.decode('latin-1').partition(':')
-            headers[name.strip().lower()] = value.strip()
+        payload = await read_payload(reader, writer, server._refuse_request, allow_body=request[0] == b'POST')
+        if payload is None:
+            return
+        headers, body = payload
         if not hid:
             break
-        refusal = server._refuse_request(headers)
-        if refusal is not None:
-            writer.write(refusal)
-            await writer.drain()
-            writer.close()
-            return
-        body = await server._read_body(reader, headers)
         if request[1] == b'/button' and getattr(server, '_mirros_media_paused', False):
             try:
                 bdata = json.loads(body.decode('utf-8'))
@@ -181,10 +159,7 @@ async def orientation_connection(server, reader, writer, original):
         if not keep_alive:
             writer.close()
             return
-    refusal = server._refuse_request(headers)
-    if refusal is not None:
-        writer.write(refusal)
-    elif len(request) == 2 and request[0] == b'GET' and request[1] in WEB_ASSETS:
+    if request[0] == b'GET' and request[1] in WEB_ASSETS:
         asset_rel, content_type = WEB_ASSETS[request[1]]
         body = read_web_asset(asset_rel)
         writer.write(
@@ -212,7 +187,11 @@ async def orientation_connection(server, reader, writer, original):
             return
         return await software_yuv_stream(server, writer, video_quality)
     elif request == [b'POST', b'/session/end']:
-        if getattr(server, '_mirros_dim_active', False):
+        server._mirros_session_ending = True
+        if headers.get('x-mirros-restore') == '0':
+            from mirros.brightness import clear
+            clear()
+        elif getattr(server, '_mirros_dim_active', False) or getattr(server, '_mirros_dim_lock', None):
             from mirros.screen_dim import restore_screen_dim
             with contextlib.suppress(Exception):
                 await restore_screen_dim(server, reason='session_end')
@@ -234,9 +213,8 @@ async def orientation_connection(server, reader, writer, original):
     elif request == [b'GET', b'/display-mode']:
         write_json(writer, b'200 OK', _resolve(adapter_hid, 'get_display_mode')(server))
     elif request == [b'POST', b'/display-mode']:
-        raw_body = await server._read_body(reader, headers)
         try:
-            data = json.loads(raw_body.decode('utf-8'))
+            data = json.loads(body.decode('utf-8'))
             mode = data.get('mode')
         except Exception:
             mode = None
@@ -248,9 +226,8 @@ async def orientation_connection(server, reader, writer, original):
         write_json(writer, b'200 OK', get_screen_dim_state(server))
     elif request == [b'POST', b'/screen-dim']:
         from mirros.screen_dim import apply_screen_dim, restore_screen_dim
-        raw_body = await server._read_body(reader, headers)
         try:
-            data = json.loads(raw_body.decode('utf-8')) if raw_body else {}
+            data = json.loads(body.decode('utf-8')) if body else {}
         except Exception:
             data = {}
         action = data.get('action') if isinstance(data, dict) else None
@@ -283,7 +260,11 @@ async def orientation_connection(server, reader, writer, original):
             writer.close()
             return
         try:
-            image_data, content_type = await _resolve(adapter_media, 'camera_snapshot')(server)
+            snapshot = _resolve(adapter_media, 'camera_snapshot')
+            if headers.get('accept') == 'image/png':
+                image_data, content_type = await snapshot(server, native_png=True)
+            else:
+                image_data, content_type = await snapshot(server)
             writer.write(
                 b'HTTP/1.1 200 OK\r\nContent-Type: ' + content_type.encode() +
                 b'\r\nCache-Control: no-store\r\nContent-Length: ' +
@@ -297,9 +278,8 @@ async def orientation_connection(server, reader, writer, original):
         ok = await _resolve(adapter_hid, 'press_button_indigo')(server, 'volume-down')
         write_json(writer, b'200 OK' if ok else b'503 Service Unavailable', {'status': 'ok' if ok else 'error'})
     elif request == [b'POST', b'/media-state']:
-        raw_body = await server._read_body(reader, headers)
         try:
-            data = json.loads(raw_body.decode('utf-8'))
+            data = json.loads(body.decode('utf-8'))
             paused = data.get('paused') if isinstance(data, dict) else None
             exit_app = bool(data.get('exit_app')) if isinstance(data, dict) else False
         except Exception:
@@ -323,9 +303,8 @@ async def orientation_connection(server, reader, writer, original):
             record_diagnostic_error('style_failed')
             write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': 'Could not query iOS appearance style.'})
     elif request == [b'POST', b'/style']:
-        raw_body = await server._read_body(reader, headers)
         try:
-            data = json.loads(raw_body.decode('utf-8'))
+            data = json.loads(body.decode('utf-8'))
             style = data.get('style') if isinstance(data, dict) else None
         except Exception:
             style = None
@@ -349,9 +328,8 @@ async def orientation_connection(server, reader, writer, original):
             logging.getLogger(__name__).warning('Failed to list installed apps: %s', error)
             write_json(writer, b'503 Service Unavailable', b'{"error":"apps_unavailable"}')
     elif request == [b'POST', b'/apps/launch']:
-        raw_body = await server._read_body(reader, headers)
         try:
-            data = json.loads(raw_body.decode('utf-8'))
+            data = json.loads(body.decode('utf-8'))
             bundle_id = data.get('bundle_id') if isinstance(data, dict) else None
         except Exception:
             bundle_id = None

@@ -15,15 +15,18 @@ flowchart LR
         CLICmd["cli.py / runner.py / apps.py"]
     end
     subgraph Backend["Worker Python (src/mirros)"]
-        Adapter["adapter.py (Rutas HTTP + Parches)"]
+        Adapter["adapter.py (Integración con CoreDevice)"]
+        HTTP["http_transport.py + adapter_http.py"]
         Control["control.py (WebSocket mirros-control-v1)"]
         Video["video.py (HEVC / Software PyAV)"]
         Audio["audio.py (AAC-ELD → PCM)"]
-        Display["display.py (Pantalla Dual / Modo AOD)"]
+        Display["screen_dim.py (Atenuación con Atajos)"]
     end
     Session --> Adapter
     CLICmd --> Adapter
-    UI <-->|"WS Binario / HTTP"| Control
+    Main <-->|"HTTP local"| HTTP
+    HTTP -->|"/control"| Control
+    HTTP --> Adapter
     Adapter --> Video
     Adapter --> Audio
     Adapter --> Display
@@ -38,14 +41,16 @@ flowchart LR
 - `processes.py`: SIGTERM, procesos propios, cierre HTTP con plazo y terminación de respaldo.
 - `device.py`: descubrimiento USB nativo y verificación activa del socket `usbmuxd` en Linux; no requiere `idevice_id` ni elige un teléfono arbitrariamente.
 - `backend.py`: entrada ejecutable; `adapter.py`: único punto de configuración de
-  los parches de `pymobiledevice3`, validación del contrato, liberación de entrada y rutas `/app-switcher`, `/apps` y `/display-mode`.
+  los parches de `pymobiledevice3`, validación del contrato y liberación de entrada.
+- `http_transport.py` lee las cabeceras y el cuerpo de las solicitudes propias. Antes de leer el cuerpo o aceptar WebSocket, consulta la autorización del servidor original.
+- `adapter_http.py` sirve el visor de MirrOS, dirige las rutas propias y devuelve las demás al servidor de pymobiledevice3 con la primera línea intacta.
 - `control.py`: servidor WebSocket binario (`mirros-control-v1`) con confirmación por orden tras el despacho HID.
-- `display.py`: control de modo de pantalla física (Pantalla Dual vs Modo AOD / Reposo) y gesto HID de despertar/desbloqueo.
+- `screen_dim.py` gestiona la atenuación mediante Atajos. `adapter_hid.py` controla el modo de pantalla y el gesto de despertar.
 - `diagnostics.py`: exportación JSON de diagnóstico técnico libre de UDIDs, rutas de usuario y datos del portapapeles.
 - `video.py` y `audio.py`: códecs y alternativa de decodificación por software con perfiles (`economy`, `balanced`, `detail`). El streaming por
   software también depende del contrato privado de suscriptores del backend fijado.
 
-El backend está fijado a 11.32.0. El adaptador comprueba versión, métodos y plantilla
+El backend está fijado a 11.72.1. El adaptador comprueba la versión y los métodos requeridos
 antes de modificar clases. Una actualización de esa dependencia exige revisar
 además los campos privados de las sesiones, no solo que las importaciones funcionen.
 
@@ -59,7 +64,8 @@ importar Electron. `runtime.cjs` aporta rutas portables y terminación por siste
 Las ventanas no poseen el transporte. Cambiar entre panel y teléfono flotante
 conserva la sesión. Una generación de conexión impide que resultados de consultas
 antiguas reinicien una sesión pausada o cerrada. El sondeo de `/health` detecta
-túneles cerrados y más de 20 segundos sin fotogramas, y reconstruye la sesión
+túneles cerrados y 20 segundos sin paquetes RTP o RTCP de video. Una pantalla
+estática mantiene la sesión mediante los informes RTCP. MirrOS reconstruye la sesión
 aunque el mismo teléfono haya vuelto entre dos escaneos USB. `updates.cjs` verifica y prepara
 actualizaciones; `clipboard.cjs` solo transfiere contenido por una acción explícita.
 

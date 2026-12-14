@@ -1688,7 +1688,7 @@ private fun HelpInspectorSection(
     SettingsGroupBox("Estado interno") {
         InfoRowItem("usbmuxd nativo", if (state.usbmuxReady) "Activo (:27015)" else "Detenido")
         HorizontalDivider(color = palette.line)
-        InfoRowItem("Motor Python", if (state.pythonReady) "pymobiledevice3 11.32.0" else "Iniciando")
+        InfoRowItem("Motor Python", if (state.pythonReady) "pymobiledevice3" else "Iniciando")
         HorizontalDivider(color = palette.line)
         InfoRowItem("USB Apple", "${state.usbDevices.size} conectado(s)")
         HorizontalDivider(color = palette.line)

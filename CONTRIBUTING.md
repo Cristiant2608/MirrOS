@@ -29,3 +29,5 @@ Test session-level changes against the [Physical Compatibility Checklist](docs/C
 See [Architecture](docs/ARQUITECTURA.md). Isolate any private `pymobiledevice3` API touches inside `src/mirros/adapter.py` and add a unit regression test. Never modify files inside `site-packages`.
 
 To bump the version, edit `pyproject.toml` and run `pnpm run version:sync`. `pnpm run version:check` verifies version synchronization across Python and Node manifests before tests and builds.
+
+After a desktop release, the [distribution workflow](.github/workflows/registries.yml) verifies the published Windows and Debian binaries against their checksums, generates Arch metadata and runs WinGet validation on Windows. To repeat it, run **Validate distribution manifests** on the branch or tag matching that release. Check both jobs before using the `distribution-manifests` artifact. Submission to each registry is a separate step.

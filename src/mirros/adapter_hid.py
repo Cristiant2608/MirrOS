@@ -57,7 +57,7 @@ async def touch_request(server, body, original):
             server._mirros_contact = (data.get('x', 0), data.get('y', 0))
             if getattr(server, '_mirros_display_mode', 'dual') == 'aod':
                 with contextlib.suppress(Exception):
-                    server._last_good_au_t = asyncio.get_running_loop().time()
+                    server._mirros_resumed_t = asyncio.get_running_loop().time()
                     if callable(getattr(server, '_request_recovery_idr', None)):
                         server._request_recovery_idr(reason='aod_interaction')
         else:
@@ -86,7 +86,7 @@ async def keyboard_request(server, body, original):
     result = await original(server, body)
     if usages and getattr(server, '_mirros_display_mode', 'dual') == 'aod':
         with contextlib.suppress(Exception):
-            server._last_good_au_t = asyncio.get_running_loop().time()
+            server._mirros_resumed_t = asyncio.get_running_loop().time()
             if callable(getattr(server, '_request_recovery_idr', None)):
                 server._request_recovery_idr(reason='aod_key')
 
@@ -200,7 +200,7 @@ async def wake_device(server):
         event.set()
     server._consecutive_restarts = 0
     with contextlib.suppress(Exception):
-        server._last_good_au_t = asyncio.get_running_loop().time()
+        server._mirros_resumed_t = asyncio.get_running_loop().time()
     if not getattr(server, '_mirros_media_paused', False):
         if getattr(server, '_active_service', None) is not None and callable(getattr(server, '_request_recovery_idr', None)):
             with contextlib.suppress(Exception):

@@ -3,7 +3,7 @@
 import asyncio
 import contextlib
 from importlib.metadata import version
-from importlib.resources import files
+import os
 import sys
 import time  # noqa: F401 - preserved for monkeypatch compatibility (mirros.adapter.time)
 
@@ -114,11 +114,10 @@ def check_backend_contract(module):
     """Fail before patching anything when the pinned upstream contract changes."""
     if version('pymobiledevice3') != '11.72.1':
         raise RuntimeError('MirrOS requiere pymobiledevice3 11.72.1. Repite la instalación.')
-    required = ('_hid_worker', '_serve_connection', '_handle_key', '_handle_touch',
+    required = ('_hid_worker', '_serve_connection', '_refuse_request', '_handle_key', '_handle_touch',
                 '_stop_hid', '_ensure_hid', '_missing_audio_deps', 'serve', '_keep_awake_loop')
     missing = [name for name in required if not callable(getattr(module.ScreenStreamServer, name, None))]
-    marker = b'let decoderConfig = { codec, description, optimizeForLatency: true };'
-    if missing or not callable(getattr(module, 'read_pasteboard', None)) or module.VIEWER_JS_TEMPLATE.count(marker) != 1:
+    if missing or not callable(getattr(module, 'read_pasteboard', None)):
         raise RuntimeError('El contrato del backend cambió; revisa el adaptador de MirrOS.')
 
 
@@ -135,16 +134,8 @@ def configure_viewer() -> None:
         screen_stream.AACELDDecoder = AACELDDecoder
         screen_stream.ScreenStreamServer._missing_audio_deps = staticmethod(lambda: [])
 
-    marker = b'let decoderConfig = { codec, description, optimizeForLatency: true };'
-    replacement = b'''const dimensions = iosScrcpyHevcDimensions(description);
-    log('video size: ' + dimensions.codedWidth + 'x' + dimensions.codedHeight);
-    let decoderConfig = { codec, description, ...dimensions, optimizeForLatency: true };'''
-    source = screen_stream.VIEWER_JS_TEMPLATE
-    if source.count(marker) != 1:
-        raise RuntimeError('El visor del backend cambió; revisa la versión fijada de pymobiledevice3.')
-    parser = files('mirros').joinpath('assets/hevc_dimensions.js').read_bytes()
-    screen_stream.VIEWER_JS_TEMPLATE = parser + b'\n' + source.replace(marker, replacement)
-
+    # MirrOS serves its own viewer, including the HEVC dimensions parser.
+    # No dependency on the upstream viewer's JavaScript source or layout.
     original_worker = screen_stream.ScreenStreamServer._hid_worker
     async def ready_worker(server):
         await warm_input(server, original_worker)
@@ -210,7 +201,9 @@ def configure_viewer() -> None:
         try:
             return await original_serve(server)
         finally:
-            if getattr(server, '_mirros_dim_active', False):
+            if (getattr(server, '_mirros_dim_active', False)
+                    and not getattr(server, '_mirros_session_ending', False)
+                    and os.getenv('MIRROS_RESTORE_ON_DISCONNECT') != '0'):
                 from mirros.screen_dim import restore_screen_dim
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await restore_screen_dim(server, reason='serve_finally')

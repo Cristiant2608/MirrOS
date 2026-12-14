@@ -23,7 +23,7 @@ function releaseAsset(release, platform, arch = process.arch) {
   const asset = release.assets?.find(item => item.name === name);
   if (!asset || !/^sha256:[a-f\d]{64}$/i.test(asset.digest || '')) return null;
   const url = new URL(asset.browser_download_url);
-  if (url.protocol !== 'https:' || url.hostname !== 'github.com' || !url.pathname.startsWith(`/${repository}/releases/download/`)) return null;
+  if (url.protocol !== 'https:' || url.hostname !== 'github.com' || !url.pathname.toLowerCase().startsWith(`/${repository.toLowerCase()}/releases/download/`)) return null;
   if (!(asset.size > 0 && asset.size <= 1024 * 1024 * 1024)) return null;
   return {...asset, version, hash: asset.digest.slice(7).toLowerCase()};
 }

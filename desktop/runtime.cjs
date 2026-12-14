@@ -32,11 +32,11 @@ async function stopProcess(child, platform = process.platform) {
   if (onExit) child.removeListener('exit', onExit);
 }
 
-async function stopSession(child, port, {fetchRequest = fetch, forceStop = stopProcess, graceMs = 30000} = {}) {
+async function stopSession(child, port, {fetchRequest = fetch, forceStop = stopProcess, graceMs = 30000, restoreOnDisconnect = true} = {}) {
   if (!child) return;
   if (port && child.exitCode === null) {
     try {
-      const response = await fetchRequest(`http://127.0.0.1:${port}/session/end`, {method: 'POST', signal: AbortSignal.timeout(5000)});
+      const response = await fetchRequest(`http://127.0.0.1:${port}/session/end`, {method: 'POST', headers: {'X-MirrOS-Restore': restoreOnDisconnect ? '1' : '0'}, signal: AbortSignal.timeout(8000)});
       if (response.ok && child.exitCode === null) {
         let timeout, onExit;
         await Promise.race([new Promise(resolve => { onExit = resolve; child.once('exit', onExit); }), new Promise(resolve => { timeout = setTimeout(resolve, graceMs); })]);

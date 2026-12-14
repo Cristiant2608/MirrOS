@@ -1,8 +1,8 @@
-# Usage Guide (`v1.4.0`)
+# Usage Guide (`v1.6.0`)
 
 [Versión en español (USO.md)](USO.md)
 
-MirrOS lets you mirror, record, and control your iPhone over USB from Windows or Linux without jailbreak or App Store companion apps.
+MirrOS lets you mirror, record, and control your iPhone over USB or local Wi-Fi from Windows or Linux without jailbreak or App Store companion apps.
 
 ![MirrOS Desktop Studio interactive demo](screenshots/mirros-demo.gif)
 
@@ -12,7 +12,7 @@ MirrOS lets you mirror, record, and control your iPhone over USB from Windows or
 
 - **PC:** Windows 10/11 or Linux (x86_64) with USB data access (`usbmuxd` on Linux, Apple Devices or iTunes USB driver on Windows).
 - **iPhone:** iOS 17 or newer, unlocked over a data-capable USB cable, with **Developer Mode** enabled (`Settings → Privacy & Security → Developer Mode`).
-- **Source setup:** Chromium / Microsoft Edge / Chrome (or Electron via `pnpm run desktop`) plus Python 3.10+.
+- **Source setup:** Chromium / Microsoft Edge / Chrome (or Electron via `pnpm start`) plus Python 3.10+.
 
 ## First-Time USB Setup
 
@@ -21,7 +21,15 @@ MirrOS lets you mirror, record, and control your iPhone over USB from Windows or
 3. Enable **Developer Mode** under `Settings → Privacy & Security → Developer Mode` and restart the phone if requested.
 4. Launch **MirrOS** (desktop app or `mirros` CLI). On first connection, MirrOS automatically mounts the iOS Developer Disk Image (DDI) over USB.
 
-## Desktop & Floating UI (`v1.4.0`)
+## Connect over local Wi-Fi
+
+Choose **Enable Wi-Fi** over USB and keep both devices on the same LAN. Unplug the unlocked iPhone and choose Wi-Fi. If the phone is missing, open **Connections** and search again. You can also enter the local IP address of a previously paired iPhone. Guest networks may block communication between devices.
+
+The status button opens **Connections** in Studio and floating mode. By default USB connects automatically and Wi-Fi requires your approval. When you plug the same iPhone back in, choose to stay on Wi-Fi or switch to USB. You can remember the decision for this phone and change it later. Disconnect pauses automatic retries. Forgetting clears local settings and disables automatic connections while preserving iOS pairing.
+
+Camera preview uses screenshots and may be slower than regular video on Wi-Fi. Use USB for lower latency.
+
+## Desktop & Floating UI (`v1.6.0`)
 
 MirrOS opens directly in a **compact floating phone window** with a collapsible side control rail so you can keep your iPhone beside an editor, browser, or terminal:
 
@@ -68,7 +76,9 @@ In Desktop Studio, go to **Screen → Physical Display Mode** and enable **Auto-
 
 ### 3. Optional Safety Automation for Sudden Cable Unplugs
 
-If the USB cable is unplugged abruptly before MirrOS can send the restore command, iOS can restore your screen automatically:
+With **Restore on disconnect** enabled, use **Disconnect** before unplugging. If the cable comes out first, MirrOS tries once to send the restore shortcut over an authenticated Wi-Fi connection to the same iPhone, without opening a video stream. This recovery is separate from Wi-Fi auto-connect. If the phone is offline, MirrOS remembers the pending shortcut and retries at the next connection before dimming again.
+
+Keep the iPhone unlocked. MirrOS can send the shortcut through Home Screen search, but cannot read the resulting physical brightness. If it stays dim, run **MirrOS Restore** directly in Shortcuts. For a backup that also works without a network, create an automation on your iPhone. It runs whenever you unplug a charger, even outside MirrOS.
 
 1. Open **Shortcuts → Automation → +** on your iPhone.
 2. Choose **Charger** → **Is Disconnected** → **Run Immediately**.

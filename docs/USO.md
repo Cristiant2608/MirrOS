@@ -1,19 +1,19 @@
-# Guía de uso — MirrOS 1.4.0
+# Guía de uso — MirrOS 1.6.0
 
 [English Version (USAGE.md)](USAGE.md)
 
 ## Instalar y conectar
 
-En Windows, descarga `Mirros-1.4.0-Windows.exe` de [Releases](https://github.com/Cristiant2608/mirros/releases). Necesita el servicio USB de Apple, incluido en Dispositivos Apple o iTunes. El EXE incluye Python y Electron.
+En Windows, descarga `Mirros-1.6.0-Windows.exe` de [Releases](https://github.com/Cristiant2608/mirros/releases). Necesita el servicio USB de Apple, incluido en Dispositivos Apple o iTunes. El EXE incluye Python y Electron.
 
-En Linux, descarga `Mirros-1.4.0-Linux-x64.AppImage` (o `Mirros-1.4.0-Linux-x64.deb` en Debian/Ubuntu), dale permiso de ejecución y ábrelo:
+En Linux, descarga `Mirros-1.6.0-Linux-x64.AppImage` (o `Mirros-1.6.0-Linux-x64.deb` en Debian/Ubuntu), dale permiso de ejecución y ábrelo:
 
 ```bash
-chmod +x Mirros-1.4.0-Linux-x64.AppImage
-./Mirros-1.4.0-Linux-x64.AppImage
+chmod +x Mirros-1.6.0-Linux-x64.AppImage
+./Mirros-1.6.0-Linux-x64.AppImage
 ```
 
-Instala `usbmuxd` mediante el gestor de paquetes y comprueba que pueda detectar el iPhone. En Ubuntu: `sudo apt install usbmuxd`; en Arch: `sudo pacman -S usbmuxd`. Para AppImage puede hacer falta FUSE 2 (`libfuse2` en Ubuntu 22.04 o `libfuse2t64` en 24.04). Si FUSE no está disponible, prueba `APPIMAGE_EXTRACT_AND_RUN=1 ./Mirros-1.4.0-Linux-x64.AppImage`.
+Instala `usbmuxd` mediante el gestor de paquetes y comprueba que pueda detectar el iPhone. En Ubuntu: `sudo apt install usbmuxd`; en Arch: `sudo pacman -S usbmuxd`. Para AppImage puede hacer falta FUSE 2 (`libfuse2` en Ubuntu 22.04 o `libfuse2t64` en 24.04). Si FUSE no está disponible, prueba `APPIMAGE_EXTRACT_AND_RUN=1 ./Mirros-1.6.0-Linux-x64.AppImage`.
 
 Guarda el ejecutable en una carpeta donde tu usuario tenga permiso de escritura para poder actualizarlo.
 
@@ -23,6 +23,14 @@ Guarda el ejecutable en una carpeta donde tu usuario tenga permiso de escritura 
 4. Mantén el cable conectado durante la preparación inicial. Puede descargarse la imagen de desarrollo compatible.
 
 Se recomienda iOS 17.4 o posterior para el túnel USB sin privilegios. El lanzador de terminal admite un `tunneld` externo para versiones anteriores; consulta el README.
+
+## Usar Wi-Fi sin cable
+
+Selecciona **Habilitar Wi-Fi** por USB y mantén ambos equipos en la misma red local. Retira el cable con el iPhone desbloqueado y elige **Usar Wi-Fi**. Si el teléfono no aparece, abre **Conexiones** y pulsa **Buscar de nuevo**. También puedes introducir la IP local de un iPhone ya enlazado. Las redes de invitados pueden bloquear la comunicación entre equipos.
+
+El indicador de conexión abre **Conexiones** tanto en el estudio como en la ventana flotante. Por defecto, USB se conecta automáticamente y Wi-Fi requiere tu autorización. Al conectar el mismo iPhone por cable puedes seguir por Wi-Fi o cambiar a USB. Puedes recordar la decisión para ese iPhone y modificarla después. **Desconectar** detiene los reintentos. **Olvidar este iPhone** borra los ajustes locales y desactiva las conexiones automáticas. El enlace de confianza con iOS se conserva.
+
+La vista de Cámara utiliza capturas de pantalla y puede ser más lenta por Wi-Fi que el video habitual. Para reducir el retardo, usa USB.
 
 ## Pantalla y controles
 
@@ -168,7 +176,7 @@ transferencias manuales quedan en el apartado desplegable de Portapapeles.
 
 Con el transporte USB actual (`CoreDevice`), iOS no ofrece una API para apagar por completo el panel físico manteniendo vivos los toques y la captura: al bloquear el iPhone, iOS detiene la transmisión.
 
-El [motor utilizado](https://github.com/doronz88/pymobiledevice3/blob/v11.32.0/pymobiledevice3/remote/core_device/screen_stream.py)
+El [motor utilizado](https://github.com/doronz88/pymobiledevice3/blob/v11.72.1/pymobiledevice3/remote/core_device/screen_stream.py)
 mantiene despierto el dispositivo para evitar que se detenga la captura.
 [Duplicación del iPhone de Apple](https://support.apple.com/es-co/120421)
 permite usar un iPhone bloqueado desde un Mac compatible, mediante otra tecnología;
@@ -197,7 +205,9 @@ En Desktop Studio abre **Pantalla → Modo de pantalla física** y activa **Auto
 
 ### 3. Automatización de respaldo opcional ante desconexiones repentinas
 
-Si desconectas el cable USB bruscamente antes de que MirrOS pueda enviar la orden de restauración, iOS puede recuperar el brillo automáticamente:
+Con **Restaurar al desconectar** activado, pulsa **Desconectar** antes de retirar el cable. Si retiras primero el cable, MirrOS intenta enviar el atajo una vez por Wi-Fi al mismo iPhone ya vinculado, sin abrir el vídeo. Este intento es independiente de la conexión automática por Wi-Fi. Si el iPhone no está disponible, MirrOS guarda el atajo pendiente y vuelve a intentarlo al reconectar antes de volver a atenuar.
+
+Mantén el iPhone desbloqueado. MirrOS puede enviar el atajo desde Buscar en Inicio, pero no puede leer el brillo físico resultante. Si la pantalla sigue oscura, ejecuta **MirrOS Restore** directamente en Atajos. Puedes crear una automatización en el iPhone para recuperar el brillo incluso sin red. Se ejecutará cada vez que desconectes un cargador, también fuera de MirrOS.
 
 1. En el iPhone abre **Atajos → Automatización → +**.
 2. Elige **Cargador** → **Al desconectar** (*Cuando se desconecta el cargador*) → **Ejecutar de inmediato**.

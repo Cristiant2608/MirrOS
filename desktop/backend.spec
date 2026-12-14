@@ -21,8 +21,10 @@ if sys.platform == 'win32':
 datas += copy_metadata('pymobiledevice3', recursive=True)
 datas += copy_metadata('mirros')
 datas += copy_metadata('pykdebugparser')
-for package in ('pymobiledevice3', 'developer_disk_image', 'pytcp', 'pykdebugparser'):
-    data, binary, imports = collect_all(package)
+for package in ('pymobiledevice3', 'developer_disk_image', 'pmd_pytcp', 'pykdebugparser'):
+    # Modules already live in PYZ. Keep package data and dynamic imports without
+    # also shipping a second copy of each module as loose Python source.
+    data, binary, imports = collect_all(package, include_py_files=False)
     datas += data
     binaries += binary
     hiddenimports += imports
@@ -34,4 +36,5 @@ a = Analysis([str(project / 'desktop/worker.py')], pathex=[str(project / 'src')]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='mirros-backend',
     debug=False, bootloader_ignore_signals=False, strip=False, upx=False, console=True)
-coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='mirros-backend')
+# Strip ELF symbols only on Linux. Leave Windows DLLs (including Wintun) intact.
+coll = COLLECT(exe, a.binaries, a.datas, strip=sys.platform == 'linux', upx=False, name='mirros-backend')

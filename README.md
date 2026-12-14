@@ -14,7 +14,7 @@
   <strong><a href="README.es.md">🇪🇸 Español</a></strong> ·
   <strong><a href="ANDROID_PORT.md">🤖 Android Port</a></strong> ·
   <strong><a href="https://cristiant2608.github.io/MirrOS/">🌐 Website</a></strong> ·
-  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Download v1.5.0</a></strong> ·
+  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Download v1.6.0</a></strong> ·
   <strong><a href="https://github.com/Cristiant2608/MirrOS/discussions">💬 Discussions</a></strong>
 </p>
 
@@ -125,20 +125,28 @@ Download the latest self-contained binaries from [GitHub Releases](https://githu
 
 | File | Platform & Usage |
 | --- | --- |
-| `Mirros-1.4.0-Windows.exe` | **Windows 10 / 11 (x64) Portable:** download and run the `.exe`. |
-| `Mirros-1.4.0-Linux-x64.AppImage` | **Linux (x64) Portable:** make executable (`chmod +x`) and run. |
-| `Mirros-1.4.0-Linux-x64.deb` | **Debian / Ubuntu (x64):** install with `sudo apt install ./Mirros-1.4.0-Linux-x64.deb`. |
-| `Mirros-1.4.0-Source.zip` | Source code archive from the verified release tag. |
+| `Mirros-1.6.0-Windows.exe` | **Windows 10 / 11 (x64) Portable:** download and run the `.exe`. |
+| `Mirros-1.6.0-Linux-x64.AppImage` | **Linux (x64) Portable:** make executable (`chmod +x`) and run. |
+| `Mirros-1.6.0-Linux-x64.deb` | **Debian / Ubuntu (x64):** install with `sudo apt install ./Mirros-1.6.0-Linux-x64.deb`. |
+| `Mirros-1.6.0-Source.zip` | Source code archive from the verified release tag. |
 | `SHA256SUMS.txt` | SHA-256 checksums for all release artifacts. |
 
 On Linux:
 
 ```bash
-chmod +x Mirros-1.4.0-Linux-x64.AppImage
-./Mirros-1.4.0-Linux-x64.AppImage
+chmod +x Mirros-1.6.0-Linux-x64.AppImage
+./Mirros-1.6.0-Linux-x64.AppImage
 ```
 
 ---
+
+## Connect over Wi-Fi in 1.6.0
+
+1. Connect the unlocked iPhone by USB, trust the computer and enable Developer Mode.
+2. In the desktop app, select **Enable Wi-Fi** while connected. Keep both devices on the same local network.
+3. Unplug the unlocked iPhone and choose Wi-Fi. If the phone is missing, open **Connections** and search again. You can also enter the local IP address of a previously paired iPhone. Guest networks may block communication between devices.
+
+The desktop app reuses the authenticated network address to start video. Android still requires a direct USB connection.
 
 ## System Requirements
 

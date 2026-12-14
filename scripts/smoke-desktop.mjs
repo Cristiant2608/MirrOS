@@ -14,7 +14,10 @@ const port = await new Promise((resolve, reject) => {
   server.once('error', reject);
   server.listen(0, '127.0.0.1', () => {const selected = server.address().port; server.close(() => resolve(selected));});
 });
-const child = spawn(path.resolve(process.argv[2]), [], {windowsHide:true, detached:process.platform !== 'win32', stdio:['ignore','pipe','pipe'], env:{...process.env, MIRROS_TEST_PROFILE:profile, MIRROS_DEBUG_PORT:String(port)}});
+// Editors built on Electron can export this flag to integrated terminals.
+const desktopEnv = {...process.env, MIRROS_TEST_PROFILE:profile, MIRROS_DEBUG_PORT:String(port)};
+delete desktopEnv.ELECTRON_RUN_AS_NODE;
+const child = spawn(path.resolve(process.argv[2]), [], {windowsHide:true, detached:process.platform !== 'win32', stdio:['ignore','pipe','pipe'], env:desktopEnv});
 child.mirrosProcessGroup = process.platform !== 'win32';
 let logs = '', ws, pageId, sequence = 0;
 const pending = new Map();
@@ -62,12 +65,32 @@ async function attach(previousId, mode = 'studio') {
   }
   assert(ready, `Preload and React ${mode} layout did not become ready: ${logs.slice(-4000)}`);
 }
+async function checkConnections() {
+  const result = await evaluate(`(async () => {
+    const button = document.querySelector('.connection-button');
+    if (!button?.getClientRects().length) return 'missing connection button';
+    button.click();
+    const dialog = document.querySelector('dialog.connection-center');
+    const wait = () => new Promise(resolve => setTimeout(resolve, 50));
+    for (let i = 0; i < 40 && !dialog?.open; i++) await wait();
+    if (!dialog?.open || !dialog.querySelector('.connection-state')) return 'missing status';
+    const prefs = dialog.querySelector('.connection-policy select');
+    if (prefs?.value !== 'ask') return 'missing default confirmation';
+    if (dialog.getBoundingClientRect().width > innerWidth + 1) return 'dialog overflow';
+    dialog.close();
+    await wait();
+    return 'ok';
+  })()`);
+  assert.equal(result, 'ok');
+}
 try {
   await attach();
+  await checkConnections();
   assert.equal((await evaluate('window.mirros.state()')).version, expectedVersion);
   assert(await evaluate("document.querySelector('.studio') !== null && document.querySelector('.controls-tab') !== null"));
   await evaluate("window.mirros.action('mode','phone')");
   await attach(pageId, 'phone');
+  await checkConnections();
   assert(await evaluate("document.querySelector('.floating-app') !== null && document.querySelector('.control-drag') !== null"));
   await evaluate("window.mirros.action('mode','studio')");
   await attach(pageId);

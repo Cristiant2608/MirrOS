@@ -5,6 +5,16 @@
 - **Hardware HEVC Video, Native AAC-ELD Audio & Automatic Fullscreen Landscape:** Decodes HEVC natively via `MediaCodec` (`KEY_LOW_LATENCY=1`) directly to a zero-copy `TextureView`, plays USB AAC-ELD audio natively via Android's `c2.android.aac.decoder` (profile 39) → low-latency `AudioTrack` without FFmpeg/PyAV, records HEVC streams directly to MP4 (`MediaMuxer`), and automatically rotates edge-to-edge into immersive widescreen fullscreen whenever the iPhone rotates into landscape.
 - **Android Documentation & CI:** Adds `ANDROID_PORT.md`, `THIRD_PARTY_LICENSES.md`, Android build workflow (`.github/workflows/android.yml`), and hardware validation notes (Samsung Galaxy Tab A9 / Android 16 + iPhone Air / iOS 27.2.1).
 
+# 1.6.0
+
+- Añade el panel Conexiones, las preferencias por iPhone, la confirmación de cambios entre USB y Wi-Fi y la recuperación del brillo pendiente.
+
+- El escritorio reutiliza la dirección y el puerto autenticados por RemotePairing para preparar el iPhone e iniciar el video por Wi-Fi.
+- Corrige las desconexiones periódicas con pymobiledevice3 11.72.1 y mantiene la sesión cuando la pantalla está quieta o se pierde un anuncio de Bonjour.
+- MirrOS procesa sus propias solicitudes HTTP y el inicio de WebSocket sin modificar el JavaScript del visor externo.
+- Reduce el tamaño del backend de Linux y prepara manifiestos de AUR y WinGet con las sumas SHA-256 de cada lanzamiento.
+- Reconoce las descargas oficiales aunque cambie el uso de mayúsculas en el nombre del repositorio.
+
 # 1.5.0
 - **Conexión inalámbrica Wi-Fi (sin cable y sin root):** Duplicación de video HEVC, audio estéreo y control HID por Wi-Fi local mediante RemotePairing (Bonjour + QUIC), con botón **Habilitar Wi-Fi** de un clic en la app de escritorio y detección automática al desconectar el cable USB.
 - Añade perfiles de calidad, selección de formato y mezcla de audio del iPhone a la grabación de escritorio.

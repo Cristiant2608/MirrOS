@@ -214,7 +214,7 @@ class MirrosViewModel(application: Application) : AndroidViewModel(application) 
             }
             appendLog("usbmuxd nativo escuchando en 127.0.0.1:${PythonBackend.USBMUX_PORT}")
 
-            appendLog("Inicializando backend MirrOS + pymobiledevice3 11.32.0…")
+            appendLog("Inicializando backend MirrOS + pymobiledevice3…")
             val pyOk = PythonBackend.init(appContext)
             _ui.update { it.copy(pythonReady = pyOk) }
             if (!pyOk) {

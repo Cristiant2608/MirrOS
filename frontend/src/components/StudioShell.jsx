@@ -19,7 +19,7 @@ export function StudioShell({
   switchMode, recording, recordingDuration, recordingBytes = 0, toggleRecording,
   lang, toggleLang, bridge, native, videoMode, videoQuality,
   frames, dimensions, keyboard, audioEnabled, preview,
-  inspectorProps, modals, notice, t,
+  inspectorProps, modals, notice, t, connectionButton,
 }) {
   const SectionIcon = currentSection[0];
   const currentLang = LANG_OPTIONS.find(([code]) => code === lang) || [lang || 'en', String(lang || 'en').toUpperCase(), lang || 'en'];
@@ -65,7 +65,7 @@ export function StudioShell({
           </button>
           <div className="sidebar-app-info">
             <span>Mirros</span>
-            <span>{state.version?.split('.').slice(0, 2).join('.') || '—'} · {connected ? (state.device?.connection || 'USB') : 'USB / Wi-Fi'}</span>
+            <span>{state.version?.split('.').slice(0, 2).join('.') || '—'} · {connected ? (state.device?.connection || t.status.connected) : 'USB / Wi-Fi'}</span>
           </div>
         </div>
       </aside>
@@ -77,6 +77,7 @@ export function StudioShell({
             <ChevronRight size={14}/>
             <span>{currentSection[2]}</span>
           </div>
+          {connectionButton}
           {recording && <RecordingBadge duration={recordingDuration} bytes={recordingBytes} onStop={toggleRecording} t={t}/>}
           {connected && battery && battery.capacity !== null && (
             <div
@@ -110,7 +111,7 @@ export function StudioShell({
           <section className="viewer" aria-label={t.studio.viewerAria}>
             <div className="viewer-heading">
               <span className={`connection-pill ${connected ? 'connected' : ''}`}>
-                <i/>{connected ? (state.device?.connection === 'Wi-Fi' ? 'Wi-Fi' : t.status.usbConnected) : statusLabel}
+                <i/>{connected ? (state.device?.connection === 'USB' ? t.status.usbConnected : state.device?.connection || t.status.connected) : statusLabel}
               </span>
               <span className="stream-info">
                 {live ? (
@@ -153,7 +154,7 @@ export function StudioShell({
         <footer className="statusbar">
           <span className={state.phase === 'error' ? 'error-text' : ''}>
             <i className={connected ? 'connected' : ''}/>
-            {connected ? t.status.connectedViaUsb(state.device?.name || 'iPhone') : translateBackendText(state.message, lang)}
+            {connected ? [state.device?.name || 'iPhone', t.status.connected, state.device?.connection].filter(Boolean).join(' · ') : translateBackendText(state.message, lang)}
           </span>
           <span>
             {audioEnabled ? <Volume2 size={12}/> : <VolumeX size={12}/>}

@@ -11,7 +11,37 @@ class SessionHealthTests(unittest.IsolatedAsyncioTestCase):
         connection = SimpleNamespace(reader=SimpleNamespace(at_eof=lambda: closed),
                                      writer=SimpleNamespace(is_closing=lambda: closed))
         return SimpleNamespace(_rsd=SimpleNamespace(service=connection),
-                               _last_good_au_t=asyncio.get_running_loop().time() - age)
+                               _last_packet_t=asyncio.get_running_loop().time() - age)
+
+    async def test_current_backend_keeps_static_display_alive_on_sender_reports(self):
+        import asyncio
+        from pymobiledevice3.remote.core_device.screen_stream import ScreenStreamServer
+        from mirros.adapter import session_health
+
+        rsd = self.server()._rsd
+        rsd.service.address = ('::1', 0)
+        server = ScreenStreamServer(rsd)
+        now = asyncio.get_running_loop().time()
+        server._mirros_started = now - 90
+        self.assertEqual(server._last_packet_t, 0)
+        self.assertEqual(session_health(server), {'healthy': False, 'reason': 'video_stalled'})
+        # The sender still transmits RTCP on an unchanged screen.
+        server._last_packet_t = now - 1
+        self.assertEqual(session_health(server), {'healthy': True, 'reason': 'ok'})
+
+    async def test_startup_and_resume_grace_expire_without_packets(self):
+        import asyncio
+        from mirros.adapter import session_health
+
+        server = self.server(age=90)
+        now = asyncio.get_running_loop().time()
+        server._mirros_started = now
+        self.assertTrue(session_health(server)['healthy'])
+        server._mirros_started = now - 60
+        server._mirros_resumed_t = now - 2
+        self.assertTrue(session_health(server)['healthy'])
+        server._mirros_resumed_t = now - 21
+        self.assertFalse(session_health(server)['healthy'])
 
     async def test_closed_tunnel_is_unhealthy_even_with_a_cached_recent_frame(self):
         from mirros.adapter import session_health
@@ -74,12 +104,10 @@ class ClipboardPolicyTests(unittest.IsolatedAsyncioTestCase):
         import asyncio
         from unittest.mock import Mock, patch
         from mirros.adapter import orientation_connection
-        from pymobiledevice3.remote.core_device.screen_stream import ScreenStreamServer
         reader = asyncio.StreamReader()
         reader.feed_data(b'POST /key HTTP/1.1\r\nHost: localhost\r\nContent-Length: 13\r\n\r\n{"usages":[]}GET /clipboard/state HTTP/1.1\r\nHost: localhost\r\n\r\n')
         reader.feed_eof()
         server = SimpleNamespace(_refuse_request=Mock(return_value=None),
-                                 _read_body=ScreenStreamServer._read_body,
                                  _hid_queue=asyncio.Queue())
         writer = SimpleNamespace(write=Mock(), drain=AsyncMock(), close=Mock())
         original = AsyncMock()
@@ -342,7 +370,6 @@ class DisplayModeTests(unittest.IsolatedAsyncioTestCase):
         from mirros.adapter import orientation_connection
         server = SimpleNamespace(_mirros_display_mode='dual', _mirros_keep_awake=True,
                                  _refuse_request=Mock(return_value=None),
-                                 _read_body=AsyncMock(return_value=b'{"mode":"aod"}'),
                                  _hid_lock=asyncio.Lock(), _ensure_hid=AsyncMock(), _uhs=None,
                                  _indigo=SimpleNamespace(send_button=AsyncMock()))
         # Test GET /display-mode
@@ -412,7 +439,6 @@ class DisplayModeTests(unittest.IsolatedAsyncioTestCase):
         from unittest.mock import Mock, patch
         from mirros.adapter import orientation_connection
         server = SimpleNamespace(_refuse_request=Mock(return_value=None),
-                                 _read_body=AsyncMock(return_value=b'{"bundle_id":"com.test.app"}'),
                                  _rsd='dummy_rsd')
         with patch('mirros.adapter.launch_device_app', new=AsyncMock(return_value={'status': 'ok', 'bundle_id': 'com.test.app'})) as launch:
             reader = asyncio.StreamReader()
@@ -423,7 +449,6 @@ class DisplayModeTests(unittest.IsolatedAsyncioTestCase):
             launch.assert_awaited_once_with(server, 'com.test.app')
             self.assertIn(b'200 OK', writer.write.call_args.args[0])
 
-        server._read_body = AsyncMock(return_value=b'{"bundle_id":"bad id"}')
         reader = asyncio.StreamReader()
         reader.feed_data(b'POST /apps/launch HTTP/1.1\r\nHost: localhost\r\nContent-Length: 22\r\n\r\n{"bundle_id":"bad id"}')
         reader.feed_eof()
@@ -450,10 +475,10 @@ class DisplayModeTests(unittest.IsolatedAsyncioTestCase):
         from mirros.adapter import guarded_fresh_stream
         original = AsyncMock()
         req_idr = Mock()
-        server = SimpleNamespace(_mirros_display_mode='aod', _mirros_media_paused=False, _last_good_au_t=0.0, _request_recovery_idr=req_idr)
+        server = SimpleNamespace(_mirros_display_mode='aod', _mirros_media_paused=False, _mirros_resumed_t=0.0, _request_recovery_idr=req_idr)
         await guarded_fresh_stream(server, original, force=True)
         original.assert_not_awaited()
-        self.assertGreater(server._last_good_au_t, 0.0)
+        self.assertGreater(server._mirros_resumed_t, 0.0)
         req_idr.assert_called_once_with(reason='aod_watchdog_idr')
 
         await guarded_fresh_stream(server, original, force=False)
@@ -476,7 +501,7 @@ class DisplayModeTests(unittest.IsolatedAsyncioTestCase):
             _mirros_display_mode='aod',
             _mirros_keep_awake=False,
             _consecutive_restarts=4,
-            _last_good_au_t=0.0,
+            _mirros_resumed_t=0.0,
             _active_service=object(),
             _request_recovery_idr=Mock(),
             _ensure_fresh_stream=AsyncMock(),
@@ -494,14 +519,14 @@ class DisplayModeTests(unittest.IsolatedAsyncioTestCase):
         from mirros.adapter import touch_request
         server = SimpleNamespace(
             _mirros_display_mode='aod',
-            _last_good_au_t=0.0,
+            _mirros_resumed_t=0.0,
             _request_recovery_idr=Mock(),
         )
         original = AsyncMock(return_value=(200, b'ok'))
         body = b'{"type":"contact","x":100,"y":200}'
         result = await touch_request(server, body, original)
         self.assertEqual(result, (200, b'ok'))
-        self.assertGreater(server._last_good_au_t, 0.0)
+        self.assertGreater(server._mirros_resumed_t, 0.0)
         server._request_recovery_idr.assert_called_once_with(reason='aod_interaction')
 
     async def test_aod_key_press_triggers_idr(self):
@@ -510,14 +535,14 @@ class DisplayModeTests(unittest.IsolatedAsyncioTestCase):
         server = SimpleNamespace(
             _mirros_display_mode='aod',
             _kb_service_id=1,
-            _last_good_au_t=0.0,
+            _mirros_resumed_t=0.0,
             _request_recovery_idr=Mock(),
         )
         original = AsyncMock(return_value=(200, b'ok'))
         body = b'{"usages":[30]}'
         result = await keyboard_request(server, body, original)
         self.assertEqual(result, (200, b'ok'))
-        self.assertGreater(server._last_good_au_t, 0.0)
+        self.assertGreater(server._mirros_resumed_t, 0.0)
         server._request_recovery_idr.assert_called_once_with(reason='aod_key')
 
     async def test_media_state_endpoint_releases_and_resumes_or_reports_9022(self):
@@ -530,7 +555,6 @@ class DisplayModeTests(unittest.IsolatedAsyncioTestCase):
         ))
         server = SimpleNamespace(
             _refuse_request=Mock(return_value=None),
-            _read_body=AsyncMock(return_value=b'{"paused":true}'),
             _rsd=rsd,
             _stream_lock=asyncio.Lock(),
             _audio_lock=asyncio.Lock(),
@@ -538,7 +562,7 @@ class DisplayModeTests(unittest.IsolatedAsyncioTestCase):
             _stop_audio_stream=AsyncMock(),
             _ensure_fresh_stream=AsyncMock(),
             _consecutive_restarts=3,
-            _last_good_au_t=0.0,
+            _mirros_resumed_t=0.0,
         )
         with patch('pymobiledevice3.remote.core_device.display_service.DisplayService.stop_all_streams', new=AsyncMock()) as stop_all:
             reader = asyncio.StreamReader()
@@ -551,7 +575,6 @@ class DisplayModeTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(session_health(server), {'healthy': True, 'reason': 'media_paused'})
             self.assertIn(b'"paused": true', writer.write.call_args.args[0])
 
-        server._read_body = AsyncMock(return_value=b'{"paused":false}')
         server._ensure_fresh_stream = AsyncMock(side_effect=CoreDeviceError('Camera or microphone is in use', code=9022))
         reader = asyncio.StreamReader()
         reader.feed_data(b'POST /media-state HTTP/1.1\r\nHost: localhost\r\nContent-Length: 16\r\n\r\n{"paused":false}')
@@ -575,7 +598,6 @@ class DisplayModeTests(unittest.IsolatedAsyncioTestCase):
             await orientation_connection(server, reader, writer, AsyncMock())
             self.assertIn(b'"style": "dark"', writer.write.call_args.args[0])
 
-        server._read_body = AsyncMock(return_value=b'{"style":"invalid"}')
         reader = asyncio.StreamReader()
         reader.feed_data(b'POST /style HTTP/1.1\r\nHost: localhost\r\nContent-Length: 19\r\n\r\n{"style":"invalid"}')
         reader.feed_eof()
@@ -620,7 +642,7 @@ class SensorAutoPauseTests(unittest.IsolatedAsyncioTestCase):
             _stop_audio_stream=AsyncMock(),
             _ensure_fresh_stream=AsyncMock(),
             _consecutive_restarts=0,
-            _last_good_au_t=0.0,
+            _mirros_resumed_t=0.0,
         )
 
     async def test_guarded_fresh_stream_auto_pauses_on_9022(self):
@@ -680,7 +702,6 @@ class SensorAutoPauseTests(unittest.IsolatedAsyncioTestCase):
         order = []
         server._indigo = SimpleNamespace(send_button=AsyncMock(side_effect=lambda *a: order.append('button')))
         server._ensure_fresh_stream = AsyncMock(side_effect=lambda **k: order.append('resume'))
-        server._read_body = AsyncMock(return_value=b'{"paused":false,"exit_app":true}')
         reader = asyncio.StreamReader()
         reader.feed_data(b'POST /media-state HTTP/1.1\r\nHost: localhost\r\nContent-Length: 32\r\n\r\n{"paused":false,"exit_app":true}')
         reader.feed_eof()
@@ -756,6 +777,17 @@ class SensorAutoPauseTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b'409 Conflict', writer.write.call_args_list[0].args[0])
         snapshot.assert_not_awaited()
 
+    async def test_desktop_preview_uses_original_png_without_reencoding(self):
+        from unittest.mock import patch
+        from mirros.adapter_media import camera_snapshot
+        png = b'\x89PNG\r\n\x1a\nfixture'
+        shot = SimpleNamespace(get_screenshot=AsyncMock(return_value=png))
+        server = SimpleNamespace(_mirros_snapshot=shot)
+        with patch('mirros.adapter_media._png_to_jpeg', return_value=b'jpeg') as encode:
+            self.assertEqual(await camera_snapshot(server, native_png=True), (png, 'image/png'))
+            encode.assert_not_called()
+            self.assertEqual(await camera_snapshot(server), (b'jpeg', 'image/jpeg'))
+
     async def test_camera_frame_and_shutter_endpoints(self):
         from unittest.mock import Mock, patch
         from mirros.adapter import orientation_connection
@@ -789,7 +821,6 @@ class SensorAutoPauseTests(unittest.IsolatedAsyncioTestCase):
         # Test POST /button while media is paused redirects to press_button_indigo
         with patch('mirros.adapter.press_button_indigo', new=AsyncMock(return_value=True)) as press_btn:
             btn_body = b'{"name": "volume-down", "state": "press"}'
-            server._read_body = AsyncMock(return_value=btn_body)
             reader = asyncio.StreamReader()
             reader.feed_data(b'POST /button HTTP/1.1\r\nHost: localhost\r\nContent-Length: ' + str(len(btn_body)).encode() + b'\r\n\r\n' + btn_body)
             reader.feed_eof()

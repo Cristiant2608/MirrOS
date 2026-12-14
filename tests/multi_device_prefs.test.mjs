@@ -44,6 +44,8 @@ test('DEVICE_PREF_KEYS exports all expected device-scoped keys', () => {
       'alwaysOnTop',
       'floatingBounds',
       'controlsVisible',
+      'autoConnectUsb', 'autoConnectWifi', 'onUsbInsert', 'onUsbRemove',
+      'autoReconnect', 'restoreOnDisconnect', 'showConnectionStats',
     ]
   );
 });
@@ -305,4 +307,15 @@ test('desktop/main.cjs wires device-prefs, hasDevicePreset, and resetDevicePrese
   assert.match(mainSrc, /hasDevicePreset/);
   assert.match(mainSrc, /case 'resetDevicePreset':/);
   assert.match(mainSrc, /devicePreferences/);
+});
+
+test('connection preferences are validated and isolated by iPhone', () => {
+  const {connectionPrefs, CONNECTION_DEFAULTS} = require('../desktop/device-prefs.cjs');
+  assert.deepEqual(connectionPrefs({onUsbRemove:'force', autoConnectWifi:1, mode:'studio'}), {});
+  assert.equal(CONNECTION_DEFAULTS.autoConnectWifi, false);
+  assert.equal(CONNECTION_DEFAULTS.restoreOnDisconnect, true);
+  const patch = {onUsbInsert:'stay', onUsbRemove:'switch', autoConnectWifi:true, autoConnectUsb:false};
+  const store = saveDevicePrefs({}, 'a', patch);
+  assert.deepEqual(loadDevicePrefs(store, 'a', CONNECTION_DEFAULTS), {...CONNECTION_DEFAULTS, ...patch});
+  assert.deepEqual(loadDevicePrefs(store, 'b', CONNECTION_DEFAULTS), CONNECTION_DEFAULTS);
 });
