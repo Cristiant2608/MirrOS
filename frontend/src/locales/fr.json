@@ -37,7 +37,11 @@
     "duration": "Session",
     "latency": "Latence de commande",
     "failures": "Erreurs de commande",
-    "failed": "Échec de la connexion. Vérifiez l’adresse et le jumelage."
+    "failed": "Échec de la connexion. Vérifiez l’adresse et le jumelage.",
+    "dimPromptTitle": "Assombrir l'écran de l'iPhone ?",
+    "dimPromptBody": "Baisse silencieusement la luminosité physique pendant l'utilisation de MirrOS et la restaure à la déconnexion.",
+    "dimPromptEnable": "Activer",
+    "dimPromptLater": "Plus tard"
   },
   "appTitle": "MirrOS · Recopie iPhone et contrôle USB",
   "yourSystem": "votre système",

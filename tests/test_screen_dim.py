@@ -236,6 +236,45 @@ class ScreenDimTests(unittest.TestCase):
         self.assertIn('screen_dim_failed', codes)
         self.assertIn('screen_restore_failed', codes)
 
+    def test_silent_hid_brightness_skips_spotlight_when_indigo_available(self):
+        from mirros.screen_dim import (
+            HID_PAGE_CONSUMER,
+            HID_USAGE_BRIGHTNESS_DOWN,
+            HID_USAGE_BRIGHTNESS_UP,
+            adjust_brightness_via_hid,
+        )
+
+        class FakeIndigo:
+            def __init__(self):
+                self.buttons = []
+
+            async def send_button(self, page, usage, state):
+                self.buttons.append((page, usage, state))
+
+        server = FakeServer()
+        server._indigo = FakeIndigo()
+
+        async def ensure_hid():
+            return None
+
+        server._ensure_hid = ensure_hid
+        self.assertTrue(asyncio.run(adjust_brightness_via_hid(server, 'down', steps=3, step_delay=0)))
+        self.assertEqual(len(server._indigo.buttons), 6)
+        self.assertTrue(all(p == HID_PAGE_CONSUMER and u == HID_USAGE_BRIGHTNESS_DOWN for p, u, _ in server._indigo.buttons))
+
+        server._indigo.buttons.clear()
+        with patch('mirros.screen_dim.run_ios_shortcut_via_spotlight', side_effect=AssertionError('should not use Spotlight')):
+            dim_res = asyncio.run(apply_screen_dim(server))
+            self.assertEqual(dim_res['status'], 'ok')
+            self.assertTrue(dim_res['active'])
+            self.assertTrue(any(u == HID_USAGE_BRIGHTNESS_DOWN for _, u, _ in server._indigo.buttons))
+
+            server._indigo.buttons.clear()
+            restore_res = asyncio.run(restore_screen_dim(server, reason='manual'))
+            self.assertEqual(restore_res['status'], 'ok')
+            self.assertFalse(restore_res['active'])
+            self.assertTrue(any(u == HID_USAGE_BRIGHTNESS_UP for _, u, _ in server._indigo.buttons))
+
 
 if __name__ == '__main__':
     unittest.main()

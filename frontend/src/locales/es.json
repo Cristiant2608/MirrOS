@@ -37,7 +37,11 @@
     "duration": "Sesión",
     "latency": "Latencia de control",
     "failures": "Errores de control",
-    "failed": "Falló la conexión. Revisa la dirección y el enlace."
+    "failed": "Falló la conexión. Revisa la dirección y el enlace.",
+    "dimPromptTitle": "¿Atenuar la pantalla del iPhone?",
+    "dimPromptBody": "Baja el brillo físico silenciosamente mientras usas MirrOS y lo restaura al desconectar.",
+    "dimPromptEnable": "Activar atenuación",
+    "dimPromptLater": "Ahora no"
   },
   "appTitle": "MirrOS · Tu iPhone, contigo",
   "yourSystem": "tu sistema",

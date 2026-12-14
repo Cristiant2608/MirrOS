@@ -37,7 +37,11 @@
     "duration": "Sessão",
     "latency": "Latência de controle",
     "failures": "Erros de controle",
-    "failed": "Falha na conexão. Confira o endereço e o emparelhamento."
+    "failed": "Falha na conexão. Confira o endereço e o emparelhamento.",
+    "dimPromptTitle": "Escurecer a tela do iPhone?",
+    "dimPromptBody": "Reduz o brilho físico silenciosamente ao usar o MirrOS e restaura ao desconectar.",
+    "dimPromptEnable": "Ativar escurecimento",
+    "dimPromptLater": "Agora não"
   },
   "appTitle": "MirrOS · Espelhamento de iPhone e Controle USB",
   "yourSystem": "seu sistema",

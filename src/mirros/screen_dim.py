@@ -12,6 +12,13 @@ DEFAULT_DIM_SHORTCUT = 'MirrOS Dim'
 DEFAULT_RESTORE_SHORTCUT = 'MirrOS Restore'
 DIM_ACTION_TIMEOUT = 6.0
 
+# USB HID Consumer Page (0x0C) display brightness controls (silent, no Spotlight).
+HID_PAGE_CONSUMER = 0x0C
+HID_USAGE_BRIGHTNESS_UP = 0x006F
+HID_USAGE_BRIGHTNESS_DOWN = 0x0070
+DEFAULT_DIM_STEPS = 16
+DEFAULT_RESTORE_STEPS = 10
+
 # USB HID Keyboard/Keypad usage page (0x07) constants.
 HID_MOD_LSHIFT = 0xE1
 HID_MOD_LGUI = 0xE3  # Command on iOS / macOS
@@ -154,6 +161,51 @@ async def run_ios_shortcut_via_spotlight(
         await _sequence()
 
 
+async def adjust_brightness_via_hid(
+    server,
+    direction: str,
+    *,
+    steps: Optional[int] = None,
+    step_delay: float = 0.025,
+) -> bool:
+    """Silently dim or restore the iPhone display using Consumer Page HID brightness keys.
+
+    Returns True when IndigoHIDService handled the request, or False when Indigo is unavailable
+    so callers can fall back to the Spotlight shortcut flow.
+    """
+    ensure_hid = getattr(server, '_ensure_hid', None)
+    if callable(ensure_hid):
+        await ensure_hid()
+    indigo = getattr(server, '_indigo', None)
+    if indigo is None or not callable(getattr(indigo, 'send_button', None)):
+        return False
+
+    from pymobiledevice3.remote.core_device.hid_service import (
+        HID_BUTTON_STATE_DOWN,
+        HID_BUTTON_STATE_UP,
+    )
+
+    usage = HID_USAGE_BRIGHTNESS_DOWN if direction == 'down' else HID_USAGE_BRIGHTNESS_UP
+    count = steps if steps is not None else (DEFAULT_DIM_STEPS if direction == 'down' else DEFAULT_RESTORE_STEPS)
+    hid_lock = getattr(server, '_hid_lock', None)
+
+    async def _pulse() -> None:
+        for _ in range(max(1, int(count))):
+            await indigo.send_button(HID_PAGE_CONSUMER, usage, HID_BUTTON_STATE_DOWN)
+            if step_delay > 0:
+                await asyncio.sleep(step_delay)
+            await indigo.send_button(HID_PAGE_CONSUMER, usage, HID_BUTTON_STATE_UP)
+            if step_delay > 0:
+                await asyncio.sleep(step_delay)
+
+    if hid_lock is not None:
+        async with hid_lock:
+            await _pulse()
+    else:
+        await _pulse()
+    return True
+
+
 async def apply_screen_dim(
     server,
     *,
@@ -174,9 +226,11 @@ async def apply_screen_dim(
                 **get_screen_dim_state(server),
             }
         try:
-            # Write ahead: USB can disappear immediately after the final tap.
+            # Write ahead: USB can disappear immediately after dimming.
             brightness.remember(clean_restore)
-            await asyncio.wait_for(run_ios_shortcut_via_spotlight(server, clean_dim), timeout=timeout)
+            used_hid = await asyncio.wait_for(adjust_brightness_via_hid(server, 'down'), timeout=timeout)
+            if not used_hid:
+                await asyncio.wait_for(run_ios_shortcut_via_spotlight(server, clean_dim), timeout=timeout)
         except Exception as error:
             from mirros.diagnostics import record_diagnostic_error
             record_diagnostic_error('screen_dim_failed')
@@ -221,7 +275,9 @@ async def restore_screen_dim(
                 'restoreShortcut': clean_restore,
             }
         try:
-            await asyncio.wait_for(run_ios_shortcut_via_spotlight(server, clean_restore), timeout=timeout)
+            used_hid = await asyncio.wait_for(adjust_brightness_via_hid(server, 'up'), timeout=timeout)
+            if not used_hid:
+                await asyncio.wait_for(run_ios_shortcut_via_spotlight(server, clean_restore), timeout=timeout)
         except Exception as error:
             from mirros.diagnostics import record_diagnostic_error
             record_diagnostic_error('screen_restore_failed')

@@ -37,7 +37,11 @@
     "duration": "Sitzung",
     "latency": "Steuerlatenz",
     "failures": "Steuerfehler",
-    "failed": "Verbindung fehlgeschlagen. Adresse und Kopplung prüfen."
+    "failed": "Verbindung fehlgeschlagen. Adresse und Kopplung prüfen.",
+    "dimPromptTitle": "iPhone-Bildschirm dimmen?",
+    "dimPromptBody": "Senkt die physische Helligkeit während der Nutzung von MirrOS lautlos und stellt sie beim Trennen wieder her.",
+    "dimPromptEnable": "Dimmen aktivieren",
+    "dimPromptLater": "Nicht jetzt"
   },
   "appTitle": "MirrOS · iPhone-Spiegelung & USB-Steuerung",
   "yourSystem": "Ihr System",

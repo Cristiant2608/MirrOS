@@ -37,7 +37,11 @@
     "duration": "Session",
     "latency": "Control latency",
     "failures": "Control errors",
-    "failed": "Connection failed. Check the address and pairing."
+    "failed": "Connection failed. Check the address and pairing.",
+    "dimPromptTitle": "Dim the iPhone screen?",
+    "dimPromptBody": "Silently lowers physical brightness while using MirrOS and restores it on disconnect.",
+    "dimPromptEnable": "Enable dimming",
+    "dimPromptLater": "Not now"
   },
   "appTitle": "MirrOS · iPhone Mirroring & USB Control",
   "yourSystem": "your system",
