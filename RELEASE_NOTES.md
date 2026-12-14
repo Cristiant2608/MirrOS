@@ -1,35 +1,32 @@
-# MirrOS 1.6.1
+# MirrOS 1.6.2
 
-Mirror your iPhone on Windows or Linux over USB or local Wi-Fi. This release adds silent native HID screen dimming (no Spotlight or mandatory Shortcuts) and a first-connect dimming prompt with an inline setup guide.
+Mirror your iPhone on Windows or Linux over USB or local Wi-Fi. This release fixes Windows touch unresponsiveness (including silent `backboardd` unauthenticated drops and idle HID handles), stabilizes Windows Wi-Fi discovery and reconnection, adds exact hardware brightness restore, and polishes the floating and Inspector UI.
 
-Duplica tu iPhone en Windows o Linux por USB o Wi-Fi local. Esta versión añade atenuación silenciosa nativa por HID (sin abrir Buscar ni exigir atajos) y un aviso al conectar con guía paso a paso.
+Duplica tu iPhone en Windows o Linux por USB o Wi-Fi local. Esta versión corrige los bloqueos de toques en Windows (incluidos descartes silenciosos de `backboardd` y sesiones HID inactivas), estabiliza el descubrimiento y reconexión Wi-Fi en Windows, restaura el brillo físico exacto y pule la interfaz flotante y el Inspector.
 
 ## Downloads / Descargas
 
-- **Windows x64:** `Mirros-1.6.1-Windows.exe` — Portable executable: download and run.
-- **Linux x64 (AppImage):** `Mirros-1.6.1-Linux-x64.AppImage` — Portable AppImage: make executable (`chmod +x`) and run.
-- **Linux x64 (Debian / Ubuntu):** `Mirros-1.6.1-Linux-x64.deb` — Native `.deb` package (`sudo apt install ./Mirros-1.6.1-Linux-x64.deb`).
-- **Source Code:** `Mirros-1.6.1-Source.zip` — Generated from the verified release tag.
+- **Windows x64:** `Mirros-1.6.2-Windows.exe` — Portable executable: download and run.
+- **Linux x64 (AppImage):** `Mirros-1.6.2-Linux-x64.AppImage` — Portable AppImage: make executable (`chmod +x`) and run.
+- **Linux x64 (Debian / Ubuntu):** `Mirros-1.6.2-Linux-x64.deb` — Native `.deb` package (`sudo apt install ./Mirros-1.6.2-Linux-x64.deb`).
+- **Source Code:** `Mirros-1.6.2-Source.zip` — Generated from the verified release tag.
 - **Checksums:** `SHA256SUMS.txt` — SHA-256 digests for all release artifacts.
 
 Standalone packages bundle Electron, Python, and the MirrOS backend. Neither Python nor Node.js needs to be installed on the target machine.
 
 ## What changed
 
-- **Silent HID screen dimming & restore:** MirrOS now lowers and restores physical iPhone display brightness silently via native HID Consumer keys (`0x0C / 0x0070` & `0x006F`) in <0.6 s without opening Spotlight or leaving your active app.
-- **First-connect dimming prompt:** asks once per iPhone whether to enable dimming and includes an inline 5-language guide for optional White Point Shortcuts (`MirrOS Dim` / `MirrOS Restore`).
-- Includes all Connection Center, smart USB ↔ Wi-Fi switching, brightness recovery, and `pymobiledevice3 11.72.1` improvements from 1.6.0.
+- **Windows touch & mouse reliability:** Waits for `backboardd` stream authentication settle before opening HID, clears stale touch surface IDs on reset/release, automatically refreshes idle HID handles before a new gesture, and detects live `backboardd` `externalAccessory` touch drops to re-authenticate the stream and HID automatically without restarting MirrOS.
+- **Reliable Windows Wi-Fi discovery & reconnect:** Tolerates brief transient health stalls, reconnects with exponential backoff and cached verified endpoints when Bonjour disappears, adds a Windows Apple Bonjour (`dns-sd`) fallback for multi-adapter hosts, and clearly distinguishes saved pairing from currently reachable Wi-Fi devices.
+- **Closed-loop silent brightness restore:** Lowers hardware brightness reliably to minimum via native HID (`0x0C / 0x0070`) and restores back to the iPhone's exact previous `AppleARMBacklight` level on disconnect.
+- **UI polish:** Moves the floating mode language switcher beside the Connections pill so it never overlaps the close button, and styles `.text-action` buttons and the first-connect dimming prompt card cleanly.
 
 ## Novedades
 
-- **Atenuación y restauración silenciosa por HID:** MirrOS baja y recupera el brillo físico del iPhone en <0.6 s mediante teclas HID nativas (`0x0C / 0x0070` y `0x006F`) sin abrir Buscar ni salir de tus apps.
-- **Aviso al conectar con guía de atajos:** pregunta una vez por iPhone si deseas activar la atenuación e incluye una guía desplegable en 5 idiomas para los atajos opcionales de Punto Blanco (`MirrOS Dim` / `MirrOS Restore`).
-- Incluye todo el Centro de Conexiones, cambio inteligente USB ↔ Wi-Fi, recuperación de brillo y `pymobiledevice3 11.72.1` de la 1.6.0.
-- Desconecta desde la aplicación para recuperar el brillo antes de retirar el cable. Si el teléfono queda incomunicado, ejecuta MirrOS Restore en Atajos.
-- El visor de cámara evita una conversión adicional a JPEG. Se recomienda USB para Cámara.
-- El monitor de conexión reconoce la actividad aunque la pantalla permanezca quieta.
-- Paquetes de Linux más pequeños y una corrección en la detección de actualizaciones de GitHub.
-- Android continúa como versión preliminar independiente por USB.
+- **Control táctil y ratón fiables en Windows:** espera el asentamiento de autenticación de `backboardd` antes de abrir HID, limpia el identificador táctil al reiniciar/soltar, refresca automáticamente el canal HID tras inactividad y detecta en vivo descartes `externalAccessory` de `backboardd` para reautenticar el stream y HID sin reiniciar MirrOS.
+- **Descubrimiento y reconexión Wi-Fi estables en Windows:** tolera microcortes transitorios de salud, reconecta con espera progresiva y dirección verificada si desaparece Bonjour, añade respaldo mediante el servicio Bonjour de Windows (`dns-sd`) en equipos con varios adaptadores, y diferencia emparejamiento guardado de iPhone visible por Wi-Fi.
+- **Restauración exacta de brillo por hardware:** baja el brillo al mínimo real en silencio vía HID (`0x0C / 0x0070`) y al desconectar vuelve en lazo cerrado al nivel exacto previo de `AppleARMBacklight`.
+- **Ajustes visuales:** recoloca el selector de idioma flotante junto al botón Conexiones para no tapar el botón de cierre, y aplica estilos consistentes a los botones `.text-action` y al aviso de atenuación.
 
 ## Wi-Fi setup / Configuración de Wi-Fi
 
