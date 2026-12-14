@@ -1,8 +1,8 @@
-# Usage Guide (`v1.4.0`)
+# Usage Guide (`v1.6.0`)
 
 [Versión en español (USO.md)](USO.md)
 
-MirrOS lets you mirror, record, and control your iPhone over USB from Windows or Linux without jailbreak or App Store companion apps.
+MirrOS lets you mirror, record, and control your iPhone over USB or local Wi-Fi from Windows or Linux without jailbreak or App Store companion apps.
 
 ![MirrOS Desktop Studio interactive demo](screenshots/mirros-demo.gif)
 
@@ -12,7 +12,7 @@ MirrOS lets you mirror, record, and control your iPhone over USB from Windows or
 
 - **PC:** Windows 10/11 or Linux (x86_64) with USB data access (`usbmuxd` on Linux, Apple Devices or iTunes USB driver on Windows).
 - **iPhone:** iOS 17 or newer, unlocked over a data-capable USB cable, with **Developer Mode** enabled (`Settings → Privacy & Security → Developer Mode`).
-- **Source setup:** Chromium / Microsoft Edge / Chrome (or Electron via `pnpm run desktop`) plus Python 3.10+.
+- **Source setup:** Chromium / Microsoft Edge / Chrome (or Electron via `pnpm start`) plus Python 3.10+.
 
 ## First-Time USB Setup
 
@@ -21,7 +21,11 @@ MirrOS lets you mirror, record, and control your iPhone over USB from Windows or
 3. Enable **Developer Mode** under `Settings → Privacy & Security → Developer Mode` and restart the phone if requested.
 4. Launch **MirrOS** (desktop app or `mirros` CLI). On first connection, MirrOS automatically mounts the iOS Developer Disk Image (DDI) over USB.
 
-## Desktop & Floating UI (`v1.4.0`)
+## Connect over local Wi-Fi
+
+Choose **Enable Wi-Fi** while connected by USB. Keep both devices on the same LAN, unplug the cable and check for **Wi-Fi** in the status bar. If the phone disappears, unlock it and select **Retry**. Make sure the network allows Bonjour and communication between devices. The computer can use Ethernet.
+
+## Desktop & Floating UI (`v1.6.0`)
 
 MirrOS opens directly in a **compact floating phone window** with a collapsible side control rail so you can keep your iPhone beside an editor, browser, or terminal:
 

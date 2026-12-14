@@ -14,7 +14,7 @@
   <strong>🇪🇸 Español</strong> ·
   <strong><a href="ANDROID_PORT.md">🤖 Port Android</a></strong> ·
   <strong><a href="https://cristiant2608.github.io/MirrOS/">🌐 Sitio Web</a></strong> ·
-  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Descargar v1.5.0</a></strong> ·
+  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Descargar v1.6.0</a></strong> ·
   <strong><a href="https://github.com/Cristiant2608/MirrOS/discussions">💬 Discussions</a></strong>
 </p>
 
@@ -120,20 +120,28 @@ Descarga los archivos desde [GitHub Releases](https://github.com/Cristiant2608/m
 
 | Archivo | Uso |
 | --- | --- |
-| `Mirros-1.4.0-Windows.exe` | Portátil Windows x64: descargar y abrir. |
-| `Mirros-1.4.0-Linux-x64.AppImage` | Portátil Linux x64: dar permiso de ejecución (`chmod +x`) y abrir. |
-| `Mirros-1.4.0-Linux-x64.deb` | Paquete nativo Debian / Ubuntu x64: `sudo apt install ./Mirros-1.4.0-Linux-x64.deb`. |
-| `Mirros-1.4.0-Source.zip` | Código fuente de la misma versión. |
+| `Mirros-1.6.0-Windows.exe` | Portátil Windows x64: descargar y abrir. |
+| `Mirros-1.6.0-Linux-x64.AppImage` | Portátil Linux x64: dar permiso de ejecución (`chmod +x`) y abrir. |
+| `Mirros-1.6.0-Linux-x64.deb` | Paquete nativo Debian / Ubuntu x64: `sudo apt install ./Mirros-1.6.0-Linux-x64.deb`. |
+| `Mirros-1.6.0-Source.zip` | Código fuente de la misma versión. |
 | `SHA256SUMS.txt` | Sumas SHA-256 de los archivos publicados. |
 
 En Linux:
 
 ```bash
-chmod +x Mirros-1.4.0-Linux-x64.AppImage
-./Mirros-1.4.0-Linux-x64.AppImage
+chmod +x Mirros-1.6.0-Linux-x64.AppImage
+./Mirros-1.6.0-Linux-x64.AppImage
 ```
 
 ---
+
+## Conexión por Wi-Fi en la versión 1.6.0
+
+1. Conecta el iPhone desbloqueado por USB, acepta «Confiar» y activa el modo de desarrollador.
+2. En la aplicación de escritorio, selecciona **Habilitar Wi-Fi** con el cable conectado. Mantén ambos equipos en la misma red local.
+3. Retira el cable y deja el iPhone desbloqueado. Comprueba que el estado indique **Wi-Fi**. Si no aparece, desbloquea el teléfono y pulsa **Reintentar**. Las redes de invitados pueden bloquear Bonjour o la comunicación entre equipos.
+
+MirrOS reutiliza la dirección de red autenticada para iniciar el video. En Android se sigue necesitando una conexión USB directa.
 
 ## Requisitos
 

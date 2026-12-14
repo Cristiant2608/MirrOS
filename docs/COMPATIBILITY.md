@@ -6,8 +6,8 @@
 
 | Platform | Runtime Options | USB Stack Required |
 | :--- | :--- | :--- |
-| **Windows 10 / 11 (x64)** | Portable `.exe` (`Mirros-1.4.0-Windows.exe`) or Python + Chromium/Edge | Apple Devices (Microsoft Store) or Apple iTunes USB driver (AMDS) |
-| **Linux (x64)** | `.AppImage` / `.deb` (`Mirros-1.4.0-Linux-x64.*`) or Python + Chromium | `usbmuxd` (`sudo systemctl enable --now usbmuxd`) + `libimobiledevice` |
+| **Windows 10 / 11 (x64)** | Portable `.exe` (`Mirros-1.6.0-Windows.exe`) or Python + Chromium/Edge | Apple Devices (Microsoft Store) or Apple iTunes USB driver (AMDS) |
+| **Linux (x64)** | `.AppImage` / `.deb` (`Mirros-1.6.0-Linux-x64.*`) or Python + Chromium | `usbmuxd` (`sudo systemctl enable --now usbmuxd`) + `libimobiledevice` |
 | **Android 8.0+ (ARM64)** | Native standalone Android APK (`android/`, see [ANDROID_PORT.md](../ANDROID_PORT.md)) | Built-in JNI `usbmuxd` + Android USB Host / OTG (`USB controlled by: This device`, no root) |
 | **iPhone (USB)** | iOS 17.0+ (iOS 17.4+ uses CoreDevice userspace RSD; iOS 17.0–17.3 falls back automatically to `--tunnel`) | USB data cable + Trust + Developer Mode enabled |
 

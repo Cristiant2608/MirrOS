@@ -1,25 +1,38 @@
-# MirrOS 1.5.0
+# MirrOS 1.6.0
 
-Open-source iPhone screen mirroring, real-time audio streaming, 60 FPS screen recording, and USB HID control for Windows and Linux (`scrcpy` for iOS 17.4+ / iOS 18+).
+Mirror your iPhone on Windows or Linux over USB or local Wi-Fi. This release fixes periodic disconnects and makes wireless startup more reliable.
+
+Duplica tu iPhone en Windows o Linux por USB o Wi-Fi local. Esta versión corrige desconexiones periódicas y mejora el inicio de la sesión inalámbrica.
 
 ## Downloads / Descargas
 
-- **Windows x64:** `Mirros-1.5.0-Windows.exe` — Portable executable: download and run.
-- **Linux x64 (AppImage):** `Mirros-1.5.0-Linux-x64.AppImage` — Portable AppImage: make executable (`chmod +x`) and run.
-- **Linux x64 (Debian / Ubuntu):** `Mirros-1.5.0-Linux-x64.deb` — Native `.deb` package (`sudo apt install ./Mirros-1.5.0-Linux-x64.deb`).
-- **Source Code:** `Mirros-1.5.0-Source.zip` — Generated from the verified release tag.
+- **Windows x64:** `Mirros-1.6.0-Windows.exe` — Portable executable: download and run.
+- **Linux x64 (AppImage):** `Mirros-1.6.0-Linux-x64.AppImage` — Portable AppImage: make executable (`chmod +x`) and run.
+- **Linux x64 (Debian / Ubuntu):** `Mirros-1.6.0-Linux-x64.deb` — Native `.deb` package (`sudo apt install ./Mirros-1.6.0-Linux-x64.deb`).
+- **Source Code:** `Mirros-1.6.0-Source.zip` — Generated from the verified release tag.
 - **Checksums:** `SHA256SUMS.txt` — SHA-256 digests for all release artifacts.
 
 Standalone packages bundle Electron, Python, and the MirrOS backend. Neither Python nor Node.js needs to be installed on the target machine.
 
-## What's New / Novedades
+## What changed
 
-- **Advanced recording / Grabación avanzada**. Choose a recording format and quality, and optionally include iPhone audio.
-- **Text and clipboard / Texto y portapapeles**. Use `Ctrl+Shift+T` to compose and paste Unicode text into a selected iPhone text field. Drop images, text, or URLs onto the viewer to send them to the iPhone clipboard.
-- **Languages / Idiomas**. Choose between English, Spanish, Portuguese, French, and German.
-- **Software video / Video por software**. The Chromium viewer can use I420 frames with supported WebCodecs implementations.
-- **Wireless Wi-Fi Mirroring & Control / Duplicación y control por Wi-Fi**. Connect your iPhone over local Wi-Fi without a USB cable or root privileges via RemotePairing (Bonjour + QUIC). Click **Enable Wi-Fi** once while connected over USB, then unplug and reconnect wirelessly automatically.
-- **Android**. The ARM64 USB app is distributed separately as a preview.
+- MirrOS now reuses the authenticated Wi-Fi address for device preparation and video startup. A missed Bonjour announcement no longer ends a healthy session.
+- The connection monitor recognizes activity on a static screen with pymobiledevice3 11.72.1.
+- Smaller Linux packages and a fix for update detection when GitHub uses the name MirrOS.
+- Android remains a separate USB-only preview.
+
+## Novedades
+
+- MirrOS reutiliza la dirección Wi-Fi autenticada para preparar el iPhone e iniciar el video. Si se pierde un anuncio de Bonjour, la sesión activa continúa.
+- El monitor de conexión reconoce la actividad aunque la pantalla permanezca quieta.
+- Paquetes de Linux más pequeños y una corrección en la detección de actualizaciones de GitHub.
+- Android continúa como versión preliminar independiente por USB.
+
+## Wi-Fi setup / Configuración de Wi-Fi
+
+Connect by USB first, choose **Enable Wi-Fi** in the desktop app and unplug the cable. Keep the phone unlocked and both devices on the same local network with Bonjour available.
+
+Conecta primero por USB, selecciona **Habilitar Wi-Fi** en la aplicación de escritorio y retira el cable. Mantén el iPhone desbloqueado y ambos equipos en la misma red local con Bonjour disponible.
 
 ## System Requirements / Requisitos
 

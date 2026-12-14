@@ -1,19 +1,19 @@
-# Guía de uso — MirrOS 1.4.0
+# Guía de uso — MirrOS 1.6.0
 
 [English Version (USAGE.md)](USAGE.md)
 
 ## Instalar y conectar
 
-En Windows, descarga `Mirros-1.4.0-Windows.exe` de [Releases](https://github.com/Cristiant2608/mirros/releases). Necesita el servicio USB de Apple, incluido en Dispositivos Apple o iTunes. El EXE incluye Python y Electron.
+En Windows, descarga `Mirros-1.6.0-Windows.exe` de [Releases](https://github.com/Cristiant2608/mirros/releases). Necesita el servicio USB de Apple, incluido en Dispositivos Apple o iTunes. El EXE incluye Python y Electron.
 
-En Linux, descarga `Mirros-1.4.0-Linux-x64.AppImage` (o `Mirros-1.4.0-Linux-x64.deb` en Debian/Ubuntu), dale permiso de ejecución y ábrelo:
+En Linux, descarga `Mirros-1.6.0-Linux-x64.AppImage` (o `Mirros-1.6.0-Linux-x64.deb` en Debian/Ubuntu), dale permiso de ejecución y ábrelo:
 
 ```bash
-chmod +x Mirros-1.4.0-Linux-x64.AppImage
-./Mirros-1.4.0-Linux-x64.AppImage
+chmod +x Mirros-1.6.0-Linux-x64.AppImage
+./Mirros-1.6.0-Linux-x64.AppImage
 ```
 
-Instala `usbmuxd` mediante el gestor de paquetes y comprueba que pueda detectar el iPhone. En Ubuntu: `sudo apt install usbmuxd`; en Arch: `sudo pacman -S usbmuxd`. Para AppImage puede hacer falta FUSE 2 (`libfuse2` en Ubuntu 22.04 o `libfuse2t64` en 24.04). Si FUSE no está disponible, prueba `APPIMAGE_EXTRACT_AND_RUN=1 ./Mirros-1.4.0-Linux-x64.AppImage`.
+Instala `usbmuxd` mediante el gestor de paquetes y comprueba que pueda detectar el iPhone. En Ubuntu: `sudo apt install usbmuxd`; en Arch: `sudo pacman -S usbmuxd`. Para AppImage puede hacer falta FUSE 2 (`libfuse2` en Ubuntu 22.04 o `libfuse2t64` en 24.04). Si FUSE no está disponible, prueba `APPIMAGE_EXTRACT_AND_RUN=1 ./Mirros-1.6.0-Linux-x64.AppImage`.
 
 Guarda el ejecutable en una carpeta donde tu usuario tenga permiso de escritura para poder actualizarlo.
 
@@ -23,6 +23,10 @@ Guarda el ejecutable en una carpeta donde tu usuario tenga permiso de escritura 
 4. Mantén el cable conectado durante la preparación inicial. Puede descargarse la imagen de desarrollo compatible.
 
 Se recomienda iOS 17.4 o posterior para el túnel USB sin privilegios. El lanzador de terminal admite un `tunneld` externo para versiones anteriores; consulta el README.
+
+## Usar Wi-Fi sin cable
+
+Con el iPhone conectado por USB, selecciona **Habilitar Wi-Fi**. Mantén el PC y el iPhone en la misma red local, retira el cable y comprueba que el indicador cambie a **Wi-Fi**. Si el teléfono no aparece, desbloquéalo y pulsa **Reintentar**. Comprueba que la red permita Bonjour y la comunicación entre equipos. El PC puede estar conectado al router por Ethernet.
 
 ## Pantalla y controles
 
@@ -168,7 +172,7 @@ transferencias manuales quedan en el apartado desplegable de Portapapeles.
 
 Con el transporte USB actual (`CoreDevice`), iOS no ofrece una API para apagar por completo el panel físico manteniendo vivos los toques y la captura: al bloquear el iPhone, iOS detiene la transmisión.
 
-El [motor utilizado](https://github.com/doronz88/pymobiledevice3/blob/v11.32.0/pymobiledevice3/remote/core_device/screen_stream.py)
+El [motor utilizado](https://github.com/doronz88/pymobiledevice3/blob/v11.72.1/pymobiledevice3/remote/core_device/screen_stream.py)
 mantiene despierto el dispositivo para evitar que se detenga la captura.
 [Duplicación del iPhone de Apple](https://support.apple.com/es-co/120421)
 permite usar un iPhone bloqueado desde un Mac compatible, mediante otra tecnología;

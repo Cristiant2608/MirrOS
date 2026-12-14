@@ -4,6 +4,10 @@ See also: [ACTUALIZACIONES.md (Spanish Update Mechanism Notes)](ACTUALIZACIONES.
 
 MirrOS keeps its semantic version synchronized across `package.json`, `pyproject.toml`, and `src/mirros/__init__.py` via `scripts/version.mjs` (`pnpm run version:check`).
 
+## v1.6.0 — Desktop connectivity
+
+The desktop client reuses the authenticated RemotePairing endpoint for both preparation and video. It monitors video traffic even when the screen is static. The [distribution workflow](../.github/workflows/registries.yml) generates package manifests from the published binaries. See [catalog submission instructions](../packaging/README.md).
+
 ## Linux `.deb` & PyPI Distribution Automation
 
 - **Debian / Ubuntu `.deb`:** Configured in [`electron-builder.yml`](../electron-builder.yml) alongside `.AppImage` and staged automatically by [`packages.yml`](../.github/workflows/packages.yml) starting with the next tagged release after `1.3.0`.

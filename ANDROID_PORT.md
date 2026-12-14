@@ -21,7 +21,7 @@ Port completamente autónomo de [MirrOS](https://github.com/Cristiant2608/MirrOS
        ▼
 [ Chaquopy Python 3.12 (arm64-v8a) ]
   • Código original reutilizado sin modificar: src/mirros/*
-  • pymobiledevice3==11.32.0 + UserspaceRsdTunnel (pmd-pytcp IPv6/TCP/UDP en espacio de usuario, sin root)
+  • pymobiledevice3==11.72.1 + UserspaceRsdTunnel (pmd-pytcp IPv6/TCP/UDP en espacio de usuario, sin root)
   • Emparejamiento Lockdown, verificación/revelado AMFI de Modo Desarrollador, auto-mount DDI
   • ScreenStreamServer (HTTP/WebSocket loopback 127.0.0.1:8765, TCP_NODELAY)
   • Passthrough AAC-ELD en /audio.bin (sin FFmpeg/PyAV)
