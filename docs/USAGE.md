@@ -23,9 +23,11 @@ MirrOS lets you mirror, record, and control your iPhone over USB or local Wi-Fi 
 
 ## Connect over local Wi-Fi
 
-Choose **Enable Wi-Fi** while connected by USB. Keep both devices on the same LAN, unplug the cable and check for **Wi-Fi** in the status bar. If the phone disappears, unlock it and select **Retry**. Make sure the network allows Bonjour and communication between devices. The computer can use Ethernet.
+Choose **Enable Wi-Fi** over USB and keep both devices on the same LAN. Unplug the unlocked iPhone and choose Wi-Fi. If the phone is missing, open **Connections** and search again. You can also enter the local IP address of a previously paired iPhone. Guest networks may block communication between devices.
 
-Plugging the same trusted iPhone back in switches the session to USB. If Camera or the microphone has paused mirroring, resume it first. To dim automatically, create the shortcuts and enable the auto-dim option in the iPhone profile. Camera preview uses screenshots and may be slower than regular video on Wi-Fi. Use USB for lower latency.
+The status button opens **Connections** in Studio and floating mode. By default USB connects automatically and Wi-Fi requires your approval. When you plug the same iPhone back in, choose to stay on Wi-Fi or switch to USB. You can remember the decision for this phone and change it later. Disconnect pauses automatic retries. Forgetting clears local settings and disables automatic connections while preserving iOS pairing.
+
+Camera preview uses screenshots and may be slower than regular video on Wi-Fi. Use USB for lower latency.
 
 ## Desktop & Floating UI (`v1.6.0`)
 
@@ -74,7 +76,9 @@ In Desktop Studio, go to **Screen → Physical Display Mode** and enable **Auto-
 
 ### 3. Optional Safety Automation for Sudden Cable Unplugs
 
-If the USB cable is unplugged abruptly before MirrOS can send the restore command, iOS can restore your screen automatically:
+With **Restore on disconnect** enabled, use **Disconnect** before unplugging. If the cable comes out first, MirrOS tries once to send the restore shortcut over an authenticated Wi-Fi connection to the same iPhone, without opening a video stream. This recovery is separate from Wi-Fi auto-connect. If the phone is offline, MirrOS remembers the pending shortcut and retries at the next connection before dimming again.
+
+Keep the iPhone unlocked. MirrOS can send the shortcut through Home Screen search, but cannot read the resulting physical brightness. If it stays dim, run **MirrOS Restore** directly in Shortcuts. For a backup that also works without a network, create an automation on your iPhone. It runs whenever you unplug a charger, even outside MirrOS.
 
 1. Open **Shortcuts → Automation → +** on your iPhone.
 2. Choose **Charger** → **Is Disconnected** → **Run Immediately**.

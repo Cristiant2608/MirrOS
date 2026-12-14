@@ -97,8 +97,28 @@ async def discover_remote_pairing_devices(udid: Optional[str] = None) -> list[di
                 await service.close()
 
 
-def install_wifi_userspace_fallback() -> None:
-    """Allow pymobiledevice3's UserspaceRsdTunnel to fall back to Wi-Fi RemotePairing when USB is absent."""
+async def verify_wifi_endpoint(host: str, port: int, udid: Optional[str] = None) -> dict[str, Any]:
+    """Authenticate one local address using an existing record. Never start pairing here."""
+    import ipaddress
+
+    ip = ipaddress.ip_address(host)
+    if (not ip.is_private or ip.is_loopback or ip.is_multicast or ip.is_unspecified
+            or ip.is_reserved or not 1 <= port <= 65535):
+        raise ValueError("A local iPhone address and a valid port are required.")
+
+    from pymobiledevice3.remote import userspace_tunnel
+
+    serial = userspace_tunnel._resolve_remotepairing_record(udid, browse=False)
+    provider = await userspace_tunnel._create_remotepairing_tunnel_provider(serial, (host, port))
+    try:
+        return {"udid": serial, "hostname": host, "port": port, "connection": "Wi-Fi",
+                "name": "iPhone (Wi-Fi)", "paired": True}
+    finally:
+        await provider.service.close()
+
+
+def install_wifi_userspace_fallback(*, usb_only: bool = False) -> None:
+    """Keep desktop USB sessions on USB, preserving optional CLI fallback."""
     global _tunnel_patched
     if _tunnel_patched:
         return
@@ -113,12 +133,19 @@ def install_wifi_userspace_fallback() -> None:
 
     patch_srptools_verify_proof()
     orig_provider = userspace_tunnel._create_no_root_tunnel_provider
+    if usb_only:
+        # --userspace alone still accepts Network mux devices and can fall back
+        # to Bonjour. Desktop workers own only the transport the user selected.
+        from functools import partial
+        userspace_tunnel.create_using_usbmux = partial(userspace_tunnel.create_using_usbmux, connection_type="USB")
 
     async def _usb_or_wifi_provider(
         serial: Optional[str],
         autopair: bool,
         remotepairing_fallback: bool = True,
     ):
+        if usb_only:
+            return await orig_provider(serial, autopair, remotepairing_fallback=False)
         try:
             return await orig_provider(serial, autopair, remotepairing_fallback=remotepairing_fallback)
         except (ConnectionFailedToUsbmuxdError, NoDeviceConnectedError, userspace_tunnel.UserspaceTunnelUnavailableError):

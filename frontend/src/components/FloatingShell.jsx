@@ -6,11 +6,13 @@ const LANG_OPTIONS = Array.isArray(SUPPORTED_LANGS) && SUPPORTED_LANGS.length
   ? SUPPORTED_LANGS
   : [['en', 'EN', 'English'], ['es', 'ES', 'Español']];
 
-export function FloatingShell({audioStatus, preview, bridge, notice, lang = 'en', toggleLang, t}) {
+export function FloatingShell({connectionButton, connectionCenter, audioStatus, preview, bridge, notice, lang = 'en', toggleLang, t}) {
   const currentLang = LANG_OPTIONS.find(([code]) => code === lang) || [lang, String(lang || 'en').toUpperCase(), lang];
   return (
     <div className="floating-app" data-audio-status={audioStatus}>
       {preview}
+      {connectionButton}
+      {connectionCenter}
       {toggleLang && (
         <button
           type="button"

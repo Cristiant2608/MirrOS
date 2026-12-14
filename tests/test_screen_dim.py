@@ -67,9 +67,9 @@ class FakeWriter:
         self.closed = True
 
 
-async def _http_call(server, method: str, path: str, body=None):
+async def _http_call(server, method: str, path: str, body=None, extra_headers=''):
     raw_body = json.dumps(body).encode('utf-8') if body is not None else b''
-    headers = f'{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: {len(raw_body)}\r\n\r\n'.encode('latin-1')
+    headers = f'{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n{extra_headers}Content-Length: {len(raw_body)}\r\n\r\n'.encode('latin-1')
     reader = asyncio.StreamReader()
     reader.feed_data(headers + raw_body)
     reader.feed_eof()
@@ -203,7 +203,18 @@ class ScreenDimTests(unittest.TestCase):
 
         asyncio.run(run_scenario())
 
-    def test_error_records_diagnostic_and_clears_active_on_disconnect(self):
+    def test_disabled_disconnect_restore_does_not_send_shortcut(self):
+        server = FakeServer()
+        server._mirros_dim_active = True
+        with patch('mirros.screen_dim.run_ios_shortcut_via_spotlight') as shortcut:
+            status, _ = asyncio.run(_http_call(
+                server, 'POST', '/session/end', extra_headers='X-MirrOS-Restore: 0\r\n'
+            ))
+            self.assertIn('200 OK', status)
+            shortcut.assert_not_awaited()
+            self.assertTrue(server._mirros_session_ending)
+
+    def test_error_records_diagnostic_and_preserves_active_on_disconnect(self):
         self.assertIn('screen_dim_failed', ALLOWED_ERROR_CODES)
         self.assertIn('screen_restore_failed', ALLOWED_ERROR_CODES)
         server = FakeServer()
@@ -219,7 +230,7 @@ class ScreenDimTests(unittest.TestCase):
             server._mirros_dim_active = True
             res_restore = asyncio.run(restore_screen_dim(server, reason='session_end'))
             self.assertEqual(res_restore['status'], 'error')
-            self.assertFalse(server._mirros_dim_active)
+            self.assertTrue(server._mirros_dim_active)
 
         codes = [item['code'] for item in collect_report()['recent_errors']]
         self.assertIn('screen_dim_failed', codes)

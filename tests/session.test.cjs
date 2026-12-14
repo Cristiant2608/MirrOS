@@ -63,6 +63,8 @@ function connectedFixture(options = {}) {
     active.delete(child); child.exitCode = 0; child.emit('exit', 0);
   };
   const session = createSession({
+    brightness: options.brightness,
+    getDevicePrefs: options.getDevicePrefs,
     workerArgs: args => ['fake-worker', args],
     spawnProcess: (_file, args) => {
       const child = Object.assign(new EventEmitter(), {stdout:new PassThrough(), stderr:new PassThrough(), pid:1, exitCode:null});
@@ -70,6 +72,7 @@ function connectedFixture(options = {}) {
       options.onSpawn?.(args);
       if (args[0] === 'serve') {serves++; healthy = true;}
       else queueMicrotask(() => {
+        if (args[0] === 'verify-wifi') child.stdout.write(JSON.stringify(options.verified || {}));
         if (args[0] === 'status') child.stdout.write(JSON.stringify(options.discovery?.() ?? {devices:[{udid:'same-phone'}]}));
         stopWorker(child);
       });
@@ -94,6 +97,7 @@ test('Wi-Fi uses RemotePairing and a missing advertisement does not tear down a 
   let visible = true;
   const calls = [];
   const f = connectedFixture({
+    state:{autoConnectWifi:true},
     onSpawn: args => calls.push(args),
     discovery: () => ({devices: visible ? [{udid:'same-phone', connection:'Wi-Fi'}] : []}),
   });
@@ -120,6 +124,7 @@ test('both Wi-Fi workers reuse the discovered address and port without another b
   for (const [hostname, target] of [['192.0.2.4', '192.0.2.4:49153'], ['fe80::1%eth0', '[fe80::1%eth0]:49153']]) {
     const calls = [];
     const f = connectedFixture({
+      state:{autoConnectWifi:true},
       onSpawn: args => calls.push(args),
       discovery: () => ({devices: [{udid:'phone', connection:'Wi-Fi', hostname, port:49153}]}),
     });
@@ -137,7 +142,7 @@ test('a trusted cable takes over Wi-Fi for the same phone after media resumes', 
   const calls = [], dims = [];
   let devices = [{udid:'phone',connection:'Wi-Fi'}];
   const f = connectedFixture({
-    state: {autoDimOnConnect:true},
+    state: {autoDimOnConnect:true, autoConnectWifi:true, onUsbInsert:'switch'},
     onSpawn: args => calls.push(args),
     onFetch: url => { if (url.endsWith('/screen-dim')) dims.push(url); },
     discovery: () => ({devices}),
@@ -364,4 +369,127 @@ test('serve exiting with CoreDevice 9022 reports camera or microphone in use', a
   } finally {
     await session.close();
   }
+});
+
+const wifi = {udid:'phone', connection:'Wi-Fi', hostname:'192.168.1.21', port:49152, paired:true};
+const usb = {udid:'phone', connection_type:'USB', paired:true};
+
+test('Wi-Fi is opt-in, even when usbmux reports a single Network phone; retry is explicit', async () => {
+  const f = connectedFixture({discovery: () => ({devices:[{udid:'phone', connection_type:'Network'}]})});
+  try {
+    await f.session.scan();
+    assert.equal(f.state().phase, 'seleccion');
+    assert.equal(f.serves(), 0);
+    await f.session.select('phone');
+    assert.equal(f.state().device.connection,'Wi-Fi');
+    assert.ok(f.state().connectedAt);
+    await f.session.disconnect();
+    await f.session.search();
+    assert.equal(f.state().phase, 'pausado');
+    assert.equal(f.serves(), 1);
+    await f.session.retry();
+    assert.equal(f.serves(), 2);
+    await f.session.forget('phone');
+    assert.equal(f.state().device, null);
+    assert.deepEqual(f.state().devices, []);
+  } finally { await f.session.close(); }
+});
+
+test('offer a trusted cable once per insertion and keep Wi-Fi running until accepted', async () => {
+  let devices = [wifi];
+  const f = connectedFixture({discovery: () => ({devices})});
+  try {
+    await f.session.scan();
+    await f.session.select('phone');
+    devices = [usb];
+    await f.session.scan();
+    assert.equal(f.state().transportPrompt, 'USB');
+    assert.equal(f.state().device.connection, 'Wi-Fi');
+    await f.session.switchTransport('stay');
+    await f.session.scan();
+    assert.equal(f.state().transportPrompt, null);
+    assert.equal(f.serves(), 1);
+    devices = [];
+    await f.session.scan();
+    devices = [usb];
+    await f.session.scan();
+    await f.session.switchTransport('USB');
+    assert.equal(f.state().device.connection, 'USB');
+    assert.equal(f.state().transportPrompt, null);
+    assert.equal(f.serves(), 2);
+  } finally { await f.session.close(); }
+});
+
+test('USB loss recovers brightness, asks about Wi-Fi and never re-dims the phone on handover', async () => {
+  let devices = [usb], dims = 0;
+  const recovered = [];
+  const f = connectedFixture({
+    state:{autoDimOnConnect:true, autoConnectWifi:true},
+    discovery: () => ({devices}),
+    onFetch:url => { if (url.endsWith('/screen-dim')) dims++; },
+    brightness:{pending:() => false, recover:async (device, worker, enabled) => recovered.push([device.udid, enabled])},
+  });
+  try {
+    await f.session.scan();
+    devices = [];
+    f.loseTunnel();
+    await f.session.scan();
+    assert.deepEqual(recovered, [['phone',true]]);
+    assert.equal(f.state().reconnecting,true);
+    devices = [wifi];
+    await f.session.scan();
+    assert.equal(f.state().transportPrompt,'Wi-Fi');
+    assert.equal(f.serves(),1);
+    await f.session.switchTransport('Wi-Fi');
+    assert.equal(f.state().device.connection,'Wi-Fi');
+    assert.equal(dims,1);
+  } finally { await f.session.close(); }
+});
+
+test('a recording overrides an automatic cable switch and blocks direct selection', async () => {
+  let devices = [wifi];
+  const f = connectedFixture({state:{recordingActive:true, autoConnectWifi:true, onUsbInsert:'switch'}, discovery:() => ({devices})});
+  try {
+    await f.session.scan();
+    devices = [usb];
+    await f.session.scan();
+    assert.equal(f.state().transportPrompt, 'USB');
+    await f.session.switchTransport('USB');
+    await f.session.select('phone');
+    assert.equal(f.serves(), 1);
+  } finally { await f.session.close(); }
+});
+
+test('cancelling reconnect never starts a stream from discovery, even on another phone', async () => {
+  let devices = [usb];
+  const f = connectedFixture({discovery:() => ({devices})});
+  try {
+    await f.session.scan();
+    f.loseTunnel();
+    devices = [{...usb, udid:'other'}];
+    await f.session.scan();
+    await f.session.scan();
+    assert.equal(f.serves(), 1);
+    await f.session.disconnect();
+    devices = [usb];
+    await f.session.scan();
+    assert.equal(f.state().phase, 'pausado');
+    assert.equal(f.serves(),1);
+  } finally { await f.session.close(); }
+});
+
+test('manual Wi-Fi verifies a paired endpoint before opening a stream and refuses mismatched phones', async () => {
+  const calls = [];
+  const f = connectedFixture({verified:{device:wifi},onSpawn:args => calls.push(args)});
+  try {
+    assert.equal((await f.session.connectIp({ip:'not-an-IP'})).ok, false);
+    assert.equal((await f.session.connectIp({ip:wifi.hostname,port:0})).ok, false);
+    assert.equal(calls.length,0);
+    assert.equal((await f.session.connectIp({ip:wifi.hostname,udid:'other'})).ok, false);
+    assert.equal(f.serves(),0);
+    assert.equal((await f.session.connectIp({ip:wifi.hostname})).ok,true);
+    assert.deepEqual(calls[1],['verify-wifi',wifi.hostname,'49152','']);
+    assert.equal(f.state().device.hostname,wifi.hostname);
+    assert.equal(f.serves(),1);
+  } finally { await f.session.close(); }
 });

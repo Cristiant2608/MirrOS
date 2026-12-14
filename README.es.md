@@ -139,7 +139,7 @@ chmod +x Mirros-1.6.0-Linux-x64.AppImage
 
 1. Conecta el iPhone desbloqueado por USB, acepta «Confiar» y activa el modo de desarrollador.
 2. En la aplicación de escritorio, selecciona **Habilitar Wi-Fi** con el cable conectado. Mantén ambos equipos en la misma red local.
-3. Retira el cable y deja el iPhone desbloqueado. Comprueba que el estado indique **Wi-Fi**. Si no aparece, desbloquea el teléfono y pulsa **Reintentar**. Las redes de invitados pueden bloquear Bonjour o la comunicación entre equipos.
+3. Retira el cable con el iPhone desbloqueado y elige **Usar Wi-Fi**. Si el teléfono no aparece, abre **Conexiones** y pulsa **Buscar de nuevo**. También puedes introducir la IP local de un iPhone ya enlazado. Las redes de invitados pueden bloquear la comunicación entre equipos.
 
 MirrOS reutiliza la dirección de red autenticada para iniciar el video. En Android se sigue necesitando una conexión USB directa.
 

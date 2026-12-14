@@ -187,7 +187,11 @@ async def orientation_connection(server, reader, writer, original):
             return
         return await software_yuv_stream(server, writer, video_quality)
     elif request == [b'POST', b'/session/end']:
-        if getattr(server, '_mirros_dim_active', False):
+        server._mirros_session_ending = True
+        if headers.get('x-mirros-restore') == '0':
+            from mirros.brightness import clear
+            clear()
+        elif getattr(server, '_mirros_dim_active', False) or getattr(server, '_mirros_dim_lock', None):
             from mirros.screen_dim import restore_screen_dim
             with contextlib.suppress(Exception):
                 await restore_screen_dim(server, reason='session_end')

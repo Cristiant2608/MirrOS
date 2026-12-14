@@ -11,7 +11,8 @@ const {saveCapture} = require('./capture.cjs');
 const {saveRecording} = require('./recording.cjs');
 const {createSession} = require('./session.cjs');
 const {deviceRequest} = require('./device-request.cjs');
-const {sanitizeDevicePrefs, sanitizeDevicePrefsMap, loadDevicePrefs, saveDevicePrefs, clearDevicePrefs, normalizeUdid} = require('./device-prefs.cjs');
+const {createBrightness} = require('./brightness.cjs');
+const {CONNECTION_DEFAULTS, connectionPrefs, sanitizeDevicePrefs, sanitizeDevicePrefsMap, loadDevicePrefs, saveDevicePrefs, clearDevicePrefs, normalizeUdid} = require('./device-prefs.cjs');
 const {workerArgs: buildWorkerArgs, resizeBounds, orientedBounds} = require('./runtime.cjs');
 
 const hevcFeatures = process.platform === 'linux'
@@ -31,7 +32,7 @@ else { app.whenReady().then(start).catch(error => { exitCode = 1; dialog.showErr
 let window, proxyServer, guiPort, logStream, timer, session;
 let quitting = false, switching = false;
 let exitCode = 0;
-let globalPreferences = {alwaysOnTop: false, mode: 'studio', size: 'mediano', theme: 'claro', floatingBounds: null, controlsVisible: true, displayMode: 'dual', autoDimOnConnect: false, dimShortcutName: 'MirrOS Dim', restoreShortcutName: 'MirrOS Restore'};
+let globalPreferences = {...CONNECTION_DEFAULTS, alwaysOnTop: false, mode: 'studio', size: 'mediano', theme: 'claro', floatingBounds: null, controlsVisible: true, displayMode: 'dual', autoDimOnConnect: false, dimShortcutName: 'MirrOS Dim', restoreShortcutName: 'MirrOS Restore'};
 let preferences = {...globalPreferences};
 let devicePreferences = {};
 let activeDeviceUdid = null;
@@ -53,6 +54,7 @@ const assets = new Map([['/', ['index.html', 'text/html']], ['/viewer.js', ['vie
 function applyActiveDevicePrefs(nextUdid) {
   if (nextUdid === activeDeviceUdid) return;
   activeDeviceUdid = nextUdid;
+  if (nextUdid) state = {...state, brightnessPending:false, brightnessRecovering:false};
   const previousAlwaysOnTop = preferences.alwaysOnTop;
   preferences = nextUdid
     ? loadDevicePrefs(devicePreferences, nextUdid, globalPreferences)
@@ -143,9 +145,13 @@ async function start() {
     state = {...state, ...preferences};
   } catch {}
   logStream = fs.createWriteStream(path.join(app.getPath('userData'), 'mirros.log'), {flags: 'a'});
+  const writeLog = data => logStream.write(data);
+  const brightness = createBrightness({directory: app.getPath('userData'), publish, writeLog});
   session = createSession({
+    brightness,
+    getDevicePrefs: udid => loadDevicePrefs(devicePreferences, udid, globalPreferences),
     workerArgs: args => buildWorkerArgs({packaged: app.isPackaged, resourcesPath: process.resourcesPath, root, desktopPath: __dirname}, args),
-    publish, getState: () => state, writeLog: data => logStream.write(data),
+    publish, getState: () => state, writeLog,
   });
   const webRoot = app.isPackaged ? path.join(process.resourcesPath, 'web') : path.join(root, 'src', 'mirros', 'web');
   if (!fs.existsSync(path.join(webRoot, 'index.html'))) throw new Error('UI build is missing. Run pnpm run build before opening MirrOS.');
@@ -165,7 +171,14 @@ async function start() {
     const backendPort = session.port;
     if (!backendPort) { res.writeHead(503); res.end('Waiting for iPhone'); return; }
     const headers = {...req.headers, host: `127.0.0.1:${backendPort}`}; delete headers.origin;
-    const proxy = http.request({hostname: '127.0.0.1', port: backendPort, path: req.url, method: req.method, headers}, upstream => { res.writeHead(upstream.statusCode, upstream.headers); upstream.pipe(res); });
+    const proxy = http.request({hostname: '127.0.0.1', port: backendPort, path: req.url, method: req.method, headers}, upstream => {
+      if (pathname === '/screen-dim' && req.method === 'POST' && upstream.statusCode === 200
+          && session.port === backendPort && state.brightnessPending && !brightness.pending(state.device)) {
+        publish({brightnessPending:false, brightnessRecovering:false});
+      }
+      res.writeHead(upstream.statusCode, upstream.headers);
+      upstream.pipe(res);
+    });
     proxy.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
     res.on('close', () => proxy.destroy()); req.pipe(proxy);
   });
@@ -289,6 +302,34 @@ async function start() {
           publish();
         }
         return 'Waking iPhone…';
+      }
+      case 'recordingActive': publish({recordingActive: value === true}); return;
+      case 'search': return session.search();
+      case 'connectIp': return session.connectIp(value);
+      case 'connectionPrefs': {
+        Object.assign(preferences, connectionPrefs(value));
+        break;
+      }
+      case 'switchTransport': {
+        const target = state.transportPrompt;
+        const choice = value?.transport;
+        if (!['USB', 'Wi-Fi'].includes(target) || ![target, 'stay'].includes(choice)) return;
+        if (value.remember === true && activeDeviceUdid) {
+          preferences[target === 'USB' ? 'onUsbInsert' : 'onUsbRemove'] = choice === 'stay' ? 'stay' : 'switch';
+          savePreferences();
+          publish();
+        }
+        return session.switchTransport(choice);
+      }
+      case 'forget': {
+        const id = normalizeUdid(value);
+        if (!id || (id !== activeDeviceUdid && !state.devices?.some(d => d.udid === id))) return;
+        await session.forget(id);
+        // Retain only an opt-out so restarting cannot silently reconnect the forgotten phone.
+        devicePreferences = saveDevicePrefs(devicePreferences, id, {autoConnectUsb:false, autoConnectWifi:false});
+        writePreferencesFile();
+        publish();
+        return;
       }
       case 'disconnect': await session.disconnect(); return;
       case 'retry': await session.retry(); return;

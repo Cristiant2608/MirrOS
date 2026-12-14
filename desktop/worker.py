@@ -21,6 +21,18 @@ def main():
         except Exception as error:
             print(json.dumps({'devices': [], 'usb_error': type(error).__name__}), flush=True)
         return
+    if command == 'restore-wifi':
+        from mirros.brightness import restore_wifi
+        print(json.dumps({'ok': asyncio.run(restore_wifi(sys.argv[2]))}), flush=True)
+        return
+    if command == 'verify-wifi':
+        from mirros.wifi_tunnel import verify_wifi_endpoint
+        try:
+            device = asyncio.run(verify_wifi_endpoint(sys.argv[2], int(sys.argv[3]), sys.argv[4] or None))
+            print(json.dumps({'device': device}), flush=True)
+        except Exception as error:
+            print(json.dumps({'error': type(error).__name__}), flush=True)
+        return
     if command == 'diagnostics':
         from mirros.diagnostics import collect_report
         print(json.dumps(collect_report(probe_usb=True), ensure_ascii=False), flush=True)
@@ -37,9 +49,9 @@ def main():
     if command not in ('prepare', 'serve'):
         raise SystemExit(2)
     args = sys.argv[2:]
+    from mirros.wifi_tunnel import install_wifi_userspace_fallback
+    install_wifi_userspace_fallback(usb_only=True)
     if command == 'prepare':
-        from mirros.wifi_tunnel import install_wifi_userspace_fallback
-        install_wifi_userspace_fallback()
         sys.argv = ['pymobiledevice3', 'mounter', 'auto-mount', *args]
     else:
         from mirros.backend import configure_viewer

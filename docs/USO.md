@@ -26,9 +26,11 @@ Se recomienda iOS 17.4 o posterior para el túnel USB sin privilegios. El lanzad
 
 ## Usar Wi-Fi sin cable
 
-Con el iPhone conectado por USB, selecciona **Habilitar Wi-Fi**. Mantén el PC y el iPhone en la misma red local, retira el cable y comprueba que el indicador cambie a **Wi-Fi**. Si el teléfono no aparece, desbloquéalo y pulsa **Reintentar**. Comprueba que la red permita Bonjour y la comunicación entre equipos. El PC puede estar conectado al router por Ethernet.
+Selecciona **Habilitar Wi-Fi** por USB y mantén ambos equipos en la misma red local. Retira el cable con el iPhone desbloqueado y elige **Usar Wi-Fi**. Si el teléfono no aparece, abre **Conexiones** y pulsa **Buscar de nuevo**. También puedes introducir la IP local de un iPhone ya enlazado. Las redes de invitados pueden bloquear la comunicación entre equipos.
 
-Al conectar el cable al mismo iPhone de confianza, MirrOS pasa a USB. Si Cámara o el micrófono tienen la captura en pausa, reanúdala antes del cambio. Para bajar el brillo al iniciar, crea los atajos y activa **Atenuar al conectar** en el perfil del iPhone. La vista de Cámara utiliza capturas de pantalla y puede ser más lenta por Wi-Fi que el video habitual. Para reducir el retardo, usa USB.
+El indicador de conexión abre **Conexiones** tanto en el estudio como en la ventana flotante. Por defecto, USB se conecta automáticamente y Wi-Fi requiere tu autorización. Al conectar el mismo iPhone por cable puedes seguir por Wi-Fi o cambiar a USB. Puedes recordar la decisión para ese iPhone y modificarla después. **Desconectar** detiene los reintentos. **Olvidar este iPhone** borra los ajustes locales y desactiva las conexiones automáticas. El enlace de confianza con iOS se conserva.
+
+La vista de Cámara utiliza capturas de pantalla y puede ser más lenta por Wi-Fi que el video habitual. Para reducir el retardo, usa USB.
 
 ## Pantalla y controles
 
@@ -203,7 +205,9 @@ En Desktop Studio abre **Pantalla → Modo de pantalla física** y activa **Auto
 
 ### 3. Automatización de respaldo opcional ante desconexiones repentinas
 
-Si desconectas el cable USB bruscamente antes de que MirrOS pueda enviar la orden de restauración, iOS puede recuperar el brillo automáticamente:
+Con **Restaurar al desconectar** activado, pulsa **Desconectar** antes de retirar el cable. Si retiras primero el cable, MirrOS intenta enviar el atajo una vez por Wi-Fi al mismo iPhone ya vinculado, sin abrir el vídeo. Este intento es independiente de la conexión automática por Wi-Fi. Si el iPhone no está disponible, MirrOS guarda el atajo pendiente y vuelve a intentarlo al reconectar antes de volver a atenuar.
+
+Mantén el iPhone desbloqueado. MirrOS puede enviar el atajo desde Buscar en Inicio, pero no puede leer el brillo físico resultante. Si la pantalla sigue oscura, ejecuta **MirrOS Restore** directamente en Atajos. Puedes crear una automatización en el iPhone para recuperar el brillo incluso sin red. Se ejecutará cada vez que desconectes un cargador, también fuera de MirrOS.
 
 1. En el iPhone abre **Atajos → Automatización → +**.
 2. Elige **Cargador** → **Al desconectar** (*Cuando se desconecta el cargador*) → **Ejecutar de inmediato**.

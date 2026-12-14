@@ -7,6 +7,8 @@
 
 # 1.6.0
 
+- Añade el panel Conexiones, las preferencias por iPhone, la confirmación de cambios entre USB y Wi-Fi y la recuperación del brillo pendiente.
+
 - El escritorio reutiliza la dirección y el puerto autenticados por RemotePairing para preparar el iPhone e iniciar el video por Wi-Fi.
 - Corrige las desconexiones periódicas con pymobiledevice3 11.72.1 y mantiene la sesión cuando la pantalla está quieta o se pierde un anuncio de Bonjour.
 - MirrOS procesa sus propias solicitudes HTTP y el inicio de WebSocket sin modificar el JavaScript del visor externo.

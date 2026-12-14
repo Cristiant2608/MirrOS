@@ -72,6 +72,7 @@ export const InspectorContent = memo(function InspectorContent({
                         key={d.udid}
                         type="button"
                         className={`device-option ${isActive ? 'is-active' : ''}`}
+                        disabled={recording && !isActive} title={recording ? t.connections.recording : undefined}
                         aria-pressed={isActive}
                         aria-label={s.switchDeviceAria(d.name || 'iPhone')}
                         onClick={() => { if (!isActive) native('device', d.udid); }}
@@ -109,7 +110,7 @@ export const InspectorContent = memo(function InspectorContent({
             <button className="row-button" disabled={!connected} onClick={controlCenterSwipe}><SlidersHorizontal size={15}/>{s.openControlCenter}<ChevronRight size={14}/></button>
             <button className="row-button" disabled={!connected} onClick={notificationsSwipe}><Bell size={15}/>{s.openNotifications}<ChevronRight size={14}/></button>
             <button className="row-button" disabled={!connected || loadingApps} onClick={loadDeviceApps}><Smartphone size={15}/>{loadingApps ? s.loadingApps : s.viewInstalledApps}<ChevronRight size={14}/></button>
-            <button className="row-button" onClick={() => native('retry')}><RefreshCw size={15}/>{s.reconnect}<ChevronRight size={14}/></button>
+            <button className="row-button" disabled={recording} title={recording ? t.connections.recording : undefined} onClick={() => native('retry')}><RefreshCw size={15}/>{s.reconnect}<ChevronRight size={14}/></button>
           </div>
         </section>
         <section className="settings-group"><h2>{s.videoGroup}</h2>

@@ -17,7 +17,9 @@ Standalone packages bundle Electron, Python, and the MirrOS backend. Neither Pyt
 ## What changed
 
 - MirrOS now reuses the authenticated Wi-Fi address for device preparation and video startup. A missed Bonjour announcement no longer ends a healthy session.
-- Connecting a trusted USB cable to the same iPhone switches the session to USB once screen capture is active. The desktop camera preview skips an extra JPEG conversion.
+- Open Connections to select your iPhone, search by IP or disconnect. MirrOS asks before switching between Wi-Fi and USB by default.
+- Disconnect from the app to restore brightness before unplugging. If the phone becomes unreachable, run MirrOS Restore in Shortcuts.
+- The desktop camera preview skips an extra JPEG conversion. USB is recommended for Camera.
 - The connection monitor recognizes activity on a static screen with pymobiledevice3 11.72.1.
 - Smaller Linux packages and a fix for update detection when GitHub uses the name MirrOS.
 - Android remains a separate USB-only preview.
@@ -25,16 +27,18 @@ Standalone packages bundle Electron, Python, and the MirrOS backend. Neither Pyt
 ## Novedades
 
 - MirrOS reutiliza la dirección Wi-Fi autenticada para preparar el iPhone e iniciar el video. Si se pierde un anuncio de Bonjour, la sesión activa continúa.
-- Al conectar el mismo iPhone de confianza por cable, MirrOS pasa a USB cuando la captura está activa. El visor de cámara evita una conversión adicional a JPEG.
+- Abre Conexiones para seleccionar tu iPhone, buscar por IP o desconectar. Por defecto, MirrOS pregunta antes de cambiar entre Wi-Fi y USB.
+- Desconecta desde la aplicación para recuperar el brillo antes de retirar el cable. Si el teléfono queda incomunicado, ejecuta MirrOS Restore en Atajos.
+- El visor de cámara evita una conversión adicional a JPEG. Se recomienda USB para Cámara.
 - El monitor de conexión reconoce la actividad aunque la pantalla permanezca quieta.
 - Paquetes de Linux más pequeños y una corrección en la detección de actualizaciones de GitHub.
 - Android continúa como versión preliminar independiente por USB.
 
 ## Wi-Fi setup / Configuración de Wi-Fi
 
-Connect by USB first, choose **Enable Wi-Fi** in the desktop app and unplug the cable. Keep the phone unlocked and both devices on the same local network with Bonjour available.
+Choose **Enable Wi-Fi** over USB and keep both devices on the same LAN. Unplug the unlocked iPhone and choose Wi-Fi. If the phone is missing, open **Connections** and search again. You can also enter the local IP address of a previously paired iPhone. Guest networks may block communication between devices.
 
-Conecta primero por USB, selecciona **Habilitar Wi-Fi** en la aplicación de escritorio y retira el cable. Mantén el iPhone desbloqueado y ambos equipos en la misma red local con Bonjour disponible.
+Selecciona **Habilitar Wi-Fi** por USB y mantén ambos equipos en la misma red local. Retira el cable con el iPhone desbloqueado y elige **Usar Wi-Fi**. Si el teléfono no aparece, abre **Conexiones** y pulsa **Buscar de nuevo**. También puedes introducir la IP local de un iPhone ya enlazado. Las redes de invitados pueden bloquear la comunicación entre equipos.
 
 ## System Requirements / Requisitos
 

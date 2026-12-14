@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 from importlib.metadata import version
+import os
 import sys
 import time  # noqa: F401 - preserved for monkeypatch compatibility (mirros.adapter.time)
 
@@ -200,7 +201,9 @@ def configure_viewer() -> None:
         try:
             return await original_serve(server)
         finally:
-            if getattr(server, '_mirros_dim_active', False):
+            if (getattr(server, '_mirros_dim_active', False)
+                    and not getattr(server, '_mirros_session_ending', False)
+                    and os.getenv('MIRROS_RESTORE_ON_DISCONNECT') != '0'):
                 from mirros.screen_dim import restore_screen_dim
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await restore_screen_dim(server, reason='serve_finally')

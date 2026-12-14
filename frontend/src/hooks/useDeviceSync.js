@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
+import {previewOptions, streamPreview} from '../cameraPreview.mjs';
 
 const DEFAULT_DIM_SHORTCUT = 'MirrOS Dim';
 const DEFAULT_RESTORE_SHORTCUT = 'MirrOS Restore';
@@ -11,7 +12,7 @@ function readStoredShortcut(key, fallback) {
   }
 }
 
-export function useDeviceSync({connected, canvas, cameraCanvas, state, bridge, native, setNotice, t}) {
+export function useDeviceSync({connected, canvas, cameraCanvas, state, videoQuality, bridge, native, setNotice, t}) {
   const targetCanvas = cameraCanvas || canvas;
   const tRef = useRef(t);
   tRef.current = t;
@@ -36,6 +37,7 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, bridge, n
     dimShortcutName: readStoredShortcut('mirros_dim_shortcut', DEFAULT_DIM_SHORTCUT),
     restoreShortcutName: readStoredShortcut('mirros_restore_shortcut', DEFAULT_RESTORE_SHORTCUT),
   }));
+  const cameraFrames = useRef(0);
   const [cameraLive, setCameraLive] = useState(false);
 
   const mediaBusyRef = useRef(false);
@@ -154,55 +156,48 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, bridge, n
       setCameraLive(false);
       return;
     }
-    let cancelled = false;
     const abort = new AbortController();
-
-    async function streamCamera() {
-      while (!cancelled) {
-        try {
-          const res = await fetch('/camera-frame', {
-            headers: bridge ? {Accept: 'image/png'} : {},
-            signal: abort.signal,
-            cache: 'no-store',
-          });
-          if (!res.ok) {
-            await new Promise(r => setTimeout(r, 200));
-            continue;
-          }
-          const blob = await res.blob();
-          if (cancelled) break;
-          const bitmap = await createImageBitmap(blob);
-          if (cancelled) {
-            bitmap.close();
-            break;
-          }
-          const c = targetCanvas?.current;
-          if (c) {
-            if (c.width !== bitmap.width || c.height !== bitmap.height) {
-              c.width = bitmap.width;
-              c.height = bitmap.height;
-            }
-            const ctx = c.getContext('2d');
-            if (ctx) {
-              ctx.drawImage(bitmap, 0, 0);
-              if (!cancelled) setCameraLive(true);
-            }
-          }
-          bitmap.close();
-        } catch {
-          if (cancelled) break;
-          await new Promise(r => setTimeout(r, 200));
+    const wireless = bridge && state.device?.connection === 'Wi-Fi';
+    cameraFrames.current = 0;
+    void streamPreview({
+      signal: abort.signal,
+      overlap: wireless,
+      async read(signal) {
+        const response = await fetch('/camera-frame', {
+          headers: bridge ? {Accept: 'image/png'} : {},
+          signal,
+          cache: 'no-store',
+        });
+        if (!response.ok) {
+          await response.body?.cancel();
+          return null;
         }
-      }
-    }
-
-    streamCamera();
+        return response.blob();
+      },
+      async decode(blob) {
+        const options = wireless ? await previewOptions(blob, videoQuality) : {};
+        abort.signal.throwIfAborted();
+        return createImageBitmap(blob, options);
+      },
+      draw(bitmap) {
+        const c = targetCanvas?.current;
+        if (!c) return;
+        if (c.width !== bitmap.width || c.height !== bitmap.height) {
+          c.width = bitmap.width;
+          c.height = bitmap.height;
+        }
+        const ctx = c.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(bitmap, 0, 0);
+          if (++cameraFrames.current === 1) setCameraLive(true);
+        }
+      },
+    });
     return () => {
-      cancelled = true;
       abort.abort();
       setCameraLive(false);
     };
-  }, [bridge, connected, mediaPaused, mediaPauseReason, targetCanvas]);
+  }, [bridge, connected, mediaPaused, mediaPauseReason, targetCanvas, state.device?.connection, state.device?.udid, videoQuality]);
 
   const toggleAutoDimOnConnect = useCallback(async () => {
     const next = !autoDimOnConnect;
@@ -341,7 +336,7 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, bridge, n
     dimShortcutName,
     restoreShortcutName,
     updateDimShortcuts,
-    cameraLive,
+    cameraLive, cameraFrames,
     cameraCanvas: targetCanvas,
   };
 }

@@ -5,6 +5,8 @@ import {bridge, native} from './bridge.js';
 import {resolveBatteryIcon} from './battery.mjs';
 import {rotateDevice} from './orientation.js';
 import {useLanguage, translateBackendText} from './i18n.js';
+import {fileToPngBytes} from './clipboardImage.js';
+import {useVideoPreferences} from './hooks/useVideoPreferences.js';
 import {useConnection} from './hooks/useConnection.js';
 import {useAudio} from './hooks/useAudio.js';
 import {usePhoneVideo} from './hooks/usePhoneVideo.js';
@@ -16,42 +18,24 @@ import {AppsModal} from './components/AppsModal.jsx';
 import {FloatingShell} from './components/FloatingShell.jsx';
 import {StudioShell} from './components/StudioShell.jsx';
 import './style.css';
+import {ConnectionButton, ConnectionCenter} from './components/ConnectionCenter.jsx';
+import {connectionLabel} from './connections.mjs';
 
 const BATTERY_ICONS = {Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull};
 const SECTION_DEFS = [[Smartphone, 'phone'], [Volume2, 'audio'], [Clipboard, 'clipboard'], [Palette, 'appearance'], [CircleHelp, 'help']];
 const DROP_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const stripIpcError = err => (err?.message || '').replace(/^Error invoking remote method '[^']+': Error: /, '');
 
-function readInitialQuality() {
-  const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('quality') : null;
-  const pick = q || localStorage.getItem('videoQuality');
-  return ['economy', 'balanced', 'detail'].includes(pick) ? pick : 'balanced';
-}
-function readInitialSoftware() {
-  const p = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-  return p?.has('software') ? ['1', 'true'].includes(p.get('software')) : localStorage.getItem('forceSoftware') === 'true';
-}
-
-async function fileToPngBytes(file) {
-  if (file.type === 'image/png') return file.arrayBuffer();
-  const bitmap = await createImageBitmap(file);
-  try {
-    const offscreen = typeof OffscreenCanvas === 'function'
-      ? new OffscreenCanvas(bitmap.width, bitmap.height)
-      : Object.assign(document.createElement('canvas'), {width: bitmap.width, height: bitmap.height});
-    offscreen.getContext('2d')?.drawImage(bitmap, 0, 0);
-    const blob = typeof offscreen.convertToBlob === 'function'
-      ? await offscreen.convertToBlob({type: 'image/png'})
-      : await new Promise((resolve, reject) => offscreen.toBlob(b => b ? resolve(b) : reject(new Error('PNG conversion failed')), 'image/png'));
-    return blob.arrayBuffer();
-  } finally { bitmap.close?.(); }
-}
-
 export default function App() {
   const {lang, setLang, toggleLang, t} = useLanguage();
   const platformLabel = navigator.userAgent.includes('Windows') ? 'Windows' : navigator.userAgent.includes('Linux') ? 'Linux' : t.yourSystem;
   const sections = SECTION_DEFS.map(([Icon, id]) => [Icon, id, t.sections[id][0]]);
   const [state, setState] = useConnection();
+  const [connectionsOpen, setConnectionsOpen] = useState(false);
+  const openConnections = () => setConnectionsOpen(true);
+  useEffect(() => {
+    if (state.phase === 'seleccion' && !state.transportPrompt) setConnectionsOpen(true);
+  }, [state.phase, state.transportPrompt]);
   const [tab, setTab] = useState('phone'), [notice, setNotice] = useState('');
   const [keyboard, setKeyboard] = useState(false), [text, setText] = useState('');
   const [sendingText, setSendingText] = useState(false), [textError, setTextError] = useState('');
@@ -66,16 +50,14 @@ export default function App() {
   const canvas = useRef(null), stage = useRef(null), clipboardLock = useRef(false);
   const [phoneSize, setPhoneSize] = useState({width: 280, height: 610});
   const [rotating, setRotating] = useState(false), [clipboardBusy, setClipboardBusy] = useState(false), [dropActive, setDropActive] = useState(false);
-  const [videoQuality, setVideoQuality] = useState(readInitialQuality), [forceSoftware, setForceSoftware] = useState(readInitialSoftware);
+  const {videoQuality, setVideoQuality, forceSoftware, setForceSoftware} = useVideoPreferences();
   const [showApps, setShowApps] = useState(false), [deviceApps, setDeviceApps] = useState([]);
   const [loadingApps, setLoadingApps] = useState(false), [launchingApp, setLaunchingApp] = useState(null);
 
   const floating = state.mode === 'phone', connected = state.phase === 'conectado', controlsVisible = state.controlsVisible !== false;
-  useEffect(() => { localStorage.setItem('videoQuality', videoQuality); }, [videoQuality]);
-  useEffect(() => { localStorage.setItem('forceSoftware', String(forceSoftware)); }, [forceSoftware]);
   useEffect(() => { if (!connected) setDropActive(false); }, [connected]);
 
-  const sync = useDeviceSync({connected, canvas, state, bridge, native, setNotice, t});
+  const sync = useDeviceSync({connected, canvas, state, videoQuality, bridge, native, setNotice, t});
   const {battery, mediaPaused, mediaPauseReason, mediaBusy, toggleMediaPause, screenDimActive, triggerScreenDim, cameraLive} = sync;
   const {audioEnabled, audioStatus, volume, setVolume, toggleAudio, getAudioStream} = useAudio(connected && !mediaPaused);
   const {dimensions, frames, live, videoStatus, rotation, video, videoMode} = usePhoneVideo(canvas, connected && !mediaPaused, floating, videoQuality, forceSoftware);
@@ -86,6 +68,10 @@ export default function App() {
     recordingIncludeAudio, setRecordingIncludeAudio,
     toggleRecording,
   } = useRecording({canvas, connected, live, cameraLive, getAudioStream, bridge, native, setNotice, t});
+
+  useEffect(() => {
+    if (bridge) Promise.resolve(native('recordingActive', recording)).catch(() => {});
+  }, [recording]);
 
   const shortcutRef = useRef({});
   function openTextDialog() {
@@ -198,6 +184,7 @@ export default function App() {
     try { window.resizeTo?.(nextMode === 'studio' ? 1120 : 410, nextMode === 'studio' ? 800 : 860); } catch {}
   }
   async function disconnectSession() {
+    if (recording) { setNotice(t.connections.recording); return; }
     if (bridge) { native('disconnect'); return; }
     try { await post('/session/end', {}); } catch {}
     setState(v => ({...v, phase: 'pausado', message: t.status.paused}));
@@ -359,7 +346,10 @@ export default function App() {
   const input = usePhoneInput({canvas, connected, sensitivity, rotation, floating, onError: setNotice, button, capture, setKeyboard, clipboardShortcut: runClipboardShortcut, wake: wakePhone, appSwitcher, toggleRecording});
   const isDisplaying = live || cameraLive;
   const microphonePaused = mediaPaused && mediaPauseReason === 'auto_mic';
-  const statusLabel = connected ? t.status.connected : state.phase === 'preparando' ? t.status.preparing : state.phase === 'pausado' ? t.status.paused : state.phase === 'error' ? t.status.error : t.status.disconnected;
+  const statusLabel = connectionLabel(state, t);
+  const connectionButton = bridge && <ConnectionButton state={state} t={t} onClick={openConnections} floating={floating}/>;
+  const connectionCenter = bridge && <ConnectionCenter state={state} open={connectionsOpen} onClose={() => setConnectionsOpen(false)}
+    t={t} lang={lang} recording={recording} frames={cameraLive ? sync.cameraFrames : frames} live={isDisplaying} toggleAutoDimOnConnect={sync.toggleAutoDimOnConnect}/>;
   const currentSection = sections.find(([, id]) => id === tab);
 
   const preview = (
@@ -384,10 +374,11 @@ export default function App() {
         {recording && <RecordingBadge duration={recordingDuration} bytes={recordingBytes} onStop={toggleRecording} className="phone-overlay-recording" t={t}/>}
         {!isDisplaying && (
           <div className="phone-placeholder">
-            <div className="placeholder-symbol">{connected && mediaPaused ? <CameraOff size={26}/> : connected && state.displayMode === 'aod' ? <Moon size={26}/> : connected || state.phase === 'preparando' ? <LoaderCircle size={26} className="spin"/> : <Cable size={28}/>}</div>
-            <strong>{state.phase === 'pausado' ? t.preview.placeholderTitle.paused : state.phase === 'error' ? t.preview.placeholderTitle.error : state.phase === 'preparando' ? t.preview.placeholderTitle.preparing : connected && microphonePaused ? t.inspector.camMicAutoPaused : connected && mediaPaused ? t.preview.placeholderTitle.mediaPaused : connected && state.displayMode === 'aod' ? t.preview.placeholderTitle.aod : connected ? t.preview.placeholderTitle.loading : t.preview.placeholderTitle.disconnected}</strong>
-            <span>{state.phase === 'pausado' ? t.preview.placeholderSub.paused : connected && microphonePaused ? t.notices.microphoneActive : connected && mediaPaused ? t.preview.placeholderSub.mediaPaused : connected && state.displayMode === 'aod' ? t.preview.placeholderSub.aod : connected ? translateBackendText(videoStatus, lang) : state.phase === 'preparando' ? t.preview.placeholderSub.preparing : t.preview.placeholderSub.disconnected}</span>
-            {['error', 'pausado'].includes(state.phase) && <button className="small-button" onClick={() => native('retry')}>{t.preview.retry}</button>}
+            <div className="placeholder-symbol">{connected && mediaPaused ? <CameraOff size={26}/> : connected && state.displayMode === 'aod' ? <Moon size={26}/> : connected || state.searching || state.reconnecting || ['preparando', 'conectando', 'cerrando'].includes(state.phase) ? <LoaderCircle size={26} className="spin"/> : <Cable size={28}/>}</div>
+            <strong>{bridge && !connected ? statusLabel : state.phase === 'pausado' ? t.preview.placeholderTitle.paused : state.phase === 'error' ? t.preview.placeholderTitle.error : state.phase === 'preparando' ? t.preview.placeholderTitle.preparing : connected && microphonePaused ? t.inspector.camMicAutoPaused : connected && mediaPaused ? t.preview.placeholderTitle.mediaPaused : connected && state.displayMode === 'aod' ? t.preview.placeholderTitle.aod : connected ? t.preview.placeholderTitle.loading : t.preview.placeholderTitle.disconnected}</strong>
+            <span>{bridge && !connected ? (state.phase === 'error' || state.device?.paired === false || state.device?.developer_mode === false ? translateBackendText(state.message, lang) : state.phase === 'pausado' ? t.preview.placeholderSub.paused : state.phase === 'buscando' || state.phase === 'seleccion' ? t.connections.hint : state.device?.connection) : state.phase === 'pausado' ? t.preview.placeholderSub.paused : connected && microphonePaused ? t.notices.microphoneActive : connected && mediaPaused ? t.preview.placeholderSub.mediaPaused : connected && state.displayMode === 'aod' ? t.preview.placeholderSub.aod : connected ? translateBackendText(videoStatus, lang) : state.phase === 'preparando' ? t.preview.placeholderSub.preparing : t.preview.placeholderSub.disconnected}</span>
+            {bridge && !connected && <button className="small-button" onClick={openConnections}>{t.connections.title}</button>}
+            {!bridge && ['error', 'pausado'].includes(state.phase) && <button className="small-button" onClick={() => native('retry')}>{t.preview.retry}</button>}
             {connected && mediaPaused && <div className="placeholder-actions">{!microphonePaused && <button className="small-button" disabled={mediaBusy} onClick={() => toggleMediaPause(false, {exitApp: true})}>{t.preview.exitCameraResume}</button>}<button className="small-button" disabled={mediaBusy} onClick={() => toggleMediaPause(false)}>{t.preview.resumeScreen}</button></div>}
             {connected && !mediaPaused && state.displayMode === 'aod' && <button className="small-button" onClick={wakePhone}>{t.preview.wakeIphone}</button>}
             <span className="placeholder-line"/>
@@ -455,7 +446,7 @@ export default function App() {
     </div>
   );
 
-  if (floating) return <FloatingShell audioStatus={audioStatus} preview={preview} bridge={bridge} notice={notice} lang={lang} toggleLang={toggleLang} t={t}/>;
+  if (floating) return <FloatingShell connectionButton={connectionButton} connectionCenter={connectionCenter} audioStatus={audioStatus} preview={preview} bridge={bridge} notice={notice} lang={lang} toggleLang={toggleLang} t={t}/>;
 
   const inspectorProps = {
     ...sync,
@@ -470,22 +461,11 @@ export default function App() {
   };
 
   const modals = <>
-    {state.phase === 'seleccion' && (
-      <div className="modal-backdrop"><section className="device-picker">
-        <h2>{t.studio.selectIphone}</h2>
-        {state.devices.map(device => (
-          <button key={device.udid} onClick={() => native('device', device.udid)}>
-            <Smartphone size={18}/>
-            <span><strong>{device.name}</strong>{(device.model || device.version) && <small>{[device.model, device.version ? `iOS ${device.version}` : ''].filter(Boolean).join(' · ')}</small>}</span>
-            <ChevronRight size={15}/>
-          </button>
-        ))}
-      </section></div>
-    )}
+    {connectionCenter}
     {showApps && <AppsModal apps={deviceApps} loadingApps={loadingApps} launchingApp={launchingApp} onLaunch={launchDeviceApp} onRefresh={loadDeviceApps} onClose={() => setShowApps(false)} t={t}/>}
   </>;
 
-  return <StudioShell
+  return <StudioShell connectionButton={connectionButton}
     state={state} connected={connected} live={live} cameraLive={cameraLive} isDisplaying={isDisplaying}
     statusLabel={statusLabel} battery={battery} batteryIcons={BATTERY_ICONS} sections={sections}
     tab={tab} setTab={setTab} currentSection={currentSection} switchMode={switchMode}

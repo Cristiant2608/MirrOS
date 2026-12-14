@@ -144,7 +144,7 @@ chmod +x Mirros-1.6.0-Linux-x64.AppImage
 
 1. Connect the unlocked iPhone by USB, trust the computer and enable Developer Mode.
 2. In the desktop app, select **Enable Wi-Fi** while connected. Keep both devices on the same local network.
-3. Disconnect USB and keep the iPhone awake. Look for **Wi-Fi** in the connection status. If discovery fails, unlock the phone and retry. Guest networks may block Bonjour or device-to-device connections.
+3. Unplug the unlocked iPhone and choose Wi-Fi. If the phone is missing, open **Connections** and search again. You can also enter the local IP address of a previously paired iPhone. Guest networks may block communication between devices.
 
 The desktop app reuses the authenticated network address to start video. Android still requires a direct USB connection.
 
