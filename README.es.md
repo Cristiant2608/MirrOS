@@ -14,7 +14,7 @@
   <strong>🇪🇸 Español</strong> ·
   <strong><a href="ANDROID_PORT.md">🤖 Port Android</a></strong> ·
   <strong><a href="https://cristiant2608.github.io/MirrOS/">🌐 Sitio Web</a></strong> ·
-  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Descargar v1.6.0</a></strong> ·
+  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Descargar v1.6.1</a></strong> ·
   <strong><a href="https://github.com/Cristiant2608/MirrOS/discussions">💬 Discussions</a></strong>
 </p>
 
@@ -120,17 +120,17 @@ Descarga los archivos desde [GitHub Releases](https://github.com/Cristiant2608/m
 
 | Archivo | Uso |
 | --- | --- |
-| `Mirros-1.6.0-Windows.exe` | Portátil Windows x64: descargar y abrir. |
-| `Mirros-1.6.0-Linux-x64.AppImage` | Portátil Linux x64: dar permiso de ejecución (`chmod +x`) y abrir. |
-| `Mirros-1.6.0-Linux-x64.deb` | Paquete nativo Debian / Ubuntu x64: `sudo apt install ./Mirros-1.6.0-Linux-x64.deb`. |
-| `Mirros-1.6.0-Source.zip` | Código fuente de la misma versión. |
+| `Mirros-1.6.1-Windows.exe` | Portátil Windows x64: descargar y abrir. |
+| `Mirros-1.6.1-Linux-x64.AppImage` | Portátil Linux x64: dar permiso de ejecución (`chmod +x`) y abrir. |
+| `Mirros-1.6.1-Linux-x64.deb` | Paquete nativo Debian / Ubuntu x64: `sudo apt install ./Mirros-1.6.1-Linux-x64.deb`. |
+| `Mirros-1.6.1-Source.zip` | Código fuente de la misma versión. |
 | `SHA256SUMS.txt` | Sumas SHA-256 de los archivos publicados. |
 
 En Linux:
 
 ```bash
-chmod +x Mirros-1.6.0-Linux-x64.AppImage
-./Mirros-1.6.0-Linux-x64.AppImage
+chmod +x Mirros-1.6.1-Linux-x64.AppImage
+./Mirros-1.6.1-Linux-x64.AppImage
 ```
 
 ---
