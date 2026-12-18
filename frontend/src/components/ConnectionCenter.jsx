@@ -1,11 +1,11 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Cable, ChevronDown, LoaderCircle, RefreshCw, Sun, Wifi, X} from 'lucide-react';
+import {Check, Cable, ChevronDown, LoaderCircle, RefreshCw, Sun, Wifi, X} from 'lucide-react';
 import {IconButton, Toggle} from './Controls.jsx';
 import {native} from '../bridge.js';
 import {translateBackendText} from '../i18n.js';
 import {controlStats} from '../transport.js';
 import {formatDuration} from '../recorder.mjs';
-import {connectionLabel, connectionStats, manualTarget} from '../connections.mjs';
+import {connectionLabel, connectionStats, manualTarget, setupProgress, connectionAdvice, controlQuality} from '../connections.mjs';
 import './connections.css';
 
 export function ConnectionButton({state, t, onClick, floating}) {
@@ -17,25 +17,66 @@ export function ConnectionButton({state, t, onClick, floating}) {
   </button>;
 }
 
-function SessionMetrics({frames, started, initialStats, s, live}) {
+function SetupGuide({state, s, onDone}) {
+  const completed = setupProgress(state);
+  const [wireless, setWireless] = useState(state.device?.connection === 'Wi-Fi');
+  return <section className="setup-guide">
+    <div className="connection-actions">
+      <strong>{s.welcome}</strong>
+      <button className="text-action" onClick={onDone}>{s.done}</button>
+    </div>
+    <div className="segmented">
+      <button className={!wireless ? 'selected' : ''} aria-pressed={!wireless} onClick={() => setWireless(false)}><Cable size={14}/>USB</button>
+      <button className={wireless ? 'selected' : ''} aria-pressed={wireless} onClick={() => setWireless(true)}><Wifi size={14}/>Wi-Fi</button>
+    </div>
+    <ol>
+      {[s.cable, s.trust, s.developer, ...(wireless ? [s.wirelessSetup] : [])].map((text, i) => {
+        const checked = i < completed || (i === 3 && state.phase === 'conectado' && state.device?.connection === 'Wi-Fi');
+        return <li key={i} className={checked ? 'done' : ''}>
+          <span>{checked ? <Check size={13} aria-label={s.completed}/> : i + 1}</span>{text}
+        </li>;
+      })}
+    </ol>
+  </section>;
+}
+
+function SessionMetrics({frames, started, initialStats, s, live, details}) {
   const [stats, setStats] = useState(null);
   useEffect(() => {
     let previous = frames.current, time = performance.now();
+    let baseline = initialStats, lastEvent = null;
+    function measure(fps) {
+      const current = controlStats();
+      const now = performance.now();
+      if (current.acknowledged !== baseline.acknowledged || current.failures !== baseline.failures || current.httpFallbacks !== baseline.httpFallbacks) {
+        lastEvent = {time:now, quality:controlQuality(baseline, current)};
+        baseline = current;
+      }
+      const quality = lastEvent && now - lastEvent.time < 15000 ? lastEvent.quality : 'unmeasured';
+      setStats({...connectionStats(initialStats, current), fps, quality});
+    }
+    measure(null);
     const timer = setInterval(() => {
       const now = performance.now();
       const fps = Math.max(0, Math.round(1000 * (frames.current - previous) / Math.max(now - time, 1)));
       previous = frames.current;
       time = now;
-      setStats({...connectionStats(initialStats, controlStats()), fps});
+      measure(fps);
     }, 1000);
     return () => clearInterval(timer);
   }, [frames, initialStats]);
-  return <dl className="connection-metrics">
+  const quality = stats?.quality || 'unmeasured';
+  return <>
+    <div className="control-quality" data-quality={quality}>
+      <span>{s.response}</span>
+      <strong>{s[quality]}{['fast','moderate','slow'].includes(quality) && ` · ${stats.latency} ms`}</strong>
+    </div>
+    {details && <dl className="connection-metrics">
     <div><dt>{s.duration}</dt><dd>{started ? formatDuration((Date.now() - started) / 1000) : '—'}</dd></div>
     <div><dt>FPS</dt><dd>{live ? stats?.fps ?? '—' : '—'}</dd></div>
-    <div><dt>{s.latency}</dt><dd>{stats?.latency ? `${stats.latency} ms` : '—'}</dd></div>
+    <div><dt>{s.latency}</dt><dd>{!['unmeasured','interrupted'].includes(quality) && stats?.latency ? `${stats.latency} ms` : '—'}</dd></div>
     <div><dt>{s.failures}</dt><dd>{stats?.failures ?? '—'}</dd></div>
-  </dl>;
+  </dl>}</>;
 }
 
 function SwitchOffer({target, recording, run, s}) {
@@ -52,11 +93,21 @@ function SwitchOffer({target, recording, run, s}) {
   </section>;
 }
 
-function ConnectionPreferences({state, run, t, toggleAutoDimOnConnect}) {
+function ConnectionPreferences({state, run, t, toggleAutoDimOnConnect, videoQuality, setVideoQuality, audioEnabled, toggleAudio, recording}) {
   const s = t.connections;
   return <details className="connection-details">
     <summary>{s.settings}</summary>
+    <p className="profile-scope">{state.device?.udid ? <>{s.profile} · <strong>{state.device.name || 'iPhone'}</strong></> : s.defaults}</p>
     <div className="settings-box">
+      {state.device?.udid && state.phase === 'conectado' && <>
+        {toggleAudio && <Toggle label={t.inspector.playAudioOnPc} value={audioEnabled} onClick={toggleAudio}/>}
+        {setVideoQuality && <label className="connection-policy">
+          {t.inspector.compatibleQuality}
+          <select disabled={recording} value={videoQuality} onChange={event => setVideoQuality(event.target.value)}>
+            {['economy','balanced','detail'].map(key => <option key={key} value={key}>{t.studio.qualityNames[key]}</option>)}
+          </select>
+        </label>}
+      </>}
       {['autoConnectUsb', 'autoConnectWifi', 'autoReconnect', 'showConnectionStats'].map(key => {
         const value = state[key] ?? ['autoConnectUsb', 'autoReconnect'].includes(key);
         return <Toggle key={key} label={s[key]} value={value} onClick={() => run('connectionPrefs', {[key]: !value})}/>;
@@ -76,20 +127,39 @@ function ConnectionPreferences({state, run, t, toggleAutoDimOnConnect}) {
   </details>;
 }
 
-export function ConnectionCenter({state, open, onClose, t, lang, recording, frames, live, toggleAutoDimOnConnect}) {
+export function ConnectionCenter({state, open, onClose, t, lang, recording, frames, live, toggleAutoDimOnConnect, videoQuality, setVideoQuality, audioEnabled, toggleAudio}) {
   const s = t.connections, device = state.device, connected = state.phase === 'conectado';
   const dialog = useRef(null);
+  const [guide, setGuide] = useState(false);
+  const [welcome, setWelcome] = useState(false);
+  const visible = open || welcome;
+  useEffect(() => {
+    if (state.setupComplete === false && state.mode !== 'phone') {
+      setGuide(true);
+      setWelcome(true);
+    }
+  }, [state.setupComplete, state.mode]);
+  function finishSetup() {
+    setGuide(false);
+    setWelcome(false);
+    if (state.setupComplete === false) native('setupComplete', true);
+  }
+  function closeCenter() {
+    finishSetup();
+    onClose();
+  }
   const [ip, setIp] = useState(''), [port, setPort] = useState('');
   const [feedback, setFeedback] = useState(''), [confirm, setConfirm] = useState(false);
   const [initialStats, setInitialStats] = useState(controlStats);
   useEffect(() => { setInitialStats(controlStats()); }, [state.connectedAt, device?.udid]);
-  useEffect(() => { setConfirm(false); setFeedback(''); }, [open, device?.udid]);
+  useEffect(() => { setConfirm(false); setFeedback(''); }, [visible, device?.udid]);
   useEffect(() => {
-    if (open) dialog.current.showModal();
+    if (visible) dialog.current.showModal();
     else dialog.current.close();
-  }, [open]);
+  }, [visible]);
   const busy = ['cerrando', 'preparando', 'conectando'].includes(state.phase);
   const devices = state.devices || [];
+  const advice = connectionAdvice(state, s);
   const deviceOptions = devices.filter(d => !connected || d.udid !== device?.udid).map(d =>
     <button key={d.udid + d.connection} className="secondary-button connection-device"
       disabled={recording || state.searching} onClick={() => run('device', d.udid)}>
@@ -146,10 +216,10 @@ export function ConnectionCenter({state, open, onClose, t, lang, recording, fram
     </div>
   );
   return <>
-    {!open && (prompt || recovery || dimOffer) && <div className="connection-banner">{prompt}{recovery}{dimOffer}{feedback && <p role="alert">{feedback}</p>}</div>}
-    <dialog className="connection-center" ref={dialog} aria-labelledby="connection-heading" onClose={onClose}>
-      <header><h2 id="connection-heading">{s.title}</h2><IconButton icon={X} label={t.appsModal.close} onClick={onClose}/></header>
-      {open && <div className="connection-body">
+    {!visible && (prompt || recovery || dimOffer) && <div className="connection-banner">{prompt}{recovery}{dimOffer}{feedback && <p role="alert">{feedback}</p>}</div>}
+    <dialog className="connection-center" ref={dialog} aria-labelledby="connection-heading" onClose={closeCenter}>
+      <header><h2 id="connection-heading">{s.title}</h2><IconButton icon={X} label={t.appsModal.close} onClick={closeCenter}/></header>
+      {visible && <div className="connection-body">
         <div className="connection-state" role="status">
           <div className="section-symbol">{busy || state.searching || state.reconnecting || state.phase === 'buscando' ? <LoaderCircle size={19} className="spin"/> : device?.connection === 'USB' ? <Cable size={19}/> : <Wifi size={19}/>}</div>
           <div><strong>{device?.name || 'iPhone'}</strong>
@@ -159,7 +229,8 @@ export function ConnectionCenter({state, open, onClose, t, lang, recording, fram
           {connected && <button className="small-button" disabled={recording} onClick={() => run('disconnect')}>{t.controls.safeDisconnect}</button>}
           {!connected && (state.searching || state.phase !== 'pausado') && state.phase !== 'cerrando' && <button className="small-button" onClick={() => run('disconnect')}>{s.cancel}</button>}
         </div>
-        {connected && state.showConnectionStats && <SessionMetrics frames={frames} started={state.connectedAt} initialStats={initialStats} s={s} live={live}/>}
+        {guide && !prompt && <SetupGuide state={state} s={s} onDone={finishSetup}/>}
+        {connected && <SessionMetrics key={state.connectedAt} details={state.showConnectionStats} frames={frames} started={state.connectedAt} initialStats={initialStats} s={s} live={live}/>}
         {prompt}{recovery}
         {recording && !prompt && <p>{s.recording}</p>}
         {feedback && <p role="status">{feedback}</p>}
@@ -167,11 +238,10 @@ export function ConnectionCenter({state, open, onClose, t, lang, recording, fram
         {connected && device?.connection === 'USB' && <button className="secondary-button" disabled={wifiBusy} onClick={() => run('enableWifi')}><Wifi size={15}/>{wifiBusy ? t.inspector.enablingWifi : t.inspector.enableWifi}</button>}
         {connected && deviceOptions.length > 0 && <><strong>{s.available}</strong>{deviceOptions}</>}
         {!connected && <>
-          {!busy && !prompt && <p role={state.phase === 'error' ? 'alert' : undefined}>
-            {state.phase === 'error' || device?.paired === false || device?.developer_mode === false
-              ? translateBackendText(state.message, lang) : s.hint}
-          </p>}
           {!busy && !prompt && <>
+            {state.phase === 'error' && <p role="alert">{translateBackendText(state.message, lang)}</p>}
+            {advice && (!guide || ![s.cable, s.trust, s.developer].includes(advice)) && <p className="connection-advice" role="status">{advice}</p>}
+            {!advice && !guide && state.phase !== 'error' && <p>{s.hint}</p>}
             <div className="connection-actions">
               <strong>{s.available}</strong>
               <button className="small-button" disabled={state.searching} onClick={() => run('search')}><RefreshCw size={13}/>{s.search}</button>
@@ -188,7 +258,8 @@ export function ConnectionCenter({state, open, onClose, t, lang, recording, fram
             </details>
           </>}
         </>}
-        <ConnectionPreferences state={state} run={run} t={t} toggleAutoDimOnConnect={toggleAutoDimOnConnect}/>
+        {!guide && !prompt && <button className="text-action" onClick={() => setGuide(true)}>{s.guide}</button>}
+        <ConnectionPreferences videoQuality={videoQuality} setVideoQuality={setVideoQuality} audioEnabled={audioEnabled} toggleAudio={toggleAudio} recording={recording} state={state} run={run} t={t} toggleAutoDimOnConnect={toggleAutoDimOnConnect}/>
         {device?.udid && !busy && (confirm ? <>
           <p>{s.confirm}</p>
           <div className="connection-actions">

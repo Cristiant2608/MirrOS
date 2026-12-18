@@ -42,3 +42,17 @@ export async function streamPreview({signal, read, decode, draw, overlap}) {
     if (!signal.aborted) await new Promise(resolve => setTimeout(resolve, 200));
   }
 }
+
+// Keep explicit quality choices fixed. Balanced mode adjusts local decoding
+// only. DVT still delivers a full PNG regardless of the preview resolution.
+export function adaptivePreview(quality = 'balanced') {
+  let slow = 0, fast = 0, reduced = false;
+  return elapsedMs => {
+    if (quality !== 'balanced') return quality;
+    slow = elapsedMs >= 200 ? slow + 1 : 0;
+    fast = elapsedMs < 120 ? fast + 1 : 0;
+    if (slow >= 3) reduced = true;
+    if (fast >= 10) reduced = false;
+    return reduced ? 'economy' : quality;
+  };
+}

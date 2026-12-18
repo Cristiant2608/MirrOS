@@ -34,8 +34,8 @@ export default function App() {
   const [connectionsOpen, setConnectionsOpen] = useState(false);
   const openConnections = () => setConnectionsOpen(true);
   useEffect(() => {
-    if (state.phase === 'seleccion' && !state.transportPrompt) setConnectionsOpen(true);
-  }, [state.phase, state.transportPrompt]);
+    if ((state.phase === 'seleccion' && !state.transportPrompt) || state.connectionsRequest) setConnectionsOpen(true);
+  }, [state.phase, state.transportPrompt, state.connectionsRequest]);
   const [tab, setTab] = useState('phone'), [notice, setNotice] = useState('');
   const [keyboard, setKeyboard] = useState(false), [text, setText] = useState('');
   const [sendingText, setSendingText] = useState(false), [textError, setTextError] = useState('');
@@ -79,7 +79,8 @@ export default function App() {
     setTextError('');
     textDialog.current.showModal();
   }
-  shortcutRef.current = {connected, screenDimActive, triggerScreenDim, toggleRecording, openTextDialog};
+  const shortcuts = {text: 'T', record: 'R', dim: 'D', ...state.shortcuts};
+  shortcutRef.current = {connected, screenDimActive, triggerScreenDim, toggleRecording, openTextDialog, shortcuts};
   useEffect(() => {
     const handleKeyDown = event => {
       if (event.key === 'F11') {
@@ -92,14 +93,17 @@ export default function App() {
       if (event.isComposing) return;
       const tag = event.target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || event.target?.isContentEditable) return;
+      if (!(event.ctrlKey || event.metaKey) || !event.shiftKey) return;
       const key = event.key?.toLowerCase();
-      if ((event.ctrlKey || event.metaKey) && event.shiftKey && (key === 't' || event.code === 'KeyT') && shortcutRef.current.connected) {
+      const sc = shortcutRef.current.shortcuts;
+      const match = letter => key === letter.toLowerCase() || event.code === `Key${letter}`;
+      if (match(sc.text) && shortcutRef.current.connected) {
         event.preventDefault();
         shortcutRef.current.openTextDialog();
-      } else if ((event.ctrlKey || event.metaKey) && event.shiftKey && (key === 'r' || event.code === 'KeyR')) {
+      } else if (match(sc.record)) {
         event.preventDefault();
         shortcutRef.current.toggleRecording();
-      } else if ((event.ctrlKey || event.metaKey) && event.shiftKey && (key === 'd' || event.code === 'KeyD')) {
+      } else if (match(sc.dim) || (sc.dim === 'D' && event.code === 'KeyD')) {
         if (!shortcutRef.current.connected) return;
         event.preventDefault();
         shortcutRef.current.triggerScreenDim(shortcutRef.current.screenDimActive ? 'restore' : 'dim');
@@ -410,7 +414,7 @@ export default function App() {
             {bridge && <IconButton icon={Maximize2} label={t.controls.fitHeight} onClick={() => native('fitHeight')}/>}
             <IconButton icon={floating ? Monitor : ExternalLink} label={floating ? t.controls.openStudio : t.controls.phoneOnlyView} onClick={() => switchMode(floating ? 'studio' : 'phone')}/>
             <IconButton icon={Languages} label={t.controls.switchLang} active={lang !== 'en'} onClick={toggleLang}/>
-            <IconButton icon={Keyboard} label={t.inspector.sendTextGroup + ' (Ctrl+Shift+T)'} disabled={!connected} onClick={openTextDialog}/>
+            <IconButton icon={Keyboard} label={`${t.inspector.sendTextGroup} (Ctrl+Shift+${shortcuts.text})`} disabled={!connected} onClick={openTextDialog}/>
             {bridge && <IconButton icon={Pin} label={t.controls.alwaysOnTop} active={state.alwaysOnTop} onClick={() => native('pin', !state.alwaysOnTop)}/>}
             <span className="control-separator"/>
             <IconButton icon={audioEnabled ? Volume2 : VolumeX} label={audioEnabled ? t.controls.mutePc : t.controls.unmutePc} active={audioEnabled} onClick={toggleAudio}/>
