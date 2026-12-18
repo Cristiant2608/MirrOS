@@ -1,6 +1,6 @@
 pkgbase = mirros-bin
 	pkgdesc = Open-source iPhone screen mirroring, audio streaming, screen recording, and USB HID control for Windows and Linux (scrcpy for iOS)
-	pkgver = 1.5.0
+	pkgver = 1.6.2
 	pkgrel = 1
 	url = https://github.com/Cristiant2608/MirrOS
 	arch = x86_64
@@ -21,9 +21,9 @@ pkgbase = mirros-bin
 	provides = mirros
 	conflicts = mirros
 	options = !strip
-	source = https://github.com/Cristiant2608/MirrOS/releases/download/v1.5.0/Mirros-1.5.0-Linux-x64.deb
-	source = mirros-1.5.0-LICENSE::https://raw.githubusercontent.com/Cristiant2608/MirrOS/v1.5.0/LICENSE
-	sha256sums = d69227c3808653af0ee4368776f669eda4f26b48ef2723652b6dc79e631b81cd
+	source = https://github.com/Cristiant2608/MirrOS/releases/download/v1.6.2/Mirros-1.6.2-Linux-x64.deb
+	source = mirros-1.6.2-LICENSE::https://raw.githubusercontent.com/Cristiant2608/MirrOS/v1.6.2/LICENSE
+	sha256sums = 7f0f69321225cf0bb3229e2662f175041b106448e2b5f31347d887709cad71bd
 	sha256sums = b97448ff60e77afd30c21217e49b7b9f73ae048fe459e09acd69ba13e2cb39f1
 
 pkgname = mirros-bin

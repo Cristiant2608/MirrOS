@@ -18,6 +18,8 @@ val resolvedChaquopyPython: String? =
         ?: System.getenv("PYTHON312")
 val mirrosVersion = requireNotNull(Regex("""(?m)^version = "([0-9]+\.[0-9]+\.[0-9]+)"$""")
     .find(file("../../pyproject.toml").readText())) { "Could not read the MirrOS version" }.groupValues[1]
+val mobileRequirement = requireNotNull(Regex("""pymobiledevice3==[0-9]+\.[0-9]+\.[0-9]+""")
+    .find(file("../../pyproject.toml").readText())) { "Missing pymobiledevice3 pin" }.value
 val releaseKeystore = System.getenv("MIRROS_ANDROID_KEYSTORE")
 val releasePassword = System.getenv("MIRROS_ANDROID_KEYSTORE_PASSWORD")
 val releaseVersionCode = System.getenv("MIRROS_ANDROID_VERSION_CODE")?.toInt()
@@ -137,7 +139,7 @@ chaquopy {
             install("pillow==11.0.0")
             install("psutil==7.1.3")
 
-            // Pure-Python runtime dependencies for pymobiledevice3 11.72.1 + MirrOS
+            // Pure-Python runtime dependencies for pymobiledevice3 + MirrOS
             install("typing_extensions>=4.1.0")
             install("packaging>=24.0")
             install("asn1>=2.7.0")
@@ -173,7 +175,7 @@ chaquopy {
             install("pygments")
 
             // Exact pinned pymobiledevice3 required by MirrOS
-            install("pymobiledevice3==11.72.1")
+            install(mobileRequirement)
         }
     }
     sourceSets {

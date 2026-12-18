@@ -1,6 +1,6 @@
 {
   "name": "mirros",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Open-source iPhone screen mirroring, audio streaming, screen recording, and USB HID control for Windows, Linux, and Android (scrcpy for iOS)",
   "main": "desktop/main.cjs",
   "scripts": {
@@ -79,6 +79,7 @@
       "fast-uri": "^3.1.9",
       "minimatch": "^11.0.12",
       "@electron/asar": "^4.3.4",
+      "semver@>=7.0.0 <7.8.6": "7.8.6",
       "app-builder-lib>electron-builder-squirrel-windows": "-",
       "tar": "^8.0.2"
     },

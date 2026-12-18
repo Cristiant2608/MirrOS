@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 PackageIdentifier: Cristiant2608.MirrOS
-PackageVersion: 1.5.0
+PackageVersion: 1.6.2
 PackageLocale: en-US
 Publisher: Cristiant2608
 PublisherUrl: https://github.com/Cristiant2608
@@ -23,6 +23,6 @@ Tags:
   - scrcpy
   - usb
   - hid
-ReleaseNotesUrl: https://github.com/Cristiant2608/MirrOS/releases/tag/v1.5.0
+ReleaseNotesUrl: https://github.com/Cristiant2608/MirrOS/releases/tag/v1.6.2
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0

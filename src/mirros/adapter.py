@@ -7,6 +7,7 @@ import os
 import sys
 import time  # noqa: F401 - preserved for monkeypatch compatibility (mirros.adapter.time)
 
+from mirros._versions import MOBILE_VERSION
 from mirros.adapter_device import (
     clipboard_revision,
     close_orientation,
@@ -112,8 +113,8 @@ __all__ = [
 
 def check_backend_contract(module):
     """Fail before patching anything when the pinned upstream contract changes."""
-    if version('pymobiledevice3') != '11.72.1':
-        raise RuntimeError('MirrOS requiere pymobiledevice3 11.72.1. Repite la instalación.')
+    if version('pymobiledevice3') != MOBILE_VERSION:
+        raise RuntimeError(f'MirrOS requiere pymobiledevice3 {MOBILE_VERSION}. Repite la instalación.')
     required = ('_hid_worker', '_serve_connection', '_refuse_request', '_handle_key', '_handle_touch',
                 '_stop_hid', '_ensure_hid', '_missing_audio_deps', 'serve', '_keep_awake_loop')
     missing = [name for name in required if not callable(getattr(module.ScreenStreamServer, name, None))]
