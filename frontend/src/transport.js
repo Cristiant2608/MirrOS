@@ -63,7 +63,20 @@ export function createTransport({WebSocket: Socket = globalThis.WebSocket, locat
     const bytes = encodeControl(path, data, id);
     if (!bytes) return http(path, data);
     const ws = await connect();
-    if (!ws) { stats.httpFallbacks++; return http(path, data); }
+    if (!ws) {
+      stats.httpFallbacks++;
+      const started = performance.now();
+      try {
+        await http(path, data);
+        stats.acknowledged++;
+        stats.lastRoundTripMs = performance.now() - started;
+        stats.lastDispatchMs = null;
+      } catch (error) {
+        stats.failures++;
+        throw error;
+      }
+      return;
+    }
     // Only one command may await an ACK. Never retry a command already sent.
     return new Promise((resolve, reject) => {
       pending = {sequence: id, resolve, reject, started: performance.now(), timer: setTimeout(disconnect, timeout)};

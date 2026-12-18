@@ -1,4 +1,5 @@
 // Desktop session lifecycle is independent of Electron windows.
+const {normalize, reconnectDelay, canAutoConnect, transportPolicy, recoveryAction, healthFailure} = require('./connection-policy.cjs');
 const {spawn} = require('node:child_process');
 const net = require('node:net');
 const {deviceRequest} = require('./device-request.cjs');
@@ -14,13 +15,10 @@ function createSession({workerArgs, publish, getState, writeLog, getDevicePrefs 
   let wifiDiscovery = {status:'not_probed'}, wifiPairing = null;
   const monitorStatus = {checks:0, transientFailures:0, disconnects:0, lastReason:null};
   function delayReconnect() {
-    reconnectAfter = now() + Math.min(30000, 2000 * 2 ** Math.min(reconnectAttempts++, 4));
+    reconnectAfter = now() + reconnectDelay(reconnectAttempts++);
   }
   const prefs = device => getDevicePrefs(device.udid) || {};
   const stale = token => token !== generation || quitting;
-  const normalize = device => ({...device,
-    connection: device.connection === 'Wi-Fi' || device.connection_type === 'Network' ? 'Wi-Fi' : 'USB',
-  });
   const publishState = publish;
   // A manual pause is user intent, independent of late worker/UI status updates.
   publish = patch => {
@@ -148,7 +146,7 @@ function createSession({workerArgs, publish, getState, writeLog, getDevicePrefs 
               }
               if (token !== generation || quitting) return;
               if (server.exitCode !== null || server.signalCode) continue;
-              publish({phase: 'conectado', connectedAt:Date.now(), reconnecting:false, message: (wireless ? 'iPhone connected via Wi-Fi.' : 'iPhone connected via USB.') + displayWarning});
+              publish({phase: 'conectado', connectedAt:now(), reconnecting:false, message: (wireless ? 'iPhone connected via Wi-Fi.' : 'iPhone connected via USB.') + displayWarning});
               return;
             }
           }
@@ -211,13 +209,9 @@ function createSession({workerArgs, publish, getState, writeLog, getDevicePrefs 
     monitorStatus.checks++;
     // A missing Bonjour announcement alone does not imply the stream was lost.
     if (!health?.healthy) {
-      const reason = ['transport_closed','input_unresponsive','video_stalled'].includes(health?.reason)
-        ? health.reason : 'health_unavailable';
+      const {reason, transient} = healthFailure(health?.reason, ++healthFailures);
       monitorStatus.lastReason = reason;
-      // A short local HTTP/video stall must not kill a usable wireless tunnel.
-      // A closed transport or repeatedly failed HID is conclusive.
-      healthFailures++;
-      if (!['transport_closed','input_unresponsive'].includes(reason) && healthFailures < 3) {
+      if (transient) {
         monitorStatus.transientFailures++;
         publish({devices});
         return;
@@ -238,7 +232,7 @@ function createSession({workerArgs, publish, getState, writeLog, getDevicePrefs 
       publish({devices, transportPrompt:null});
       return;
     }
-    const policy = getState().recordingActive ? 'ask' : prefs(device).onUsbInsert;
+    const policy = transportPolicy('USB', prefs(device), getState().recordingActive);
     if (policy === 'switch') return start(cable);
     publish({devices, transportPrompt:policy === 'stay' ? null : 'USB'});
   }
@@ -246,49 +240,40 @@ function createSession({workerArgs, publish, getState, writeLog, getDevicePrefs 
   async function consider(devices) {
     if (lost) {
       // Reconnect only the same phone and transport. A new transport needs a decision.
-      const {device, recordingActive} = lost;
+      const {device} = lost;
       const candidate = devices.find(item => item.udid === device.udid);
-      const settings = prefs(device);
-      const reconnect = settings.autoReconnect !== false;
-      if (reconnect && device.connection === 'Wi-Fi' && now() < reconnectAfter) {
-        publish({devices});
-        return;
+      switch (recoveryAction(lost, candidate, prefs(device), now() < reconnectAfter)) {
+        case 'wait': return publish({devices});
+        case 'switch': return start(candidate, {skipDim:true});
+        case 'disconnect': return disconnect();
+        case 'ask':
+          return publish({phase:'seleccion', devices, transportPrompt:candidate.connection, reconnecting:false,
+            message:candidate.connection === 'USB' ? 'USB cable detected.' : 'USB disconnected. Wi-Fi is available.'});
+        case 'reconnect':
+          publish({devices});
+          return start(candidate, {skipDim:true, reconnecting:true});
+        case 'discover': break;
+        default: throw new Error('Unknown recovery action');
       }
-      if (candidate && candidate.connection !== device.connection) {
-        const policy = recordingActive ? 'ask'
-          : candidate.connection === 'USB' ? settings.onUsbInsert : settings.onUsbRemove;
-        if (policy === 'switch') return start(candidate, {skipDim:true});
-        if (policy === 'stay') return disconnect();
-        publish({phase:'seleccion', devices, transportPrompt:candidate.connection, reconnecting:false,
-          message:candidate.connection === 'USB' ? 'USB cable detected.' : 'USB disconnected. Wi-Fi is available.'});
-      } else if (candidate && reconnect) {
-        publish({devices});
-        await start(candidate, {skipDim:true, reconnecting:true});
-      } else if (!reconnect) {
-        await disconnect();
-      } else {
-        // Bonjour can disappear while a known paired address remains reachable.
-        // Authenticate that address before reusing it; never pair another phone.
-        if (device.connection === 'Wi-Fi' && net.isIP(device.hostname) && Number.isInteger(device.port)) {
-          const token = generation;
-          let verified;
-          try { verified = await workerResult(['verify-wifi', device.hostname, String(device.port), device.udid], 12000); }
-          catch { /* Keep the reconnect loop alive after a failed address probe. */ }
-          if (stale(token)) return;
-          if (verified?.device?.paired && verified.device.udid === device.udid) {
-            return start({...device, ...verified.device}, {skipDim:true, reconnecting:true});
-          }
-          delayReconnect();
+      // Bonjour can disappear while a known paired address remains reachable.
+      // Authenticate that address before reusing it; never pair another phone.
+      if (device.connection === 'Wi-Fi' && net.isIP(device.hostname) && Number.isInteger(device.port)) {
+        const token = generation;
+        let verified;
+        try { verified = await workerResult(['verify-wifi', device.hostname, String(device.port), device.udid], 12000); }
+        catch { /* Keep the reconnect loop alive after a failed address probe. */ }
+        if (stale(token)) return;
+        if (verified?.device?.paired && verified.device.udid === device.udid) {
+          return start({...device, ...verified.device}, {skipDim:true, reconnecting:true});
         }
-        publish({phase:'buscando', devices, transportPrompt:null, reconnecting:true, message:'Waiting for your iPhone to reconnect…'});
+        delayReconnect();
       }
+      publish({phase:'buscando', devices, transportPrompt:null, reconnecting:true, message:'Waiting for your iPhone to reconnect…'});
       return;
     }
     if (devices.length === 1) {
       const device = devices[0];
-      const settings = prefs(device);
-      const auto = device.connection === 'Wi-Fi' ? settings.autoConnectWifi === true : settings.autoConnectUsb !== false;
-      if (auto && !forgotten.has(device.udid)) {
+      if (canAutoConnect(device, prefs(device), forgotten)) {
         publish({devices});
         return connectDevice(device);
       }

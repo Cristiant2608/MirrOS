@@ -346,3 +346,38 @@ test('caches content crop detection across consecutive frames at the same resolu
     if (original.document === undefined) delete globalThis.document;
   }
 });
+
+test('Wi-Fi renders only newest complete software frame after restore and releases it on stop', async () => {
+  const original = {fetch:globalThis.fetch, createImageBitmap:globalThis.createImageBitmap, VideoFrame:globalThis.VideoFrame};
+  let sent = false, closed = 0, frames = 0, stop;
+  const decoded = [];
+  globalThis.VideoFrame = undefined;
+  globalThis.createImageBitmap = async blob => {
+    decoded.push(new Uint8Array(await blob.arrayBuffer())[0]);
+    return {width:16,height:16,close:()=>closed++};
+  };
+  globalThis.fetch = async () => ({ok:true,body:{getReader:()=>({
+    read:async () => {
+      if (sent) return {done:true};
+      sent = true;
+      return {done:false,value:Uint8Array.from([0,0,0,1,4,0,0,0,1,9])};
+    },
+    cancel:async()=>{},releaseLock(){},
+  })}});
+  try {
+    stop = startVideo({getContext:()=>({drawImage(){}})}, {
+      wireless:true, isMinimized:()=>true, forceSoftware:true,
+      onFrame:()=>frames++, onStatus(){}, onDimensions(){},
+    });
+    for (let i=0; i<20 && !decoded.length; i++) await tick();
+    assert.deepEqual(decoded, [9]);
+    assert.equal(frames, 0);
+    stop.flushPending();
+    assert.equal(frames, 1);
+    stop();
+    assert.equal(closed,1);
+  } finally {
+    stop?.();
+    Object.assign(globalThis, original);
+  }
+});

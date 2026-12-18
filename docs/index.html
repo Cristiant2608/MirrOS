@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MirrOS — iPhone Screen Mirroring &amp; USB Control for Windows, Linux, and Android (scrcpy for iOS)</title>
-  <meta name="description" content="MirrOS is the open-source iPhone screen mirroring, real-time audio streaming, screen recording, and USB HID control app for Windows, Linux, and Android ARM64 (scrcpy alternative for iOS 17.4+)." />
-  <meta name="keywords" content="MirrOS, iPhone Mirroring Linux, iPhone Mirroring Windows, iPhone Mirroring Android, scrcpy iOS, scrcpy for iPhone, ios-scrcpy, mirror iPhone to PC USB, mirror iPhone to Android tablet USB-C, control iPhone from Linux, control iPhone from Windows, pymobiledevice3, CoreDevice, HEVC WebCodecs, iOS 17.4, iOS 18" />
+  <title>MirrOS — Wireless Wi-Fi &amp; USB iPhone Screen Mirroring &amp; HID Control for Windows, Linux, and Android (scrcpy for iOS)</title>
+  <meta name="description" content="MirrOS is the open-source Wireless Wi-Fi and USB iPhone screen mirroring, real-time audio streaming, 60 FPS recording, Connection Center, Silent HID Dimming, and HID control app for Windows, Linux, and Android ARM64 (scrcpy alternative for iOS 17.4+)." />
+  <meta name="keywords" content="MirrOS, iPhone Mirroring Linux, iPhone Mirroring Windows, iPhone Mirroring Android, Wireless iPhone Mirroring Wi-Fi, scrcpy iOS, scrcpy for iPhone, ios-scrcpy, mirror iPhone to PC USB, mirror iPhone to Android tablet USB-C, control iPhone from Linux, control iPhone from Windows, pymobiledevice3, CoreDevice, HEVC WebCodecs, iOS 17.4, iOS 18" />
   <meta name="author" content="Cristian Torres" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://cristiant2608.github.io/mirros/" />
@@ -24,16 +24,16 @@
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="es_ES" />
   <meta property="og:url" content="https://cristiant2608.github.io/mirros/" />
-  <meta property="og:title" content="MirrOS — iPhone Screen Mirroring &amp; USB Control for Windows and Linux (scrcpy for iOS)" />
-  <meta property="og:description" content="60 FPS USB screen mirroring, real-time AAC-ELD audio, HID touch/keyboard control, screen recording, and bidirectional clipboard for iPhone on Windows &amp; Linux." />
+  <meta property="og:title" content="MirrOS — Wireless Wi-Fi &amp; USB iPhone Screen Mirroring for Windows, Linux &amp; Android (scrcpy for iOS)" />
+  <meta property="og:description" content="60 FPS Wireless Wi-Fi &amp; USB screen mirroring, Connection Center, Silent HID Dimming, real-time AAC-ELD audio, HID touch/keyboard control, screen recording, and bidirectional clipboard for iPhone." />
   <meta property="og:image" content="https://cristiant2608.github.io/mirros/screenshots/social-preview.png" />
   <meta property="og:image:width" content="1280" />
   <meta property="og:image:height" content="640" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="MirrOS — iPhone Screen Mirroring &amp; USB Control for Windows and Linux" />
-  <meta name="twitter:description" content="Open-source scrcpy-like experience for iOS 17.4+ &amp; iOS 18: 60 FPS HEVC video, audio, keyboard, Ctrl+C/Ctrl+V clipboard, screen recording, and floating phone view." />
+  <meta name="twitter:title" content="MirrOS — Wireless Wi-Fi &amp; USB iPhone Screen Mirroring for Windows, Linux &amp; Android" />
+  <meta name="twitter:description" content="Open-source scrcpy-like experience for iOS 17.4+: Wireless Wi-Fi + USB mirroring, Connection Center, Silent HID Dimming, 60 FPS HEVC video, audio, keyboard, clipboard, and recording." />
   <meta name="twitter:image" content="https://cristiant2608.github.io/mirros/screenshots/social-preview.png" />
 
   <!-- Schema.org JSON-LD: SoftwareApplication + FAQPage for Google Rich Results -->
@@ -47,22 +47,22 @@
         "alternateName": ["ios-scrcpy", "MirrOS iPhone Mirroring"],
         "operatingSystem": "Windows 10, Windows 11, Linux (Ubuntu, Debian, Arch, Fedora), Android 8.0+ (ARM64)",
         "applicationCategory": "UtilitiesApplication",
-        "softwareVersion": "1.6.0",
+        "softwareVersion": "1.6.3",
         "license": "https://opensource.org/licenses/MIT",
         "url": "https://cristiant2608.github.io/mirros/",
-        "downloadUrl": "https://github.com/Cristiant2608/mirros/releases/latest",
+        "downloadUrl": "https://github.com/Cristiant2608/MirrOS/releases/latest",
         "screenshot": "https://cristiant2608.github.io/mirros/screenshots/social-preview.png",
-        "description": "Open-source iPhone screen mirroring, real-time audio streaming, screen recording, and USB HID touch/keyboard control for Windows and Linux (scrcpy alternative for iOS 17.4+ and iOS 18).",
+        "description": "Open-source Wireless Wi-Fi and USB iPhone screen mirroring, real-time audio streaming, 60 FPS screen recording, Connection Center, Silent HID Dimming, and HID touch/keyboard control for Windows, Linux, and Android ARM64 (scrcpy alternative for iOS 17.4+).",
         "featureList": [
-          "60 FPS HEVC hardware video decoding via WebCodecs with PyAV software fallback",
-          "USB HID touch, swipe gestures, Control Center, Notification Center, and App Switcher",
+          "Wireless local Wi-Fi (RemotePairing) and USB 60 FPS HEVC hardware video decoding via WebCodecs with PyAV software fallback",
+          "Connection Center with multi-iPhone USB & Wi-Fi switcher, 1-click Wi-Fi enablement, and per-device saved presets",
+          "Silent HID Dimming (<0.6s physical OLED screen dim and exact hardware brightness restoration via HID Consumer keys, plus optional Reduce White Point)",
+          "HID touch, swipe gestures, Control Center, Notification Center, and App Switcher",
           "PC keyboard input with iOS shortcuts (Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z)",
           "Bidirectional clipboard sync for Unicode text and PNG images",
           "Real-time AAC-ELD audio streaming via AudioWorklet",
           "Built-in 60 FPS WebM/MP4 screen and audio recorder",
-          "Floating borderless phone mode, side-rail battery telemetry, and AOD Standby Mode",
-          "Opt-in Auto-Dim physical OLED screen (0% brightness + Reduce White Point via iOS Shortcuts)",
-          "Visual multi-iPhone USB switcher with local per-device saved presets"
+          "Floating borderless phone mode, side-rail battery telemetry, and AOD Standby Mode"
         ],
         "author": {
           "@type": "Person",
@@ -80,10 +80,10 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "How can I mirror and control my iPhone on Linux or Windows over USB like scrcpy?",
+            "name": "How can I mirror and control my iPhone on Linux, Windows, or Android over Wi-Fi or USB like scrcpy?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Download the portable MirrOS binary (.exe on Windows or .AppImage on Linux) or install the mirros CLI, connect your iPhone (iOS 17.4+) with a USB data cable, tap 'Trust This Computer', and enable Developer Mode in Settings > Privacy & Security."
+              "text": "Download MirrOS (.exe on Windows, .deb or .AppImage on Linux, or .apk on Android ARM64), connect your iPhone (iOS 17.4+) with a USB cable to pair and trust your computer, enable Developer Mode, and optionally click Enable Wi-Fi in the Connection Center for cable-free wireless mirroring."
             }
           },
           {
@@ -91,15 +91,15 @@
             "name": "Does MirrOS require Jailbreak, a Mac, or a paid Apple Developer account?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. MirrOS uses official iOS 17.4+ CoreDevice services over USB via pymobiledevice3. No jailbreak, no third-party iOS app, and no paid developer account is needed."
+              "text": "No. MirrOS uses official iOS 17.4+ CoreDevice services over USB and local Wi-Fi via pymobiledevice3. No jailbreak, no third-party iOS app, and no paid developer account is needed."
             }
           },
           {
             "@type": "Question",
-            "name": "Does MirrOS support mouse, keyboard, audio, and clipboard sync on iOS?",
+            "name": "How does Silent HID Dimming work?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. MirrOS provides USB HID touch/swipe control, PC keyboard typing (with Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z), real-time AAC-ELD audio playback, 60 FPS screen recording, and bidirectional text/image clipboard sharing."
+              "text": "MirrOS sends standard HID Consumer brightness keys to dim the physical iPhone OLED screen in under 0.6 seconds without opening Spotlight or leaving your app, and restores the exact previous hardware brightness level on disconnect—while keeping your PC stream at 100% brightness."
             }
           }
         ]
@@ -134,6 +134,10 @@
     }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
     .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
     header {
       position: sticky;
@@ -255,8 +259,116 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 14px;
+      gap: 12px;
       margin-bottom: 24px;
+    }
+    .os-status {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 0 auto 14px;
+      min-height: 22px;
+    }
+    .os-status strong {
+      color: var(--success);
+      font-weight: 600;
+    }
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin: 0 auto 20px;
+      text-align: left;
+    }
+    .download-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 18px 16px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      color: var(--text);
+      text-decoration: none;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .download-card:hover {
+      text-decoration: none;
+      transform: translateY(-2px);
+      background: #232e44;
+      border-color: rgba(125, 146, 255, 0.45);
+    }
+    .download-card.is-recommended {
+      background: linear-gradient(160deg, rgba(88, 112, 236, 0.24), rgba(29, 38, 56, 0.96) 65%);
+      border-color: var(--accent);
+      box-shadow: 0 12px 32px rgba(88, 112, 236, 0.28);
+    }
+    .download-card.is-recommended:hover {
+      background: linear-gradient(160deg, rgba(88, 112, 236, 0.32), rgba(35, 46, 68, 0.98) 65%);
+    }
+    .download-card-head {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rec-badge {
+      display: none;
+      align-self: flex-start;
+      padding: 2px 9px;
+      margin-bottom: 6px;
+      border-radius: 999px;
+      background: rgba(88, 211, 164, 0.16);
+      border: 1px solid rgba(88, 211, 164, 0.42);
+      color: var(--success);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .download-card.is-recommended .rec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .download-os {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .download-meta {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .download-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+    .download-card.is-recommended .download-cta {
+      background: var(--accent-strong);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(88, 112, 236, 0.38);
+    }
+    @media (max-width: 960px) {
+      .download-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 540px) {
+      .download-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .btn, .download-card { transition: none; }
+      .btn:hover, .download-card:hover { transform: none; }
     }
     .showcase {
       margin: 40px auto 64px;
@@ -381,6 +493,7 @@
         <span>MirrOS</span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
+        <a href="#downloads" data-en="Downloads" data-es="Descargas">Downloads</a>
         <a href="#features" data-en="Features" data-es="Características">Features</a>
         <a href="#screenshots" data-en="Screenshots" data-es="Capturas">Screenshots</a>
         <a href="#cli" data-en="Terminal / CLI" data-es="Terminal / CLI">Terminal / CLI</a>
@@ -390,29 +503,68 @@
       </nav>
       <div style="display:flex;gap:10px;align-items:center">
         <button id="lang-toggle" class="btn" type="button" style="padding:8px 13px;font-size:13px;cursor:pointer" aria-label="Switch language EN/ES">🇺🇸 EN / 🇪🇸 ES</button>
-        <a class="btn btn-primary" href="https://github.com/Cristiant2608/mirros/releases/latest" data-en="Download v1.6.0" data-es="Descargar v1.6.0">Download v1.6.0</a>
+        <a class="btn btn-primary" href="#downloads" data-en="Download v1.6.3" data-es="Descargar v1.6.3">Download v1.6.3</a>
       </div>
     </div>
   </header>
 
   <main id="top" class="container">
     <section class="hero">
-      <div class="pill"><i></i> Open Source · Windows x64, Linux x64 &amp; Android ARM64 · iOS 17.4+</div>
-      <h1 data-en="Mirror and Control Your iPhone over USB on Windows, Linux &amp; Android" data-es="Duplica la pantalla y controla tu iPhone por USB en Windows, Linux y Android">Mirror and Control Your iPhone over USB on Windows, Linux &amp; Android</h1>
-      <p class="subtitle" data-en="MirrOS is the open-source scrcpy-like experience for iOS: 60 FPS HEVC video, real-time audio, USB HID touch gestures, App Switcher multitasking, screen recording, keyboard, and bidirectional clipboard between your iPhone and Windows, Linux, or Android tablet/phone." data-es="MirrOS es la alternativa libre estilo scrcpy para iOS: transmite vídeo HEVC a 60 FPS, audio en tiempo real, gestos táctiles HID, multitarea de apps, grabación de pantalla, teclado y portapapeles bidireccional entre tu iPhone y Windows, Linux o tablet/teléfono Android.">
-        MirrOS is the open-source scrcpy-like experience for iOS: 60 FPS HEVC video, real-time audio, USB HID touch gestures, App Switcher multitasking, screen recording, keyboard, and bidirectional clipboard between your iPhone and Windows, Linux, or Android tablet/phone.
+      <div class="pill"><i></i> <span data-en="Open Source · Wireless Wi-Fi + USB · Windows, Linux &amp; Android · iOS 17.4+" data-es="Código Abierto · Wi-Fi Inalámbrico + USB · Windows, Linux y Android · iOS 17.4+">Open Source · Wireless Wi-Fi + USB · Windows, Linux &amp; Android · iOS 17.4+</span></div>
+      <h1 data-en="Mirror and Control Your iPhone over Wi-Fi or USB on Windows, Linux &amp; Android" data-es="Duplica y controla tu iPhone por Wi-Fi o USB en Windows, Linux y Android">Mirror and Control Your iPhone over Wi-Fi or USB on Windows, Linux &amp; Android</h1>
+      <p class="subtitle" data-en="MirrOS is the open-source scrcpy-like experience for iOS: Wireless local Wi-Fi &amp; USB 60 FPS HEVC video, Connection Center, Silent HID Dimming, real-time audio, HID touch gestures, 60 FPS recording, keyboard, and bidirectional clipboard." data-es="MirrOS es la alternativa libre estilo scrcpy para iOS: vídeo HEVC a 60 FPS por Wi-Fi local y USB, Centro de Conexiones, atenuación silenciosa por HID, audio en tiempo real, gestos táctiles, grabación a 60 FPS, teclado y portapapeles bidireccional.">
+        MirrOS is the open-source scrcpy-like experience for iOS: Wireless local Wi-Fi &amp; USB 60 FPS HEVC video, Connection Center, Silent HID Dimming, real-time audio, HID touch gestures, 60 FPS recording, keyboard, and bidirectional clipboard.
       </p>
 
-      <div class="cta-group">
-        <a class="btn btn-primary" href="https://github.com/Cristiant2608/mirros/releases/latest" data-en="Download for Windows (Portable .exe)" data-es="Descargar para Windows (.exe portátil)">
-          Download for Windows (Portable .exe)
-        </a>
-        <a class="btn" href="https://github.com/Cristiant2608/mirros/releases/latest" data-en="Download for Linux (.AppImage)" data-es="Descargar para Linux (.AppImage)">
-          Download for Linux (.AppImage)
-        </a>
-        <a class="btn" href="https://github.com/Cristiant2608/mirros" data-en="View on GitHub" data-es="Ver código en GitHub">
-          View on GitHub
-        </a>
+      <div id="downloads" aria-label="Downloads">
+        <p id="os-status" class="os-status" aria-live="polite" data-en="Choose your platform below (all builds include SHA-256 checksums):" data-es="Elige tu plataforma abajo (todas las descargas incluyen verificación SHA-256):">Choose your platform below (all builds include SHA-256 checksums):</p>
+
+        <div class="download-grid">
+          <a class="download-card" data-os="windows" href="https://github.com/Cristiant2608/MirrOS/releases/latest">
+            <div class="download-card-head">
+              <span class="rec-badge" data-en="Recommended for your OS" data-es="Recomendado para tu sistema">Recommended for your OS</span>
+              <span class="download-os" data-en="Windows x64" data-es="Windows x64">Windows x64</span>
+              <span class="download-meta" data-en="Portable .exe · Windows 10 &amp; 11" data-es=".exe portátil · Windows 10 y 11">Portable .exe · Windows 10 &amp; 11</span>
+            </div>
+            <span class="download-cta" data-en="Download .exe" data-es="Descargar .exe">Download .exe</span>
+          </a>
+
+          <a class="download-card" data-os="linux-deb" href="https://github.com/Cristiant2608/MirrOS/releases/latest">
+            <div class="download-card-head">
+              <span class="rec-badge" data-en="Recommended for your OS" data-es="Recomendado para tu sistema">Recommended for your OS</span>
+              <span class="download-os" data-en="Linux (Debian / Ubuntu)" data-es="Linux (Debian / Ubuntu)">Linux (Debian / Ubuntu)</span>
+              <span class="download-meta" data-en=".deb package · Ubuntu, Debian, Mint" data-es="Paquete .deb · Ubuntu, Debian, Mint">.deb package · Ubuntu, Debian, Mint</span>
+            </div>
+            <span class="download-cta" data-en="Download .deb" data-es="Descargar .deb">Download .deb</span>
+          </a>
+
+          <a class="download-card" data-os="linux-appimage" href="https://github.com/Cristiant2608/MirrOS/releases/latest">
+            <div class="download-card-head">
+              <span class="rec-badge" data-en="Recommended for your OS" data-es="Recomendado para tu sistema">Recommended for your OS</span>
+              <span class="download-os" data-en="Linux (AppImage)" data-es="Linux (AppImage)">Linux (AppImage)</span>
+              <span class="download-meta" data-en="Universal .AppImage · Arch, Fedora &amp; more" data-es=".AppImage universal · Arch, Fedora y más">Universal .AppImage · Arch, Fedora &amp; more</span>
+            </div>
+            <span class="download-cta" data-en="Download .AppImage" data-es="Descargar .AppImage">Download .AppImage</span>
+          </a>
+
+          <a class="download-card" data-os="android" href="https://github.com/Cristiant2608/MirrOS/releases/latest">
+            <div class="download-card-head">
+              <span class="rec-badge" data-en="Recommended for your OS" data-es="Recomendado para tu sistema">Recommended for your OS</span>
+              <span class="download-os" data-en="Android ARM64" data-es="Android ARM64">Android ARM64</span>
+              <span class="download-meta" data-en="Native .apk · Android 8.0+ USB-C" data-es=".apk nativo · Android 8.0+ USB-C">Native .apk · Android 8.0+ USB-C</span>
+            </div>
+            <span class="download-cta" data-en="Download .apk" data-es="Descargar .apk">Download .apk</span>
+          </a>
+        </div>
+
+        <div class="cta-group">
+          <a class="btn" href="https://github.com/Cristiant2608/MirrOS/releases" data-en="All Releases &amp; Checksums" data-es="Todas las versiones y SHA-256">
+            All Releases &amp; Checksums
+          </a>
+          <a class="btn" href="https://github.com/Cristiant2608/mirros" data-en="View on GitHub" data-es="Ver código en GitHub">
+            View on GitHub
+          </a>
+        </div>
       </div>
 
       <div class="showcase">
@@ -422,32 +574,32 @@
 
     <section id="features">
       <h2 data-en="Everything You Need to Use Your iPhone from Your PC" data-es="Todo lo que necesitas para usar tu iPhone desde el PC">Everything You Need to Use Your iPhone from Your PC</h2>
-      <p class="section-lead" data-en="Built to work without Jailbreak over the official iOS 17.4+ USB developer transport." data-es="Diseñado para funcionar sin Jailbreak sobre el transporte USB oficial de desarrollo de iOS 17.4+.">Built to work without Jailbreak over the official iOS 17.4+ USB developer transport.</p>
+      <p class="section-lead" data-en="Built to work without Jailbreak over official iOS 17.4+ USB and local Wi-Fi CoreDevice transports." data-es="Diseñado para funcionar sin Jailbreak sobre los transportes oficiales USB y Wi-Fi local de CoreDevice en iOS 17.4+.">Built to work without Jailbreak over official iOS 17.4+ USB and local Wi-Fi CoreDevice transports.</p>
 
       <div class="grid">
         <article class="card">
-          <h3 data-en="60 FPS HEVC Video + Software Fallback" data-es="Vídeo HEVC a 60 FPS + Respaldo por Software">60 FPS HEVC Video + Software Fallback</h3>
-          <p data-en="Leverages native Chromium WebCodecs HEVC hardware decoding with RVRA resolution-tier padding detection, and automatically switches to the PyAV software decoder (Economy, Balanced, Detail) when needed." data-es="Aprovecha la decodificación HEVC nativa de Chromium (WebCodecs) con detección de escalones RVRA y cambia automáticamente al decodificador por software PyAV con perfiles Económico, Equilibrado y Detalle.">Leverages native Chromium WebCodecs HEVC hardware decoding with RVRA resolution-tier padding detection, and automatically switches to the PyAV software decoder (Economy, Balanced, Detail) when needed.</p>
+          <h3 data-en="Wireless Wi-Fi &amp; 60 FPS USB Video" data-es="Wi-Fi Inalámbrico y Vídeo USB a 60 FPS">Wireless Wi-Fi &amp; 60 FPS USB Video</h3>
+          <p data-en="Mirror over local Wi-Fi (RemotePairing Bonjour + QUIC) or USB with native Chromium WebCodecs HEVC hardware decoding, RVRA resolution-tier padding detection, and automatic PyAV software fallback." data-es="Duplica por Wi-Fi local (RemotePairing Bonjour + QUIC) o USB con decodificación HEVC nativa por hardware (WebCodecs), detección RVRA y respaldo automático por software PyAV.">Mirror over local Wi-Fi (RemotePairing Bonjour + QUIC) or USB with native Chromium WebCodecs HEVC hardware decoding, RVRA resolution-tier padding detection, and automatic PyAV software fallback.</p>
         </article>
         <article class="card">
-          <h3 data-en="HID Touch, Edge Gestures &amp; Custom Pointer" data-es="Control Táctil, Gestos de Borde y Puntero">HID Touch, Edge Gestures &amp; Custom Pointer</h3>
-          <p data-en="Accurate normalized touch, long-press hold preservation, proportional mouse-wheel scrolling, 1-click Control Center, Notification Center, and Home gestures, plus a customizable cursor (arrow, circle, or dot)." data-es="Toques precisos, pulsación larga sostenida, desplazamiento con rueda vertical y horizontal, gestos directos para Notificaciones, Centro de Control e Inicio, y puntero visual personalizable.">Accurate normalized touch, long-press hold preservation, proportional mouse-wheel scrolling, 1-click Control Center, Notification Center, and Home gestures, plus a customizable cursor (arrow, circle, or dot).</p>
+          <h3 data-en="Connection Center &amp; Per-iPhone Presets" data-es="Centro de Conexiones y Perfiles por iPhone">Connection Center &amp; Per-iPhone Presets</h3>
+          <p data-en="Manage multiple USB and Wi-Fi iPhones from one panel: enable wireless mirroring in 1 click, switch cleanly between USB and Wi-Fi with confirmation, and keep saved per-device preferences." data-es="Gestiona varios iPhone por USB y Wi-Fi desde un solo panel: activa Wi-Fi en 1 clic, alterna entre USB y Wi-Fi con confirmación y guarda preferencias individuales por dispositivo.">Manage multiple USB and Wi-Fi iPhones from one panel: enable wireless mirroring in 1 click, switch cleanly between USB and Wi-Fi with confirmation, and keep saved per-device preferences.</p>
         </article>
         <article class="card">
-          <h3 data-en="App Switcher, Installed Apps &amp; Recording" data-es="Multitarea (App Switcher), Visor de Apps y Grabación">App Switcher, Installed Apps &amp; Recording</h3>
-          <p data-en="Open the iOS App Switcher with Ctrl+M or the toolbar button, browse and launch installed iPhone apps, and record 60 FPS video + audio (Ctrl+Shift+R) or PNG screenshots (Ctrl+P)." data-es="Abre el selector de aplicaciones con Ctrl+M, consulta y abre aplicaciones instaladas en tu iPhone, y graba vídeo + audio a 60 FPS (Ctrl+Shift+R) o capturas PNG (Ctrl+P).">Open the iOS App Switcher with Ctrl+M or the toolbar button, browse and launch installed iPhone apps, and record 60 FPS video + audio (Ctrl+Shift+R) or PNG screenshots (Ctrl+P).</p>
+          <h3 data-en="Silent HID Dimming, Floating Phone &amp; AOD" data-es="Atenuación Silenciosa HID, Modo Flotante y AOD">Silent HID Dimming, Floating Phone &amp; AOD</h3>
+          <p data-en="Dim the physical OLED screen in under 0.6s via HID Consumer keys without opening Spotlight or leaving your app, with exact hardware brightness restoration on disconnect (plus optional Reduce White Point), Floating Phone, and AOD Standby." data-es="Atenúa la pantalla física OLED en menos de 0,6 s mediante teclas HID sin abrir Spotlight ni salir de tu app, con restauración exacta del brillo por hardware al desconectar (más Punto Blanco opcional), Modo Flotante y AOD.">Dim the physical OLED screen in under 0.6s via HID Consumer keys without opening Spotlight or leaving your app, with exact hardware brightness restoration on disconnect (plus optional Reduce White Point), Floating Phone, and AOD Standby.</p>
+        </article>
+        <article class="card">
+          <h3 data-en="HID Touch, Edge Gestures &amp; App Switcher" data-es="Control Táctil HID, Gestos y Multitarea">HID Touch, Edge Gestures &amp; App Switcher</h3>
+          <p data-en="Accurate normalized touch, long-press hold preservation, proportional mouse-wheel scrolling, 1-click Control Center, Notification Center, and App Switcher (Ctrl+M), installed apps launcher, and customizable cursor." data-es="Toques precisos, pulsación larga sostenida, desplazamiento proporcional con rueda, accesos directos a Notificaciones, Centro de Control y App Switcher (Ctrl+M), lanzador de apps instaladas y puntero personalizable.">Accurate normalized touch, long-press hold preservation, proportional mouse-wheel scrolling, 1-click Control Center, Notification Center, and App Switcher (Ctrl+M), installed apps launcher, and customizable cursor.</p>
         </article>
         <article class="card">
           <h3 data-en="PC Keyboard &amp; Bidirectional Clipboard" data-es="Teclado del PC y Portapapeles Bidireccional">PC Keyboard &amp; Bidirectional Clipboard</h3>
-          <p data-en="Type directly from your PC keyboard with iOS editing shortcuts (Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z) and transfer Unicode text or PNG images in both directions between PC and iPhone." data-es="Escribe directamente desde el teclado de tu ordenador con atajos nativos de iOS (Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z) y transfiere texto Unicode o imágenes PNG en ambos sentidos.">Type directly from your PC keyboard with iOS editing shortcuts (Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z) and transfer Unicode text or PNG images in both directions between PC and iPhone.</p>
+          <p data-en="Type directly from your PC keyboard with native iOS shortcuts (Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z), drag-and-drop images or links, and transfer Unicode text or PNG images in both directions." data-es="Escribe desde el teclado de tu ordenador con atajos nativos de iOS (Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z), arrastra imágenes o enlaces y transfiere texto Unicode o PNG en ambos sentidos.">Type directly from your PC keyboard with native iOS shortcuts (Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z), drag-and-drop images or links, and transfer Unicode text or PNG images in both directions.</p>
         </article>
         <article class="card">
-          <h3 data-en="Real-Time AAC-ELD Audio &amp; Live Camera" data-es="Audio AAC-ELD en Tiempo Real y Cámara en Vivo">Real-Time AAC-ELD Audio &amp; Live Camera</h3>
-          <p data-en="Stream iPhone audio to your PC with an adaptive low-latency AudioWorklet buffer, and use the iPhone Camera &amp; Microphone seamlessly via the DVT live viewfinder bypass." data-es="Escucha el sonido del iPhone en el PC con una cola AudioWorklet adaptable de baja latencia y usa la Cámara y el Micrófono del iPhone mediante el visor DVT en directo.">Stream iPhone audio to your PC with an adaptive low-latency AudioWorklet buffer, and use the iPhone Camera &amp; Microphone seamlessly via the DVT live viewfinder bypass.</p>
-        </article>
-        <article class="card">
-          <h3 data-en="Floating Phone, Auto-Dim OLED &amp; Standby" data-es="Teléfono Flotante, Auto-Dim OLED y Reposo">Floating Phone, Auto-Dim OLED &amp; Standby</h3>
-          <p data-en="Launch in a borderless Floating Phone window with side-rail battery telemetry, AOD Standby, and opt-in Auto-Dim OLED (0% brightness + Reduce White Point via iOS Shortcuts) while keeping 100% PC stream brightness." data-es="Abre una ventana flotante sin bordes con batería en la barra lateral, Modo AOD / Reposo y Auto-Dim OLED opcional (0% de brillo + Reducir punto blanco con Atajos de iOS) manteniendo el 100% de brillo en el PC.">Launch in a borderless Floating Phone window with side-rail battery telemetry, AOD Standby, and opt-in Auto-Dim OLED (0% brightness + Reduce White Point via iOS Shortcuts) while keeping 100% PC stream brightness.</p>
+          <h3 data-en="AAC-ELD Audio, Recording &amp; Live Camera" data-es="Audio AAC-ELD, Grabación y Cámara en Vivo">AAC-ELD Audio, Recording &amp; Live Camera</h3>
+          <p data-en="Stream iPhone audio with an adaptive low-latency AudioWorklet buffer, record 60 FPS WebM/MP4 video + audio (Ctrl+Shift+R) or PNG screenshots (Ctrl+P), and use the iPhone Camera via DVT live viewfinder bypass." data-es="Escucha el audio del iPhone con AudioWorklet de baja latencia, graba vídeo + audio a 60 FPS en WebM/MP4 (Ctrl+Shift+R) o capturas PNG (Ctrl+P) y usa la Cámara del iPhone mediante el visor DVT en directo.">Stream iPhone audio with an adaptive low-latency AudioWorklet buffer, record 60 FPS WebM/MP4 video + audio (Ctrl+Shift+R) or PNG screenshots (Ctrl+P), and use the iPhone Camera via DVT live viewfinder bypass.</p>
         </article>
       </div>
     </section>
@@ -538,16 +690,16 @@ mirros --app-switcher</code></pre>
       <h2 data-en="Frequently Asked Questions (FAQ)" data-es="Preguntas frecuentes (FAQ)">Frequently Asked Questions (FAQ)</h2>
       <div class="faq-list">
         <div class="faq-item">
-          <h3 data-en="How can I mirror and control an iPhone on Windows or Linux like scrcpy?" data-es="¿Cómo duplicar y controlar un iPhone en Windows o Linux como scrcpy?">How can I mirror and control an iPhone on Windows or Linux like scrcpy?</h3>
-          <p data-en="Download the portable MirrOS executable (.exe on Windows or .AppImage on Linux), connect your iPhone with a USB data cable, tap 'Trust This Computer', and enable Developer Mode in Settings → Privacy &amp; Security. On Windows you need Apple Mobile Device Service (included with Apple Devices or iTunes) and on Linux the usbmuxd service." data-es="Descarga el ejecutable portátil de MirrOS (.exe en Windows o .AppImage en Linux), conecta tu iPhone con un cable USB de datos, acepta «Confiar en este ordenador» y activa el Modo Desarrollador en Ajustes → Privacidad y seguridad. En Windows necesitas Apple Mobile Device Service y en Linux el servicio usbmuxd.">Download the portable MirrOS executable (.exe on Windows or .AppImage on Linux), connect your iPhone with a USB data cable, tap 'Trust This Computer', and enable Developer Mode in Settings → Privacy &amp; Security. On Windows you need Apple Mobile Device Service (included with Apple Devices or iTunes) and on Linux the usbmuxd service.</p>
+          <h3 data-en="How can I mirror and control an iPhone on Windows, Linux, or Android over Wi-Fi or USB?" data-es="¿Cómo duplicar y controlar un iPhone en Windows, Linux o Android por Wi-Fi o USB?">How can I mirror and control an iPhone on Windows, Linux, or Android over Wi-Fi or USB?</h3>
+          <p data-en="Download MirrOS (.exe on Windows, .deb or .AppImage on Linux, or .apk on Android ARM64), connect your iPhone with a USB cable to pair and tap 'Trust This Computer', enable Developer Mode in Settings → Privacy &amp; Security, and optionally click Enable Wi-Fi in the Connection Center for cable-free wireless mirroring." data-es="Descarga MirrOS (.exe en Windows, .deb o .AppImage en Linux, o .apk en Android ARM64), conecta tu iPhone con un cable USB para emparejar y aceptar «Confiar en este ordenador», activa el Modo Desarrollador en Ajustes → Privacidad y seguridad y, si quieres, pulsa Habilitar Wi-Fi en el Centro de Conexiones para usarlo sin cables.">Download MirrOS (.exe on Windows, .deb or .AppImage on Linux, or .apk on Android ARM64), connect your iPhone with a USB cable to pair and tap 'Trust This Computer', enable Developer Mode in Settings → Privacy &amp; Security, and optionally click Enable Wi-Fi in the Connection Center for cable-free wireless mirroring.</p>
         </div>
         <div class="faq-item">
           <h3 data-en="Does MirrOS require Jailbreak or installing a third-party app on the iPhone?" data-es="¿Necesita Jailbreak o instalar una app de terceros en el iPhone?">Does MirrOS require Jailbreak or installing a third-party app on the iPhone?</h3>
-          <p data-en="No. MirrOS uses the built-in developer services in iOS 17.4+ and iOS 18 via pymobiledevice3, requiring no Jailbreak, no third-party iOS app, and no paid Apple Developer account." data-es="No. MirrOS utiliza los servicios de desarrollo integrados en iOS 17.4+ e iOS 18 mediante pymobiledevice3, sin requerir Jailbreak ni cuentas de desarrollador de pago.">No. MirrOS uses the built-in developer services in iOS 17.4+ and iOS 18 via pymobiledevice3, requiring no Jailbreak, no third-party iOS app, and no paid Apple Developer account.</p>
+          <p data-en="No. MirrOS uses the built-in developer services in iOS 17.4+ and iOS 18 over USB and local Wi-Fi via pymobiledevice3, requiring no Jailbreak, no third-party iOS app, and no paid Apple Developer account." data-es="No. MirrOS utiliza los servicios de desarrollo integrados en iOS 17.4+ e iOS 18 por USB y Wi-Fi local mediante pymobiledevice3, sin requerir Jailbreak, apps de terceros ni cuentas de desarrollador de pago.">No. MirrOS uses the built-in developer services in iOS 17.4+ and iOS 18 over USB and local Wi-Fi via pymobiledevice3, requiring no Jailbreak, no third-party iOS app, and no paid Apple Developer account.</p>
         </div>
         <div class="faq-item">
-          <h3 data-en="How do I switch the language between English and Spanish?" data-es="¿Cómo cambio el idioma entre Inglés y Español?">How do I switch the language between English and Spanish?</h3>
-          <p data-en="Both the MirrOS app and this website start in English by default and include a 1-click EN / ES language toggle in the header, floating toolbar, and Appearance settings." data-es="Tanto la aplicación MirrOS como este sitio web inician en Inglés por defecto e incluyen un botón EN / ES en la barra superior, los controles flotantes y la pestaña Apariencia.">Both the MirrOS app and this website start in English by default and include a 1-click EN / ES language toggle in the header, floating toolbar, and Appearance settings.</p>
+          <h3 data-en="How does Silent HID Dimming work?" data-es="¿Cómo funciona la atenuación silenciosa por HID?">How does Silent HID Dimming work?</h3>
+          <p data-en="MirrOS sends standard HID Consumer brightness keys to dim the physical iPhone OLED display in under 0.6 seconds without opening Spotlight or leaving your current app, and automatically restores the exact previous hardware brightness level when you disconnect." data-es="MirrOS envía teclas estándar HID Consumer de brillo para atenuar la pantalla física OLED del iPhone en menos de 0,6 segundos sin abrir Spotlight ni salir de tu app actual, y restaura automáticamente el nivel exacto de brillo por hardware al desconectar.">MirrOS sends standard HID Consumer brightness keys to dim the physical iPhone OLED display in under 0.6 seconds without opening Spotlight or leaving your current app, and automatically restores the exact previous hardware brightness level when you disconnect.</p>
         </div>
       </div>
     </section>
@@ -572,6 +724,48 @@ mirros --app-switcher</code></pre>
       let lang = params.get('lang') === 'es' ? 'es' : (localStorage.getItem('mirros_site_lang') === 'es' ? 'es' : 'en');
       const btn = document.getElementById('lang-toggle');
       const docsLink = document.getElementById('docs-link');
+      const osStatus = document.getElementById('os-status');
+
+      function detectOS() {
+        const ua = navigator.userAgent || '';
+        const uad = navigator.userAgentData;
+        const platform = (uad && uad.platform) || navigator.platform || '';
+        if (/android/i.test(ua) || /android/i.test(platform)) return 'android';
+        if (/win/i.test(platform) || /windows/i.test(ua)) return 'windows';
+        if (/linux|x11/i.test(platform) || /linux/i.test(ua)) {
+          if (/ubuntu|debian|mint|pop!_os|elementary|kali|raspbian|zorin/i.test(ua)) return 'linux-deb';
+          return 'linux-appimage';
+        }
+        return null;
+      }
+
+      const OS_LABELS = {
+        windows: { en: 'Windows x64 (Portable .exe)', es: 'Windows x64 (.exe portátil)' },
+        'linux-deb': { en: 'Linux Debian / Ubuntu (.deb)', es: 'Linux Debian / Ubuntu (.deb)' },
+        'linux-appimage': { en: 'Linux (.AppImage)', es: 'Linux (.AppImage)' },
+        android: { en: 'Android ARM64 (.apk)', es: 'Android ARM64 (.apk)' }
+      };
+
+      const detectedOS = detectOS();
+      if (detectedOS) {
+        const card = document.querySelector('.download-card[data-os="' + detectedOS + '"]');
+        if (card) {
+          card.classList.add('is-recommended');
+          card.setAttribute('aria-current', 'true');
+        }
+      }
+
+      function renderOsStatus() {
+        if (!osStatus || !detectedOS || !OS_LABELS[detectedOS]) return;
+        const label = OS_LABELS[detectedOS][lang];
+        osStatus.textContent = '';
+        const prefix = document.createTextNode(lang === 'es' ? 'Recomendado para tu sistema: ' : 'Recommended for your system: ');
+        const strong = document.createElement('strong');
+        strong.textContent = label;
+        osStatus.appendChild(prefix);
+        osStatus.appendChild(strong);
+      }
+
       function applyLang(next) {
         lang = next === 'es' ? 'es' : 'en';
         document.documentElement.lang = lang;
@@ -584,8 +778,14 @@ mirros --app-switcher</code></pre>
             ? 'https://github.com/Cristiant2608/mirros/blob/main/README.es.md'
             : 'https://github.com/Cristiant2608/mirros/blob/main/README.md';
         }
+        renderOsStatus();
       }
-      if (lang === 'es') applyLang('es');
+
+      if (lang === 'es') {
+        applyLang('es');
+      } else {
+        renderOsStatus();
+      }
       if (btn) {
         btn.addEventListener('click', () => applyLang(lang === 'en' ? 'es' : 'en'));
       }

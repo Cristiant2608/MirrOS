@@ -2,6 +2,11 @@ import {iosScrcpyHevcDimensions} from '../../src/mirros/assets/hevc_dimensions.j
 import {frameRotation} from './orientation.js';
 import {PacketAssembler} from './packets.mjs';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+function* latestPacket(packets) {
+  let latest;
+  for (const packet of packets) latest = packet;
+  if (latest) yield latest;
+}
 const DET_H = 344;
 const RVRA_TIERS = [
   [720, 1280],
@@ -82,7 +87,7 @@ export function decodeYuvFramePacket(packet, VideoFrameCtor = globalThis.VideoFr
     timestamp: timestampUs,
   });
 }
-export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation = () => {}, onMode = () => {}, quality = 'balanced', forceSoftware = false}) {
+export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation = () => {}, onMode = () => {}, quality = 'balanced', forceSoftware = false, wireless = false, isMinimized = () => false}) {
   const abort = new AbortController();
   let decoder, pending, lastFrame, raf, renderTimer = null, disposed = false, frames = 0, errors = 0, software = forceSoftware, yuvAvailable = true, orientation = 'portrait', rotation = 0, manualAngle = null, lockW = 0, lockH = 0;
   let cropCache = {fw: 0, fh: 0, srcW: 0, srcH: 0, checkedAt: -Infinity};
@@ -138,10 +143,16 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
       frames++; onFrame(frames);
     } finally { lastFrame?.close(); lastFrame = frame; }
   };
+  // HEVC deltas depend on earlier frames. Keep decoding, but coalesce
+  // canvas work while hidden and flush the most recent image on restore.
   const output = frame => {
     if (disposed) { frame.close(); return; }
     pending?.close();
     pending = frame;
+    if (isMinimized()) {
+      if (!raf && !renderTimer) renderTimer = setTimeout(render, 500);
+      return;
+    }
     if (!raf && !renderTimer) {
       if (typeof requestAnimationFrame === 'function') {
         raf = requestAnimationFrame(render);
@@ -176,7 +187,10 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
           while (!disposed) {
             const {done,value} = await reader.read();if (done) break;
             if (disposed) break;
-            for (const packet of packets.push(value)) {
+            // Software frames are independent. Avoid decoding stale frames
+            // when a congested connection delivers a burst in a single read.
+            const batch = packets.push(value);
+            for (const packet of wireless || isMinimized() ? latestPacket(batch) : batch) {
               if (usingYuv) {
                 let frame;
                 try {
@@ -244,7 +258,10 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
               continue;
             }
             if (decoder.state !== 'configured') continue;
-            if (decoder.decodeQueueSize > 32 && type === 1) {
+            // Recover at a keyframe rather than carrying half a second of
+            // decoder backlog through every subsequent gesture over Wi-Fi.
+            const queueLimit = !wireless ? 32 : quality === 'economy' ? 8 : quality === 'detail' ? 24 : 16;
+            if (decoder.decodeQueueSize > queueLimit && type === 1) {
               const now = performance.now();
               if (now - lastPliAt > 800) {
                 lastPliAt = now;
@@ -269,6 +286,7 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
   }
   run();
   const stop = () => { if (disposed) return; disposed = true; abort.abort(); if (raf) cancelAnimationFrame(raf); if (renderTimer) clearTimeout(renderTimer); pending?.close(); pending = null; lastFrame?.close(); lastFrame = null; try { decoder?.close(); } catch {} };
+  stop.flushPending = () => { if (!disposed && pending) render(); };
   stop.setOrientation = value => { manualAngle = null; orientation = value; cropCache.checkedAt = -Infinity; if (lastFrame && !disposed) draw(lastFrame); };
   stop.rotateView = () => { manualAngle = (rotation + 90) % 360; cropCache.checkedAt = -Infinity; if (lastFrame && !disposed) draw(lastFrame); };
   return stop;
