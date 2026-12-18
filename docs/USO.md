@@ -180,7 +180,7 @@ transferencias manuales quedan en el apartado desplegable de Portapapeles.
 
 Con el transporte USB actual (`CoreDevice`), iOS no ofrece una API para apagar por completo el panel físico manteniendo vivos los toques y la captura: al bloquear el iPhone, iOS detiene la transmisión.
 
-El [motor utilizado](https://github.com/doronz88/pymobiledevice3/blob/v11.77.0/pymobiledevice3/remote/core_device/screen_stream.py)
+El [motor utilizado](https://github.com/doronz88/pymobiledevice3/blob/v11.78.1/pymobiledevice3/remote/core_device/screen_stream.py)
 mantiene despierto el dispositivo para evitar que se detenga la captura.
 [Duplicación del iPhone de Apple](https://support.apple.com/es-co/120421)
 permite usar un iPhone bloqueado desde un Mac compatible, mediante otra tecnología;

@@ -1,7 +1,7 @@
 MirrOS — Windows y Linux
 
 Interfaz de escritorio y modificaciones del proyecto: licencia MIT, Cristian Torres.
-Backend: pymobiledevice3 11.77.0, licencia GPL-3.0.
+Backend: pymobiledevice3 11.78.1, licencia GPL-3.0.
 https://github.com/doronz88/pymobiledevice3
 
 Electron, React y las demás dependencias conservan sus respectivas licencias.
