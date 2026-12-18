@@ -43,7 +43,8 @@ async function downloadUpdate(asset, directory, {fetchRequest = fetch, onProgres
   const response = await fetchRequest(asset.browser_download_url,{headers,signal:AbortSignal.timeout(30*60*1000)});
   if (!response.ok || !response.body) throw new Error('Could not download the update.');
   const digest = createHash('sha256');let size = 0, lastProgress = -1;
-  const handle = await fs.open(file,'w');
+  await fs.rm(file, {force:true});
+  const handle = await fs.open(file,'wx',0o600);
   try {
     for await (const chunk of response.body) {
       size += chunk.length;
@@ -62,7 +63,7 @@ function portableTarget(platform, env = process.env) {
 }
 const psQuote = value => "'" + value.replaceAll("'","''") + "'";
 const shQuote = value => "'" + value.replaceAll("'","'\\''") + "'";
-function installerScript({platform,target,download,pid,log,hash}) {
+function installerScript({platform,target,download,pid,log,hash,managed = false}) {
   if (!Number.isInteger(pid) || pid <= 0) throw new Error('Invalid update process ID.');
   if (platform === 'win32') return `$ErrorActionPreference='Stop'
 $target=${psQuote(target)}
@@ -79,7 +80,7 @@ try {
     try {if(Test-Path -LiteralPath $backup){Remove-Item -LiteralPath $backup -Force};Move-Item -LiteralPath $target -Destination $backup;$pending=$false}
     catch {if((Get-Date)-gt $limit){throw};Start-Sleep -Milliseconds 500}
   }
-  try {Copy-Item -LiteralPath $download -Destination $target;Start-Process -FilePath $target -WindowStyle Hidden}
+  try {Copy-Item -LiteralPath $download -Destination $target;Start-Process -FilePath $target}
   catch {if(Test-Path -LiteralPath $target){Remove-Item -LiteralPath $target -Force};Move-Item -LiteralPath $backup -Destination $target;throw}
 } catch {$_ | Out-File -LiteralPath ${psQuote(log)} -Encoding utf8}
 `;
@@ -91,24 +92,33 @@ backup="$target.mirros-previous"
 count=0
 while kill -0 ${pid} 2>/dev/null; do count=$((count+1)); [ "$count" -lt 180 ] || exit 1; sleep .5; done
 exec 2>${shQuote(log)}
-${hash ? `actual="$(sha256sum -- "$download")"; if [ "\${actual%% *}" != ${shQuote(hash)} ]; then echo 'Update hash changed' >&2; exit 1; fi` : ''}
-cp -- "$download" "$target.mirros-new" || exit 1
-chmod +x "$target.mirros-new" || exit 1
-mv -f -- "$target" "$backup" || exit 1
-if mv -- "$target.mirros-new" "$target"; then "$target" >/dev/null 2>&1 &
-else mv -- "$backup" "$target"; exit 1; fi
+stage="$(mktemp -- "$target.new.XXXXXXXX")" || exit 1
+trap 'rm -f -- "$stage"' EXIT
+cp -- "$download" "$stage" || exit 1
+${hash ? `actual="$(sha256sum < "$stage")"; if [ "\${actual%% *}" != ${shQuote(hash)} ]; then echo 'Update hash changed' >&2; exit 1; fi` : ''}
+chmod 755 "$stage" || exit 1
+${managed ? 'if [ -e "$target" ]; then echo "Destination exists" >&2; exit 1; fi' : 'mv -f -- "$target" "$backup" || exit 1'}
+if mv -- "$stage" "$target"; then env -u APPIMAGE -u APPDIR -u ELECTRON_RUN_AS_NODE "$target" >/dev/null 2>&1 &
+else ${managed ? '' : 'mv -- "$backup" "$target";'} exit 1; fi
 `;
 }
-async function prepareInstaller({platform = process.platform, target, download, directory, pid = process.pid, hash}) {
+async function prepareInstaller({platform = process.platform, target, download, directory, pid = process.pid, hash, managed = false}) {
   if (!/^[a-f\d]{64}$/i.test(hash || '')) throw new Error('Missing update checksum.');
   hash = hash.toLowerCase();
   if (portableTarget(platform,platform === 'win32' ? {PORTABLE_EXECUTABLE_FILE:target} : {APPIMAGE:target}) !== target) throw new Error('Open the portable EXE or AppImage directly to update this copy.');
-  const stat = await fs.lstat(target);
-  if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('The executable target must be a regular file.');
-  await fs.access(target,fs.constants.W_OK);
+  if (managed) {
+    if (platform !== 'linux') throw new Error('Unsupported installation.');
+    await fs.lstat(target).then(() => { throw new Error('Destination exists.'); }, error => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+  } else {
+    const stat = await fs.lstat(target);
+    if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('The executable target must be a regular file.');
+    await fs.access(target,fs.constants.W_OK);
+  }
   await fs.access(path.dirname(target),fs.constants.W_OK);
   const file = path.join(directory,platform === 'win32' ? 'install-update.ps1' : 'install-update.sh');
-  await fs.writeFile(file,(platform === 'win32' ? '\uFEFF' : '') + installerScript({platform,target,download,pid,hash,log:path.join(directory,'install-update.log')}),'utf8');
+  await fs.writeFile(file,(platform === 'win32' ? '\uFEFF' : '') + installerScript({platform,target,download,pid,hash,managed,log:path.join(directory,'install-update.log')}),'utf8');
   return () => new Promise((resolve, reject) => {
     const command = platform === 'win32' ? 'powershell.exe' : '/bin/sh';
     const args = platform === 'win32' ? ['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',file] : [file];

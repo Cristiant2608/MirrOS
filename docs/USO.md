@@ -1,4 +1,4 @@
-# Guía de uso — MirrOS 1.6.0
+# Guía de uso — MirrOS
 
 [English Version (USAGE.md)](USAGE.md)
 
@@ -104,7 +104,11 @@ Si quitaste el cable antes, el ordenador ya no puede garantizar que el iPhone re
 
 ![Comprobación de actualizaciones](screenshots/actualizaciones.png)
 
-Ayuda → Buscar actualizaciones consulta el repositorio oficial. Cuando hay una publicación nueva para tu sistema, pulsa Descargar y después Reiniciar y actualizar. Mirros comprueba tamaño y SHA-256, termina la sesión y conserva una copia del ejecutable anterior con extensión `.mirros-previous`.
+En **Ayuda → Actualizaciones**, comprueba la versión instalada. Pulsa **Descargar** y, cuando termine la verificación, **Reiniciar y actualizar**. Guarda cualquier grabación antes de reiniciar. La sesión del iPhone se cerrará. Si sales antes de instalar, MirrOS volverá a verificar el archivo al consultar GitHub y lo reutilizará si sigue siendo la última versión.
+
+- **EXE portátil y AppImage**. Guarda el ejecutable en una carpeta donde puedas escribir. MirrOS conserva una copia anterior con la extensión `.mirros-previous`.
+- **Lanzador de Linux de setup.sh**. Al aceptar la actualización, el lanzador usará el AppImage oficial guardado en `~/.local/opt/mirros/MirrOS.AppImage`. Puedes seguir usando `pnpm start` para desarrollo.
+- **Paquetes del sistema**. Actualiza con el gestor de paquetes o descarga el paquete de tu distribución desde **Ver descargas oficiales**.
 
 Una modificación en `main` necesita un paquete publicado para actualizar un EXE o AppImage. El flujo de publicación lo genera al crear una etiqueta vVERSION del código integrado en main, después de aprobar las comprobaciones de ambas plataformas. No se instala código de una rama de trabajo sobre un ejecutable.
 

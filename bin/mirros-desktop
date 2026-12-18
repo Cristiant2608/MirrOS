@@ -10,6 +10,12 @@ while [ -h "$SOURCE" ]; do
 done
 SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")/.." && pwd)"
 
+# Keep the source checkout intact when switching to the official desktop release.
+APPIMAGE_PATH="$HOME/.local/opt/mirros/MirrOS.AppImage"
+if [ -x "$APPIMAGE_PATH" ]; then
+    exec env -u ELECTRON_RUN_AS_NODE "$APPIMAGE_PATH" "$@"
+fi
+export MIRROS_DESKTOP_LAUNCHER=1
 if [ -x "$SCRIPT_DIR/node_modules/electron/dist/electron" ] && [ -f "$SCRIPT_DIR/src/mirros/web/index.html" ]; then
     exec "$SCRIPT_DIR/node_modules/electron/dist/electron" "$SCRIPT_DIR" "$@"
 elif [ -x "$SCRIPT_DIR/node_modules/.bin/electron" ] && [ -f "$SCRIPT_DIR/src/mirros/web/index.html" ]; then
