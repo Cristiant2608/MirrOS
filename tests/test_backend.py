@@ -143,7 +143,8 @@ class BackendContractTests(unittest.TestCase):
         from mirros.adapter import check_backend_contract
         from unittest.mock import patch
         module = SimpleNamespace(ScreenStreamServer=SimpleNamespace(), VIEWER_JS_TEMPLATE=b'changed')
-        with patch('mirros.adapter.version', return_value='11.72.1'):
+        from mirros._versions import MOBILE_VERSION
+        with patch('mirros.adapter.version', return_value=MOBILE_VERSION):
             with self.assertRaisesRegex(RuntimeError, 'contrato'):
                 check_backend_contract(module)
 

@@ -50,7 +50,7 @@ flowchart LR
 - `video.py` y `audio.py`: códecs y alternativa de decodificación por software con perfiles (`economy`, `balanced`, `detail`). El streaming por
   software también depende del contrato privado de suscriptores del backend fijado.
 
-El backend está fijado a 11.72.1. El adaptador comprueba la versión y los métodos requeridos
+El backend está fijado a 11.78.1. El adaptador comprueba la versión y los métodos requeridos
 antes de modificar clases. Una actualización de esa dependencia exige revisar
 además los campos privados de las sesiones, no solo que las importaciones funcionen.
 

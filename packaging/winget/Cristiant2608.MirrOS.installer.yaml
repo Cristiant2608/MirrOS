@@ -1,12 +1,12 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 PackageIdentifier: Cristiant2608.MirrOS
-PackageVersion: 1.5.0
+PackageVersion: 1.6.2
 InstallerType: portable
 Commands:
   - mirros
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/Cristiant2608/MirrOS/releases/download/v1.5.0/Mirros-1.5.0-Windows.exe
-    InstallerSha256: ADF0F3DA7E9BC0E6429192F5808152CB3071943775224287F4198A2CC5250C75
+    InstallerUrl: https://github.com/Cristiant2608/MirrOS/releases/download/v1.6.2/Mirros-1.6.2-Windows.exe
+    InstallerSha256: E1214EE25BFA731E6D1AE1F6235479FD259545C06013E6121C0339DA8264D17C
 ManifestType: installer
 ManifestVersion: 1.6.0

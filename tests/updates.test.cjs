@@ -65,3 +65,68 @@ test('native installer replaces a harmless fixture, keeps backup and rejects cha
     }finally{await new Promise(r=>setTimeout(r,300));await fs.rm(directory,{recursive:true,force:true,maxRetries:10,retryDelay:200});}
   }
 });
+
+const {createUpdateManager, cachedFile} = require('../desktop/update-manager.cjs');
+async function updateFixture(t, options = {}) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(),'mirros-updater-'));
+  t.after(() => fs.rm(directory,{recursive:true,force:true,maxRetries:5}));
+  const events = [];
+  const manager = createUpdateManager({
+    version:'1.1.0', directory, home:directory, packaged:false, platform:'linux', env:{},
+    publish:({update}) => events.push(update), recording:() => false, quit:() => events.push('quit'),
+    api:{
+      checkUpdates:async () => ({phase:'disponible', version:'1.2.0', asset:{...asset,hash}}),
+      prepareInstaller:async () => async () => events.push('install'),
+      downloadUpdate:async () => { events.push('download'); return 'verified'; },
+    },
+    ...options,
+  });
+  return {directory, manager, events};
+}
+
+test('nonportable installs get instructions before downloading anything', async t => {
+  for (const packaged of [true,false]) {
+    const {manager,events} = await updateFixture(t,{packaged});
+    await manager.check();
+    await manager.download();
+    assert.equal(events.at(-1).phase,'manual');
+    assert(!events.includes('download'));
+  }
+});
+
+test('verified downloads survive restart and automatic checks, never restart during recording', async t => {
+  let recording = true;
+  const {directory,manager,events} = await updateFixture(t,{
+    env:{MIRROS_DESKTOP_LAUNCHER:'1'},recording:() => recording,
+  });
+  const file = path.join(directory,'mirros-update.download');
+  await fs.writeFile(file,Buffer.alloc(bytes.length));
+  assert.equal(await cachedFile(directory,{...asset,hash}),null);
+  await fs.writeFile(file,bytes);
+  await manager.check();
+  await manager.check();
+  await manager.download();
+  await manager.install();
+  assert.equal(events.at(-1).phase,'lista');
+  assert(!events.includes('download'));
+  assert(!events.includes('quit'));
+  recording = false;
+  await Promise.all([manager.install(),manager.install()]);
+  assert.deepEqual(events.slice(-2),['install','quit']);
+  assert.equal(events.filter(e => e === 'install').length,1);
+});
+
+test('Linux source launcher installs a verified AppImage without replacing project files', {skip:process.platform !== 'linux'}, async t => {
+  const {directory} = await updateFixture(t);
+  const download = path.join(directory,'fixture.download');
+  const target = path.join(directory,'MirrOS.AppImage');
+  const payload = Buffer.from('#!/bin/sh\nexit 0\n');
+  await fs.writeFile(download,payload);
+  const options = {target,download,directory,pid:2147483647,managed:true,hash:createHash('sha256').update(payload).digest('hex')};
+  const install = await prepareInstaller(options);
+  await install();
+  for (let i=0; i<100 && !await fs.stat(target).catch(()=>null); i++) await new Promise(r=>setTimeout(r,50));
+  await fs.access(target,fs.constants.X_OK);
+  assert.deepEqual(await fs.readFile(target),payload);
+  await assert.rejects(prepareInstaller(options),/Destination exists/);
+});

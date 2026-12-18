@@ -6,7 +6,7 @@ MirrOS-Android respects and preserves the licenses and attributions of the origi
    - Author: Cristian Torres (`https://github.com/Cristiant2608/MirrOS`)
    - License: MIT License (see `LICENSE`)
 
-2. **pymobiledevice3** (`11.72.1`)
+2. **pymobiledevice3** (`11.78.1`)
    - Author: Doron Z (`https://github.com/doronz88/pymobiledevice3`)
    - License: GNU General Public License v3.0 (GPL-3.0)
 

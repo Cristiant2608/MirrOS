@@ -6,7 +6,7 @@ const {attachControlProxy} = require('./control-proxy.cjs');
 const {waylandClipboard} = require('./wayland-clipboard.cjs');
 const systemClipboard = waylandClipboard(clipboard, ClipboardItem);
 const {shareClipboard, clipboardShortcut} = require('./clipboard.cjs');
-const updates = require('./updates.cjs');
+const {createUpdateManager} = require('./update-manager.cjs');
 const {saveCapture} = require('./capture.cjs');
 const {saveRecording} = require('./recording.cjs');
 const {createSession} = require('./session.cjs');
@@ -36,15 +36,8 @@ let globalPreferences = {...CONNECTION_DEFAULTS, alwaysOnTop: false, mode: 'stud
 let preferences = {...globalPreferences};
 let devicePreferences = {};
 let activeDeviceUdid = null;
-let resizing = null, updateAsset = null, updateBusy = false, installUpdate = null;
+let resizing = null;
 const version = app.getVersion();
-async function checkForUpdates() {
-  if (updateBusy) return; updateBusy = true;
-  publish({update:{phase:'comprobando',message:'Checking GitHub…'}});
-  try { const result = await updates.checkUpdates({version}); updateAsset = result.asset || null; const {asset, ...status} = result; publish({update:status}); }
-  catch(error) { publish({update:{phase:'error',message:error.message}}); }
-  finally { updateBusy = false; }
-}
 let state = {phase: 'buscando', message: 'Connect your iPhone via USB', device: null, devices: [], hasDevicePreset: false, version:app.getVersion(), update:{phase:'inactivo',message:'Updates from GitHub'}, ...preferences};
 let aspectRatio = 1264 / 2752;
 const root = path.resolve(__dirname, '..');
@@ -185,6 +178,11 @@ async function start() {
   attachControlProxy(proxyServer, () => session.port);
   await new Promise((resolve, reject) => { proxyServer.once('error', reject); proxyServer.listen(0, '127.0.0.1', resolve); });
   guiPort = proxyServer.address().port;
+  const updater = createUpdateManager({
+    version, directory:path.join(app.getPath('userData'), 'updates'), home:app.getPath('home'),
+    packaged:app.isPackaged, publish, recording:() => state.recordingActive, quit:() => app.quit(),
+    openRelease:() => shell.openExternal('https://github.com/Cristiant2608/MirrOS/releases/latest'),
+  });
   ipcMain.handle('mirros:state', () => ({...state, alwaysOnTop: window?.isAlwaysOnTop() ?? preferences.alwaysOnTop}));
   ipcMain.handle('mirros:action', async (event, name, value) => {
     if (event.sender !== window?.webContents) {
@@ -192,23 +190,10 @@ async function start() {
       throw new Error('Unauthorized window');
     }
     switch (name) {
-      case 'updatesCheck': await checkForUpdates(); return;
-      case 'updatesDownload': {
-        if (updateBusy || !updateAsset) return; updateBusy = true;
-        try {
-          const directory = path.join(app.getPath('userData'), 'updates');
-          publish({update:{phase:'descargando',message:'Downloading update…',progress:0}});
-          const file = await updates.downloadUpdate(updateAsset, directory, {onProgress:progress=>publish({update:{phase:'descargando',message:'Downloading update…',progress}})});
-          const target = updates.portableTarget(process.platform);
-          if (!target) throw new Error('Open the portable EXE or AppImage to install the update.');
-          const install = await updates.prepareInstaller({target,download:file,directory,hash:updateAsset.hash});
-          installUpdate = install;
-          publish({update:{phase:'lista',message:'Download verified. Ready to install on restart.'}});
-        } catch(error) { publish({update:{phase:'error',message:error.message}}); }
-        finally { updateBusy = false; }
-        return;
-      }
-      case 'updatesInstall': if (installUpdate) { try { await installUpdate(); app.quit(); } catch(error) { publish({update:{phase:'error',message:'Could not start installation: '+error.message}}); } } return;
+      case 'updatesCheck': return updater.check();
+      case 'updatesDownload': return updater.download();
+      case 'updatesInstall': return updater.install();
+      case 'updatesReleases': return updater.releases();
       case 'pin': preferences.alwaysOnTop = value === true; window.setAlwaysOnTop(preferences.alwaysOnTop, 'floating'); break;
       case 'theme': if (['claro', 'oscuro', 'lavanda', 'oceano', 'sistema'].includes(value)) preferences.theme = value; break;
       case 'mode': preferences.mode = value === 'phone' ? 'phone' : 'studio'; createWindow(); break;
@@ -366,7 +351,7 @@ async function start() {
     }
     savePreferences(); publish();
   });
-  createWindow(); session.scan(); timer = setInterval(() => session.scan(), 5000); setTimeout(checkForUpdates, 5000).unref(); setInterval(checkForUpdates, 6*60*60*1000).unref();
+  createWindow(); session.scan(); timer = setInterval(() => session.scan(), 5000); setTimeout(updater.check, 5000).unref(); setInterval(updater.check, 6*60*60*1000).unref();
 }
 app.on('second-instance', () => { if (window) { if (window.isMinimized()) window.restore(); window.show(); window.focus(); } });
 app.on('before-quit', event => {

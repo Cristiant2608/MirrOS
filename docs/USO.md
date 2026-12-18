@@ -1,19 +1,19 @@
-# Guía de uso — MirrOS 1.6.0
+# Guía de uso — MirrOS
 
 [English Version (USAGE.md)](USAGE.md)
 
 ## Instalar y conectar
 
-En Windows, descarga `Mirros-1.6.0-Windows.exe` de [Releases](https://github.com/Cristiant2608/mirros/releases). Necesita el servicio USB de Apple, incluido en Dispositivos Apple o iTunes. El EXE incluye Python y Electron.
+En Windows, descarga `Mirros-1.6.3-Windows.exe` de [Releases](https://github.com/Cristiant2608/mirros/releases). Necesita el servicio USB de Apple, incluido en Dispositivos Apple o iTunes. El EXE incluye Python y Electron.
 
-En Linux, descarga `Mirros-1.6.0-Linux-x64.AppImage` (o `Mirros-1.6.0-Linux-x64.deb` en Debian/Ubuntu), dale permiso de ejecución y ábrelo:
+En Linux, descarga `Mirros-1.6.3-Linux-x64.AppImage` (o `Mirros-1.6.3-Linux-x64.deb` en Debian/Ubuntu), dale permiso de ejecución y ábrelo:
 
 ```bash
-chmod +x Mirros-1.6.0-Linux-x64.AppImage
-./Mirros-1.6.0-Linux-x64.AppImage
+chmod +x Mirros-1.6.3-Linux-x64.AppImage
+./Mirros-1.6.3-Linux-x64.AppImage
 ```
 
-Instala `usbmuxd` mediante el gestor de paquetes y comprueba que pueda detectar el iPhone. En Ubuntu: `sudo apt install usbmuxd`; en Arch: `sudo pacman -S usbmuxd`. Para AppImage puede hacer falta FUSE 2 (`libfuse2` en Ubuntu 22.04 o `libfuse2t64` en 24.04). Si FUSE no está disponible, prueba `APPIMAGE_EXTRACT_AND_RUN=1 ./Mirros-1.6.0-Linux-x64.AppImage`.
+Instala `usbmuxd` mediante el gestor de paquetes y comprueba que pueda detectar el iPhone. En Ubuntu: `sudo apt install usbmuxd`; en Arch: `sudo pacman -S usbmuxd`. Para AppImage puede hacer falta FUSE 2 (`libfuse2` en Ubuntu 22.04 o `libfuse2t64` en 24.04). Si FUSE no está disponible, prueba `APPIMAGE_EXTRACT_AND_RUN=1 ./Mirros-1.6.3-Linux-x64.AppImage`.
 
 Guarda el ejecutable en una carpeta donde tu usuario tenga permiso de escritura para poder actualizarlo.
 
@@ -104,7 +104,11 @@ Si quitaste el cable antes, el ordenador ya no puede garantizar que el iPhone re
 
 ![Comprobación de actualizaciones](screenshots/actualizaciones.png)
 
-Ayuda → Buscar actualizaciones consulta el repositorio oficial. Cuando hay una publicación nueva para tu sistema, pulsa Descargar y después Reiniciar y actualizar. Mirros comprueba tamaño y SHA-256, termina la sesión y conserva una copia del ejecutable anterior con extensión `.mirros-previous`.
+En **Ayuda → Actualizaciones**, comprueba la versión instalada. Pulsa **Descargar** y, cuando termine la verificación, **Reiniciar y actualizar**. Guarda cualquier grabación antes de reiniciar. La sesión del iPhone se cerrará. Si sales antes de instalar, MirrOS volverá a verificar el archivo al consultar GitHub y lo reutilizará si sigue siendo la última versión.
+
+- **EXE portátil y AppImage**. Guarda el ejecutable en una carpeta donde puedas escribir. MirrOS conserva una copia anterior con la extensión `.mirros-previous`.
+- **Lanzador de Linux de setup.sh**. Al aceptar la actualización, el lanzador usará el AppImage oficial guardado en `~/.local/opt/mirros/MirrOS.AppImage`. Puedes seguir usando `pnpm start` para desarrollo.
+- **Paquetes del sistema**. Actualiza con el gestor de paquetes o descarga el paquete de tu distribución desde **Ver descargas oficiales**.
 
 Una modificación en `main` necesita un paquete publicado para actualizar un EXE o AppImage. El flujo de publicación lo genera al crear una etiqueta vVERSION del código integrado en main, después de aprobar las comprobaciones de ambas plataformas. No se instala código de una rama de trabajo sobre un ejecutable.
 
@@ -176,7 +180,7 @@ transferencias manuales quedan en el apartado desplegable de Portapapeles.
 
 Con el transporte USB actual (`CoreDevice`), iOS no ofrece una API para apagar por completo el panel físico manteniendo vivos los toques y la captura: al bloquear el iPhone, iOS detiene la transmisión.
 
-El [motor utilizado](https://github.com/doronz88/pymobiledevice3/blob/v11.72.1/pymobiledevice3/remote/core_device/screen_stream.py)
+El [motor utilizado](https://github.com/doronz88/pymobiledevice3/blob/v11.78.1/pymobiledevice3/remote/core_device/screen_stream.py)
 mantiene despierto el dispositivo para evitar que se detenga la captura.
 [Duplicación del iPhone de Apple](https://support.apple.com/es-co/120421)
 permite usar un iPhone bloqueado desde un Mac compatible, mediante otra tecnología;

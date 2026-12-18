@@ -1,6 +1,6 @@
 {
   "name": "mirros",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Open-source iPhone screen mirroring, audio streaming, screen recording, and USB HID control for Windows, Linux, and Android (scrcpy for iOS)",
   "main": "desktop/main.cjs",
   "scripts": {
@@ -48,15 +48,15 @@
   },
   "homepage": "https://github.com/Cristiant2608/mirros#readme",
   "dependencies": {
-    "lucide-react": "^1.57.0",
+    "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^6.3.0",
-    "electron": "^45.4.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
-    "vite": "^8.3.8"
+    "vite": "^8.4.2"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -79,6 +79,7 @@
       "fast-uri": "^3.1.9",
       "minimatch": "^11.0.12",
       "@electron/asar": "^4.3.4",
+      "semver@>=7.0.0 <7.8.6": "7.8.6",
       "app-builder-lib>electron-builder-squirrel-windows": "-",
       "tar": "^8.0.2"
     },

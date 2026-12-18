@@ -5,6 +5,12 @@
 - **Hardware HEVC Video, Native AAC-ELD Audio & Automatic Fullscreen Landscape:** Decodes HEVC natively via `MediaCodec` (`KEY_LOW_LATENCY=1`) directly to a zero-copy `TextureView`, plays USB AAC-ELD audio natively via Android's `c2.android.aac.decoder` (profile 39) → low-latency `AudioTrack` without FFmpeg/PyAV, records HEVC streams directly to MP4 (`MediaMuxer`), and automatically rotates edge-to-edge into immersive widescreen fullscreen whenever the iPhone rotates into landscape.
 - **Android Documentation & CI:** Adds `ANDROID_PORT.md`, `THIRD_PARTY_LICENSES.md`, Android build workflow (`.github/workflows/android.yml`), and hardware validation notes (Samsung Galaxy Tab A9 / Android 16 + iPhone Air / iOS 27.2.1).
 
+# 1.6.3
+
+- Recupera descargas verificadas al abrir MirrOS y muestra el progreso y la versión completa. Impide reiniciar para actualizar durante una grabación.
+- El lanzador de Linux permite instalar un AppImage por usuario. Las instalaciones administradas muestran instrucciones antes de descargar.
+- Unifica la versión de pymobiledevice3 en escritorio y Android y actualiza Electron, Vite y Lucide.
+
 # 1.6.2
 
 - **Recuperación táctil y autenticación `backboardd` en Windows:** espera el asentamiento de autenticación del stream (`0,6 s`) antes de abrir HID, limpia `_touch_service_id` al cerrar/reiniciar el transporte HID, añade reinicio automático tras inactividad (`idle_refresh`) y detecta en vivo cuando `backboardd` descarta toques como `externalAccessory` para reautenticar el stream y HID automáticamente sin cerrar MirrOS.

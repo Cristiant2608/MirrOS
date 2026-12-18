@@ -13,7 +13,7 @@ This roadmap tracks planned engineering improvements, packaging channels, and us
 | **Maintenance & Hygiene** | **`v1.3.x`** | Quality, CI stability, docs | English-first backend alignment, `ruff` + link validation in CI, Windows CI test hardening, `docs/ROADMAP.md`, `docs/notes/` archive, Help → Export Diagnostics button |
 | **Packaging & Multi-Device** | **`v1.4.0`** | Easy install & multi-iPhone | Native `.deb` release package, `winget` & AUR manifests, SLSA build attestations, visual multi-iPhone USB selector, per-device preferences, PyPI distribution |
 | **Performance & Wireless** | **`v1.5.0`** | Lower CPU & local Wi-Fi | Direct `I420` YUV / `VideoFrame` software fallback, adaptive A/V drift correction & Pro Recording controls, opt-in local Wi-Fi discovery (`--wifi`/`--enable-wifi`), community locales (`PT`/`FR`/`DE`) |
-| **Connection Center & Silent Dim** | **`v1.6.x`** | Wireless UX & polish | Connection Center modal, smart USB ↔ Wi-Fi switching, silent HID Consumer brightness dimming, wireless camera/video profiles, `pymobiledevice3==11.72.1` |
+| **Connection Center & Silent Dim** | **`v1.6.x`** | Wireless UX & polish | Connection Center modal, smart USB ↔ Wi-Fi switching, silent HID Consumer brightness dimming, wireless camera/video profiles, `pymobiledevice3==11.78.1` |
 | **Pro Ecosystem** | **`v2.0.0`** | Trust & automation | Code-signed Windows portable binary, exploratory macOS desktop support, scriptable CLI/HID QA automation macros |
 
 ---

@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   Smartphone, Minus, X, Maximize2, Volume2, VolumeX, Mouse, Keyboard, Scan,
-  ExternalLink, ChevronRight,
+  ExternalLink, ChevronRight, Download,
 } from 'lucide-react';
 import {IconButton, Logo, RecordButton, RecordingBadge} from './Controls.jsx';
 import {FrameRate} from './FrameRate.jsx';
@@ -59,13 +59,19 @@ export function StudioShell({
           ))}
         </nav>
         <div className="sidebar-bottom">
+          {bridge && ['disponible','lista','manual','descargando'].includes(state.update?.phase) &&
+            <button className="floating-launch update-launch" title={t.inspector.updatesGroup} aria-label={t.inspector.updatesGroup} onClick={() => setTab('help')}>
+              <Download size={16}/><span>{state.update.phase === 'lista' ? t.inspector.restartAndUpdate : t.inspector.updatesGroup}
+                {state.update.phase === 'descargando' ? ' · ' + state.update.progress + '%' : ' · ' + state.update.version}
+              </span>
+            </button>}
           <button className="floating-launch" onClick={() => switchMode('phone')}>
             <ExternalLink size={16}/>
             <span>{t.studio.phoneOnlyBtn}</span>
           </button>
           <div className="sidebar-app-info">
             <span>Mirros</span>
-            <span>{state.version?.split('.').slice(0, 2).join('.') || '—'} · {connected ? (state.device?.connection || t.status.connected) : 'USB / Wi-Fi'}</span>
+            <span>{state.version || '—'} · {connected ? (state.device?.connection || t.status.connected) : 'USB / Wi-Fi'}</span>
           </div>
         </div>
       </aside>

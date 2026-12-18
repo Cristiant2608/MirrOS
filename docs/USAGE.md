@@ -1,4 +1,4 @@
-# Usage Guide (`v1.6.0`)
+# Usage Guide
 
 [Versión en español (USO.md)](USO.md)
 
@@ -13,6 +13,14 @@ MirrOS lets you mirror, record, and control your iPhone over USB or local Wi-Fi 
 - **PC:** Windows 10/11 or Linux (x86_64) with USB data access (`usbmuxd` on Linux, Apple Devices or iTunes USB driver on Windows).
 - **iPhone:** iOS 17 or newer, unlocked over a data-capable USB cable, with **Developer Mode** enabled (`Settings → Privacy & Security → Developer Mode`).
 - **Source setup:** Chromium / Microsoft Edge / Chrome (or Electron via `pnpm start`) plus Python 3.10+.
+
+## Desktop updates
+
+Open **Help → Updates** to check the installed version. Download the update, stop any recording and choose **Restart and update** after verification. Restarting disconnects your iPhone. If you quit before installing, MirrOS checks the download against the latest GitHub release before reusing it.
+
+- Keep your portable EXE or AppImage in a writable folder. The previous copy is saved with the `.mirros-previous` suffix.
+- On Linux, accepting an update through the `setup.sh` launcher switches it to the official AppImage in `~/.local/opt/mirros/MirrOS.AppImage`. Use `pnpm start` for development.
+- For system packages, use your package manager or open the official downloads and install the package for your distribution.
 
 ## First-Time USB Setup
 

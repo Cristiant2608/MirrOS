@@ -126,6 +126,8 @@ jobs:
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'Cristiant2608/mirros'
     needs: package
+    outputs:
+      already_published: ${{ steps.prepare.outputs.already_published }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -174,3 +176,16 @@ jobs:
   registry-manifests:
     needs: release
     uses: ./.github/workflows/registries.yml
+
+  publish-python:
+    needs: release
+    if: needs.release.outputs.already_published == 'false' && vars.MIRROS_PYPI_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # Releases created with GITHUB_TOKEN do not trigger another release workflow.
+      - name: Dispatch trusted publishing from the same verified tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pypi.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f verify_only=false
