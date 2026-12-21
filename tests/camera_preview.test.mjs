@@ -60,3 +60,16 @@ test('aborting a preview cancels its ongoing request and frees a bitmap on drawi
   assert.equal(aborted, true);
   assert.equal(closed, true);
 });
+
+test('adaptive Wi-Fi preview ignores spikes, reduces on sustained delay, recovers slowly', async () => {
+  const {adaptivePreview} = await import('../frontend/src/cameraPreview.mjs');
+  const adapt = adaptivePreview('balanced');
+  for (const ms of [220, 230, 70, 250, 290]) assert.equal(adapt(ms), 'balanced');
+  assert.equal(adapt(230), 'economy');
+  for (let i = 0; i < 9; i++) assert.equal(adapt(90), 'economy');
+  assert.equal(adapt(95), 'balanced');
+  for (const quality of ['detail', 'economy']) {
+    const fixed = adaptivePreview(quality);
+    for (const ms of [500, 300, 200, 80]) assert.equal(fixed(ms), quality);
+  }
+});

@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {previewOptions, streamPreview} from '../cameraPreview.mjs';
+import {adaptivePreview, previewOptions, streamPreview} from '../cameraPreview.mjs';
 
 const DEFAULT_DIM_SHORTCUT = 'MirrOS Dim';
 const DEFAULT_RESTORE_SHORTCUT = 'MirrOS Restore';
@@ -150,19 +150,25 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, videoQual
     };
   }, [connected, bridge, browserAutoDim, state.displayMode, applyMediaState, dimShortcutName, restoreShortcutName, setNotice]);
 
+  const suspendCamera = state.minimized && !state.recordingActive;
+  const recordingRef = useRef(false);
+  recordingRef.current = state.recordingActive;
   // DVT live camera viewfinder loop when media stream is paused for camera access
   useEffect(() => {
-    if (!connected || !mediaPaused || mediaPauseReason === 'auto_mic') {
+    if (suspendCamera || !connected || !mediaPaused || mediaPauseReason === 'auto_mic') {
       setCameraLive(false);
       return;
     }
     const abort = new AbortController();
     const wireless = bridge && state.device?.connection === 'Wi-Fi';
+    const adapt = adaptivePreview(videoQuality);
+    let profile = videoQuality;
     cameraFrames.current = 0;
     void streamPreview({
       signal: abort.signal,
       overlap: wireless,
       async read(signal) {
+        const started = performance.now();
         const response = await fetch('/camera-frame', {
           headers: bridge ? {Accept: 'image/png'} : {},
           signal,
@@ -172,10 +178,12 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, videoQual
           await response.body?.cancel();
           return null;
         }
-        return response.blob();
+        const blob = await response.blob();
+        if (wireless && !recordingRef.current) profile = adapt(performance.now() - started);
+        return blob;
       },
       async decode(blob) {
-        const options = wireless ? await previewOptions(blob, videoQuality) : {};
+        const options = wireless ? await previewOptions(blob, profile) : {};
         abort.signal.throwIfAborted();
         return createImageBitmap(blob, options);
       },
@@ -197,7 +205,7 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, videoQual
       abort.abort();
       setCameraLive(false);
     };
-  }, [bridge, connected, mediaPaused, mediaPauseReason, targetCanvas, state.device?.connection, state.device?.udid, videoQuality]);
+  }, [suspendCamera, bridge, connected, mediaPaused, mediaPauseReason, targetCanvas, state.device?.connection, state.device?.udid, videoQuality]);
 
   const toggleAutoDimOnConnect = useCallback(async () => {
     const next = !autoDimOnConnect;

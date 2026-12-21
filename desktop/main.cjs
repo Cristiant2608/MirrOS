@@ -1,4 +1,4 @@
-const {app, BrowserWindow, ipcMain, screen, dialog, shell, clipboard, ClipboardItem, nativeImage} = require('electron');
+const {app, BrowserWindow, ipcMain, screen, dialog, shell, clipboard, ClipboardItem, nativeImage, Tray, Menu} = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
@@ -9,11 +9,14 @@ const {shareClipboard, clipboardShortcut} = require('./clipboard.cjs');
 const {createUpdateManager} = require('./update-manager.cjs');
 const {saveCapture} = require('./capture.cjs');
 const {saveRecording} = require('./recording.cjs');
+const {registerDesktopIpc} = require('./ipc.cjs');
+const {createFloatingControls} = require('./floating-controls.cjs');
 const {createSession} = require('./session.cjs');
 const {deviceRequest} = require('./device-request.cjs');
 const {createBrightness} = require('./brightness.cjs');
 const {CONNECTION_DEFAULTS, connectionPrefs, sanitizeDevicePrefs, sanitizeDevicePrefsMap, loadDevicePrefs, saveDevicePrefs, clearDevicePrefs, normalizeUdid} = require('./device-prefs.cjs');
-const {workerArgs: buildWorkerArgs, resizeBounds, orientedBounds} = require('./runtime.cjs');
+const {createTray, startup, shortcutKeys} = require('./integration.cjs');
+const {workerArgs: buildWorkerArgs} = require('./runtime.cjs');
 
 const hevcFeatures = process.platform === 'linux'
   ? 'PlatformHEVCDecoderSupport,VaapiVideoDecoder,VaapiVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL'
@@ -29,17 +32,16 @@ if (process.env.MIRROS_TEST_PROFILE) app.setPath('userData', process.env.MIRROS_
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 else { app.whenReady().then(start).catch(error => { exitCode = 1; dialog.showErrorBox('Could not open MirrOS', error.message); app.quit(); }); }
 
-let window, proxyServer, guiPort, logStream, timer, session;
+let window, proxyServer, guiPort, logStream, timer, session, tray, loginItem;
 let quitting = false, switching = false;
 let exitCode = 0;
-let globalPreferences = {...CONNECTION_DEFAULTS, alwaysOnTop: false, mode: 'studio', size: 'mediano', theme: 'claro', floatingBounds: null, controlsVisible: true, displayMode: 'dual', autoDimOnConnect: false, dimShortcutName: 'MirrOS Dim', restoreShortcutName: 'MirrOS Restore'};
+let globalPreferences = {...CONNECTION_DEFAULTS, alwaysOnTop: false, mode: 'studio', size: 'mediano', theme: 'claro', floatingBounds: null, controlsVisible: true, displayMode: 'dual', autoDimOnConnect: false, dimShortcutName: 'MirrOS Dim', restoreShortcutName: 'MirrOS Restore', shortcuts: shortcutKeys(), setupComplete: false};
 let preferences = {...globalPreferences};
 let devicePreferences = {};
 let activeDeviceUdid = null;
-let resizing = null;
+const floatingControls = createFloatingControls();
 const version = app.getVersion();
-let state = {phase: 'buscando', message: 'Connect your iPhone via USB', device: null, devices: [], hasDevicePreset: false, version:app.getVersion(), update:{phase:'inactivo',message:'Updates from GitHub'}, ...preferences};
-let aspectRatio = 1264 / 2752;
+let state = {phase: 'buscando', message: 'Connect your iPhone via USB', device: null, devices: [], hasDevicePreset: false, startAtLogin: false, startupSupported: false, version:app.getVersion(), update:{phase:'inactivo',message:'Updates from GitHub'}, ...preferences};
 const root = path.resolve(__dirname, '..');
 const routes = new Set(['/codec', '/stream.bin', '/frames.bin', '/frames.yuv', '/audio.bin', '/battery', '/info', '/touch', '/key', '/button', '/rotate', '/orientation', '/restart', '/pli', '/clipboard', '/display-mode', '/screen-dim', '/media-state', '/style', '/accessibility', '/accessibility/set', '/accessibility/reset', '/wake', '/app-switcher', '/apps', '/apps/launch', '/diagnostics', '/camera-frame', '/camera-shutter']);
 const assets = new Map([['/', ['index.html', 'text/html']], ['/viewer.js', ['viewer.js', 'application/javascript']], ['/viewer.css', ['viewer.css', 'text/css']], ['/audio-worklet.js', ['audio-worklet.js', 'application/javascript']]]);
@@ -63,7 +65,12 @@ function publish(patch = {}) {
   }
   const effectiveUdid = hasDevicePatch ? normalizeUdid(patch.device?.udid) : normalizeUdid(state.device?.udid);
   const hasDevicePreset = Boolean(effectiveUdid && Object.prototype.hasOwnProperty.call(devicePreferences, effectiveUdid));
-  state = {...state, ...patch, ...preferences, hasDevicePreset};
+  let startAtLogin = false;
+  try { startAtLogin = Boolean(loginItem?.get()); } catch {}
+  const startupSupported = Boolean(loginItem);
+  const shortcuts = shortcutKeys(preferences.shortcuts);
+  state = {...state, ...patch, ...preferences, shortcuts, setupComplete: Boolean(globalPreferences.setupComplete), hasDevicePreset, startAtLogin, startupSupported};
+  try { tray?.update(state); } catch {}
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send('mirros:state', state);
 }
 function writePreferencesFile() {
@@ -73,24 +80,18 @@ function savePreferences() {
   const udid = normalizeUdid(state.device?.udid);
   if (udid) {
     globalPreferences.mode = preferences.mode;
+    globalPreferences.shortcuts = shortcutKeys(preferences.shortcuts);
     devicePreferences = saveDevicePrefs(devicePreferences, udid, preferences);
   } else {
-    globalPreferences = {...preferences};
+    globalPreferences = {...preferences, shortcuts: shortcutKeys(preferences.shortcuts)};
   }
   writePreferencesFile();
-}
-function floatingInsets() { return {insetX: preferences.controlsVisible ? 78 : 42, insetY: 28}; }
-function floatingSize(size = preferences.size) {
-  const {insetX, insetY} = floatingInsets();
-  const area = (window && !window.isDestroyed() ? screen.getDisplayMatching(window.getBounds()) : screen.getPrimaryDisplay()).workAreaSize;
-  const height = Math.floor(Math.min({pequeño: 460, mediano: 620, grande: 820}[size] || 620, area.height - 32, (area.width - insetX - 32) / aspectRatio + insetY));
-  return [Math.max(240, Math.ceil((height - insetY) * aspectRatio + insetX)), Math.max(360, height)];
 }
 function createWindow() {
   const floating = preferences.mode === 'phone';
   const workArea = screen.getPrimaryDisplay().workAreaSize;
   const saved = preferences.floatingBounds;
-  const [width, height] = floating ? (saved ? [Math.max(240, Math.min(saved.width, workArea.width - 16)), Math.max(360, Math.min(saved.height, workArea.height - 16))] : floatingSize()) : [Math.min(1120, workArea.width - 32), Math.min(800, workArea.height - 32)];
+  const [width, height] = floating ? (saved ? [Math.max(240, Math.min(saved.width, workArea.width - 16)), Math.max(360, Math.min(saved.height, workArea.height - 16))] : floatingControls.floatingSize(window, screen, preferences)) : [Math.min(1120, workArea.width - 32), Math.min(800, workArea.height - 32)];
   const previous = window;
   switching = true;
   const win = new BrowserWindow({width, height, minWidth: floating ? 240 : 760, minHeight: floating ? 360 : 540,
@@ -99,7 +100,7 @@ function createWindow() {
     alwaysOnTop: preferences.alwaysOnTop, show: false, autoHideMenuBar: true,
     webPreferences: {preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, backgroundThrottling: false}});
   window = win;
-  resizing = null;
+  floatingControls.reset();
   let resizeTimer;
   win.on('resize', () => {
     clearTimeout(resizeTimer);
@@ -120,6 +121,9 @@ function createWindow() {
   win.webContents.on('will-navigate', (event, url) => { if (!url.startsWith(`http://127.0.0.1:${guiPort}/`)) event.preventDefault(); });
   win.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   win.once('ready-to-show', () => { win.show(); if (previous && !previous.isDestroyed()) previous.destroy(); switching = false; publish(); });
+  win.on('minimize', () => { if (window === win) publish({minimized: true}); });
+  win.on('restore', () => { if (window === win) publish({minimized: false}); });
+  win.on('show', () => { if (window === win && state.minimized) publish({minimized: false}); });
   win.on('closed', () => { if (window === win) { window = null; if (!switching) app.quit(); } });
   win.loadURL(`http://127.0.0.1:${guiPort}/`);
 }
@@ -132,11 +136,16 @@ async function start() {
       ...globalPreferences,
       ...sanitized,
       mode: saved.mode === 'phone' ? 'phone' : 'studio',
+      shortcuts: shortcutKeys(saved.shortcuts),
     };
     devicePreferences = sanitizeDevicePrefsMap(saved.devicePreferences);
     preferences = {...globalPreferences};
     state = {...state, ...preferences};
   } catch {}
+  loginItem = startup({app});
+  let startAtLogin = false;
+  try { startAtLogin = Boolean(loginItem?.get()); } catch {}
+  state = {...state, startAtLogin, startupSupported: Boolean(loginItem), shortcuts: shortcutKeys(preferences.shortcuts)};
   logStream = fs.createWriteStream(path.join(app.getPath('userData'), 'mirros.log'), {flags: 'a'});
   const writeLog = data => logStream.write(data);
   const brightness = createBrightness({directory: app.getPath('userData'), publish, writeLog});
@@ -183,12 +192,14 @@ async function start() {
     packaged:app.isPackaged, publish, recording:() => state.recordingActive, quit:() => app.quit(),
     openRelease:() => shell.openExternal('https://github.com/Cristiant2608/MirrOS/releases/latest'),
   });
-  ipcMain.handle('mirros:state', () => ({...state, alwaysOnTop: window?.isAlwaysOnTop() ?? preferences.alwaysOnTop}));
-  ipcMain.handle('mirros:action', async (event, name, value) => {
-    if (event.sender !== window?.webContents) {
-      if ((switching && BrowserWindow.fromWebContents(event.sender)) || quitting || !window) return null;
-      throw new Error('Unauthorized window');
-    }
+  registerDesktopIpc({
+    ipcMain, BrowserWindow,
+    current: () => ({window, switching, quitting}),
+    readState: () => ({...state, alwaysOnTop: window?.isAlwaysOnTop() ?? preferences.alwaysOnTop}),
+    dispatch: handleAction,
+  });
+
+  async function handleAction(name, value) {
     switch (name) {
       case 'updatesCheck': return updater.check();
       case 'updatesDownload': return updater.download();
@@ -197,49 +208,31 @@ async function start() {
       case 'pin': preferences.alwaysOnTop = value === true; window.setAlwaysOnTop(preferences.alwaysOnTop, 'floating'); break;
       case 'theme': if (['claro', 'oscuro', 'lavanda', 'oceano', 'sistema'].includes(value)) preferences.theme = value; break;
       case 'mode': preferences.mode = value === 'phone' ? 'phone' : 'studio'; createWindow(); break;
-      case 'size': if (['pequeño', 'mediano', 'grande'].includes(value)) { preferences.size = value; preferences.floatingBounds = null; if (preferences.mode === 'phone') window.setSize(...floatingSize()); } break;
-      case 'controls': {
-        const previous = floatingInsets().insetX; preferences.controlsVisible = value !== false;
-        if (preferences.mode === 'phone') {
-          const bounds = window.getBounds();
-          window.setSize(Math.max(240, bounds.width + floatingInsets().insetX - previous), bounds.height);
-          const {width, height} = window.getBounds(); preferences.floatingBounds = {width, height};
-        }
+      case 'startAtLogin': {
+        if (!loginItem) return false;
+        loginItem.set(value === true);
+        publish();
+        return Boolean(loginItem.get());
+      }
+      case 'shortcuts': {
+        preferences.shortcuts = shortcutKeys(value);
         break;
       }
-      case 'fitHeight': {
-        if (preferences.mode !== 'phone') { window.maximize(); return; }
-        const area = screen.getDisplayMatching(window.getBounds()).workArea;
-        const {insetX, insetY} = floatingInsets();
-        const phoneHeight = Math.min(area.height - insetY, (area.width - insetX) / aspectRatio);
-        const width = Math.max(240, Math.round(phoneHeight * aspectRatio + insetX)), height = Math.round(phoneHeight + insetY);
-        window.setBounds({x: Math.round(area.x + (area.width - width) / 2), y: area.y, width, height});
-        preferences.floatingBounds = {width, height}; break;
-      }
-      case 'dimensions': {
-        if (!value || !Number.isFinite(value.width) || !Number.isFinite(value.height) || value.width / value.height <= 0.2 || value.width / value.height >= 5) return;
-        const previousRatio = aspectRatio; aspectRatio = value.width / value.height;
-        if (preferences.mode === 'phone' && !resizing && Math.abs(aspectRatio - previousRatio) > .01) {
-          const bounds = window.getBounds(), area = screen.getDisplayMatching(bounds).workArea;
-          window.setBounds(orientedBounds(bounds, previousRatio, aspectRatio, area, floatingInsets().insetX, floatingInsets().insetY));
-          const {width, height} = window.getBounds(); preferences.floatingBounds = {width, height}; savePreferences(); publish();
-        }
+      case 'size':
+      case 'controls':
+      case 'fitHeight':
+      case 'dimensions':
+      case 'resizeStart':
+      case 'resizeMove':
+      case 'resizeEnd':
+        if (!floatingControls.apply(window, screen, preferences, name, value)) return;
+        break;
+      case 'setupComplete': {
+        globalPreferences.setupComplete = value !== false;
+        preferences.setupComplete = globalPreferences.setupComplete;
+        writePreferencesFile();
+        publish();
         return;
-      }
-      case 'resizeStart': {
-        if (preferences.mode !== 'phone' || !value || !['n','s','e','w','ne','nw','se','sw'].includes(value.edge) || !Number.isFinite(value.x) || !Number.isFinite(value.y)) return;
-        resizing = {edge: value.edge, x: value.x, y: value.y, bounds: window.getBounds()}; return;
-      }
-      case 'resizeMove': {
-        if (!resizing || !value || !Number.isFinite(value.x) || !Number.isFinite(value.y)) return;
-        const area = screen.getDisplayMatching(resizing.bounds).workArea;
-        window.setBounds(resizeBounds(resizing.bounds, resizing.edge, value.x - resizing.x, value.y - resizing.y, {aspectRatio, ...floatingInsets(), maxWidth: area.width, maxHeight: area.height, minX: area.x, minY: area.y, maxX: area.x + area.width, maxY: area.y + area.height})); return;
-      }
-      case 'resizeEnd': {
-        if (resizing && preferences.mode === 'phone') {
-          const {width, height} = window.getBounds(); preferences.floatingBounds = {width, height}; savePreferences(); publish();
-        }
-        resizing = null; return;
       }
       case 'minimize': window.minimize(); return;
       case 'maximize': window.isMaximized() ? window.unmaximize() : window.maximize(); return;
@@ -350,12 +343,42 @@ async function start() {
       default: throw new Error('Invalid action');
     }
     savePreferences(); publish();
-  });
+  }
+  try {
+    tray = createTray({
+      Tray,
+      Menu,
+      icon: path.join(__dirname, 'icon.png'),
+      show: openConnections => {
+        if (!window || window.isDestroyed()) return;
+        if (window.isMinimized()) window.restore();
+        window.show();
+        window.focus();
+        if (openConnections) publish({connectionsRequest: Date.now()});
+      },
+      mode: nextMode => {
+        if (state.recordingActive) return;
+        preferences.mode = nextMode === 'phone' ? 'phone' : 'studio';
+        savePreferences();
+        createWindow();
+        publish();
+      },
+      disconnect: () => { if (!state.recordingActive) session?.disconnect(); },
+      quit: () => { if (!state.recordingActive) app.quit(); },
+      locale: app.getLocale?.() || 'en',
+    });
+    tray.update(state);
+  } catch (error) {
+    tray = null;
+    logStream?.write(`[tray] ${error.message}\n`);
+  }
   createWindow(); session.scan(); timer = setInterval(() => session.scan(), 5000); setTimeout(updater.check, 5000).unref(); setInterval(updater.check, 6*60*60*1000).unref();
 }
 app.on('second-instance', () => { if (window) { if (window.isMinimized()) window.restore(); window.show(); window.focus(); } });
 app.on('before-quit', event => {
   if (quitting) return;
   event.preventDefault(); quitting = true; clearInterval(timer);
+  try { tray?.destroy(); } catch {}
+  tray = null;
   Promise.resolve(session?.close()).finally(() => { proxyServer?.close(); logStream?.end(); app.exit(exitCode); });
 });

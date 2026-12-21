@@ -576,3 +576,26 @@ test('manual Wi-Fi verifies a paired endpoint before opening a stream and refuse
     assert.equal(f.serves(),1);
   } finally { await f.session.close(); }
 });
+
+test('successive Wi-Fi interruptions leave exactly one active worker and respect final disconnect', async () => {
+  let clock = 100000;
+  const f = connectedFixture({now:() => clock, state:{autoConnectWifi:true}, discovery:() => ({devices:[wifi]})});
+  try {
+    await f.session.scan();
+    for (let n = 1; n <= 20; n++) {
+      f.loseTunnel();
+      await f.session.scan();
+      clock += 30000;
+      await Promise.all([f.session.scan(), f.session.scan()]);
+      assert.equal(f.state().phase, 'conectado');
+      assert.equal(f.serves(), n + 1);
+      assert.equal(f.active.size, 1);
+    }
+    await f.session.disconnect();
+    clock += 60000;
+    await f.session.scan();
+    assert.equal(f.state().phase, 'pausado');
+    assert.equal(f.active.size, 0);
+    assert.equal(f.session.port, null);
+  } finally { await f.session.close(); }
+});

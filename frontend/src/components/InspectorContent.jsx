@@ -7,6 +7,7 @@ import {STRINGS, SUPPORTED_LANGS, translateBackendText} from '../i18n.js';
 const LANG_OPTIONS = Array.isArray(SUPPORTED_LANGS) && SUPPORTED_LANGS.length
   ? SUPPORTED_LANGS
   : [['en', 'EN', 'English'], ['es', 'ES', 'Español']];
+const SHORTCUT_LETTERS = Array.from({length: 26}, (_, i) => String.fromCharCode(65 + i));
 
 export const InspectorContent = memo(function InspectorContent({
   tab, state, connected, live, bridge, native, switchMode, disconnectSession,
@@ -27,6 +28,14 @@ export const InspectorContent = memo(function InspectorContent({
 }) {
   const s = t.inspector;
   const qNames = t.studio.qualityNames;
+  const shortcuts = {text: 'T', record: 'R', dim: 'D', ...state.shortcuts};
+  const updateShortcut = (field, nextKey) => {
+    const next = {...shortcuts};
+    const conflict = Object.keys(next).find(k => k !== field && next[k] === nextKey);
+    if (conflict) next[conflict] = next[field];
+    next[field] = nextKey;
+    if (bridge) native('shortcuts', next);
+  };
   const [dimNameInput, setDimNameInput] = useState(dimShortcutName);
   const [restoreNameInput, setRestoreNameInput] = useState(restoreShortcutName);
   const [wifiBusy, setWifiBusy] = useState(false);
@@ -316,6 +325,40 @@ export const InspectorContent = memo(function InspectorContent({
         </section>
         <section className="settings-group"><h2>{s.themeGroup}</h2><div className="theme-grid" role="group" aria-label={s.themeGroup}>{s.themes.map(([id, label]) => <button key={id} aria-pressed={state.theme === id} onClick={() => setTheme(id)} className={state.theme === id ? 'chosen' : ''}><span className={`theme-preview theme-${id}`}><i/><b/><em/>{state.theme === id && <span><Check size={12}/></span>}</span><strong>{label}</strong></button>)}</div><div className="settings-box"><Toggle label={s.useSystemTheme} value={state.theme === 'sistema'} onClick={() => setTheme(state.theme === 'sistema' ? 'claro' : 'sistema')}/></div></section>
         <section className="settings-group"><h2>{s.floatingPhoneGroup}</h2><div className="settings-box"><div className="stacked-row"><span>{s.sizeLabel}</span><div className="segmented" role="group" aria-label={s.sizeLabel}>{s.sizes.map(([size, label]) => <button key={size} aria-pressed={state.size === size} className={state.size === size ? 'selected' : ''} onClick={() => native('size', size)}>{label}</button>)}</div></div><Toggle label={s.alwaysOnTop} value={state.alwaysOnTop} onClick={() => native('pin', !state.alwaysOnTop)} disabled={!bridge}/></div></section>
+        <section className="settings-group"><h2>{s.desktopShortcutsGroup}</h2>
+          <div className="settings-box">
+            <Toggle
+              label={s.startAtLogin}
+              detail={state.startupSupported ? s.startAtLoginDetail : s.startAtLoginUnsupported}
+              value={Boolean(state.startAtLogin)}
+              disabled={!bridge || !state.startupSupported}
+              onClick={() => native('startAtLogin', !state.startAtLogin)}
+            />
+            {[['text', s.shortcutText], ['record', s.shortcutRecord], ['dim', s.shortcutDim]].map(([field, label]) => (
+              <label className="info-row" key={field}>
+                <span>{label}</span>
+                <span style={{display: 'inline-flex', alignItems: 'center', gap: 6}}>
+                  <kbd>Ctrl + Shift +</kbd>
+                  <select
+                    aria-label={label}
+                    value={shortcuts[field]}
+                    disabled={!bridge}
+                    onChange={event => updateShortcut(field, event.target.value)}
+                    style={{
+                      font: 'inherit', fontSize: 11, fontWeight: 600,
+                      padding: '3px 6px', borderRadius: 6,
+                      border: '1px solid var(--line)', background: 'var(--control)', color: 'var(--text)',
+                      cursor: bridge ? 'pointer' : 'default',
+                    }}
+                  >
+                    {SHORTCUT_LETTERS.map(letter => <option key={letter} value={letter}>{letter}</option>)}
+                  </select>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="group-description">{s.desktopShortcutsNote}</p>
+        </section>
         <section className="settings-group"><h2>{s.mouseGroup}</h2><div className="settings-box"><label className="slider-row"><span>{s.wheelSensitivity} <output>{sensitivity.toFixed(1)}×</output></span><div><Mouse size={15}/><input aria-label={s.wheelSensitivity} type="range" min="0.5" max="2" step="0.1" value={sensitivity} onChange={event => {const value = Number(event.target.value); setSensitivity(value); localStorage.setItem('sensibilidad',value);}}/></div></label><div className="stacked-row"><span>{s.pointerInside}</span><div className="segmented" role="group" aria-label={s.pointerInside}>{s.pointerShapes.map(([id, label]) => <button key={id} aria-pressed={pointer.shape === id} className={pointer.shape === id ? 'selected' : ''} onClick={() => updatePointer('shape', id)}>{label}</button>)}</div></div><label className="slider-row"><span>{s.pointerSize} <output>{pointer.size} %</output></span><div><span className="pointer-swatch" style={{background: pointer.color}}/><input aria-label={s.pointerSize} type="range" min="50" max="200" step="10" value={pointer.size} onChange={event => updatePointer('size', Number(event.target.value))}/></div></label><label className="color-row"><span>{s.pointerColor}</span><input aria-label={s.pointerColor} type="color" value={pointer.color} onChange={event => updatePointer('color', event.target.value)}/></label></div><p className="group-description">{s.pointerNote}</p></section>
       </>}
       {tab === 'help' && <>
