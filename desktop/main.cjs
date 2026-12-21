@@ -35,7 +35,7 @@ else { app.whenReady().then(start).catch(error => { exitCode = 1; dialog.showErr
 let window, proxyServer, guiPort, logStream, timer, session, tray, loginItem;
 let quitting = false, switching = false;
 let exitCode = 0;
-let globalPreferences = {...CONNECTION_DEFAULTS, alwaysOnTop: false, mode: 'studio', size: 'mediano', theme: 'claro', floatingBounds: null, controlsVisible: true, displayMode: 'dual', autoDimOnConnect: false, dimShortcutName: 'MirrOS Dim', restoreShortcutName: 'MirrOS Restore', shortcuts: shortcutKeys()};
+let globalPreferences = {...CONNECTION_DEFAULTS, alwaysOnTop: false, mode: 'studio', size: 'mediano', theme: 'claro', floatingBounds: null, controlsVisible: true, displayMode: 'dual', autoDimOnConnect: false, dimShortcutName: 'MirrOS Dim', restoreShortcutName: 'MirrOS Restore', shortcuts: shortcutKeys(), setupComplete: false};
 let preferences = {...globalPreferences};
 let devicePreferences = {};
 let activeDeviceUdid = null;
@@ -69,7 +69,7 @@ function publish(patch = {}) {
   try { startAtLogin = Boolean(loginItem?.get()); } catch {}
   const startupSupported = Boolean(loginItem);
   const shortcuts = shortcutKeys(preferences.shortcuts);
-  state = {...state, ...patch, ...preferences, shortcuts, hasDevicePreset, startAtLogin, startupSupported};
+  state = {...state, ...patch, ...preferences, shortcuts, setupComplete: Boolean(globalPreferences.setupComplete), hasDevicePreset, startAtLogin, startupSupported};
   try { tray?.update(state); } catch {}
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send('mirros:state', state);
 }
@@ -121,6 +121,9 @@ function createWindow() {
   win.webContents.on('will-navigate', (event, url) => { if (!url.startsWith(`http://127.0.0.1:${guiPort}/`)) event.preventDefault(); });
   win.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   win.once('ready-to-show', () => { win.show(); if (previous && !previous.isDestroyed()) previous.destroy(); switching = false; publish(); });
+  win.on('minimize', () => { if (window === win) publish({minimized: true}); });
+  win.on('restore', () => { if (window === win) publish({minimized: false}); });
+  win.on('show', () => { if (window === win && state.minimized) publish({minimized: false}); });
   win.on('closed', () => { if (window === win) { window = null; if (!switching) app.quit(); } });
   win.loadURL(`http://127.0.0.1:${guiPort}/`);
 }
@@ -224,6 +227,13 @@ async function start() {
       case 'resizeEnd':
         if (!floatingControls.apply(window, screen, preferences, name, value)) return;
         break;
+      case 'setupComplete': {
+        globalPreferences.setupComplete = value !== false;
+        preferences.setupComplete = globalPreferences.setupComplete;
+        writePreferencesFile();
+        publish();
+        return;
+      }
       case 'minimize': window.minimize(); return;
       case 'maximize': window.isMaximized() ? window.unmaximize() : window.maximize(); return;
       case 'fullscreen': if (window && !window.isDestroyed()) window.setFullScreen(!window.isFullScreen()); return;

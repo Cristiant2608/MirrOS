@@ -60,7 +60,7 @@ export default function App() {
   const sync = useDeviceSync({connected, canvas, state, videoQuality, bridge, native, setNotice, t});
   const {battery, mediaPaused, mediaPauseReason, mediaBusy, toggleMediaPause, screenDimActive, triggerScreenDim, cameraLive} = sync;
   const {audioEnabled, audioStatus, volume, setVolume, toggleAudio, getAudioStream} = useAudio(connected && !mediaPaused);
-  const {dimensions, frames, live, videoStatus, rotation, video, videoMode} = usePhoneVideo(canvas, connected && !mediaPaused, floating, videoQuality, forceSoftware);
+  const {dimensions, frames, live, videoStatus, rotation, video, videoMode} = usePhoneVideo(canvas, connected && !mediaPaused, floating, videoQuality, forceSoftware, state);
   const {
     recording, recordingDuration, recordingBytes,
     recordingFormat, setRecordingFormat,
