@@ -1,11 +1,14 @@
 """Device metadata, clipboard, orientation, appearance, apps, and battery helpers."""
 
 import asyncio
+from collections import OrderedDict
 import contextlib
 import logging
 import time
 
 from mirros.adapter_media import SENSOR_BUNDLE_IDS, set_media_state
+
+ICON_CACHE_MAX_SIZE = 128
 
 
 async def read_device_clipboard(rsd):
@@ -35,6 +38,10 @@ async def close_orientation(server):
 
 
 async def read_orientation(server):
+    if getattr(server, '_mirros_display_monitor_active', False):
+        cached = getattr(server, '_mirros_last_orientation', None)
+        if cached:
+            return cached
     if getattr(server, '_mirros_display_mode', 'dual') == 'aod' or getattr(server, '_mirros_media_paused', False):
         cached = getattr(server, '_mirros_last_orientation', None)
         if cached:
@@ -128,6 +135,85 @@ async def launch_device_app(server, bundle_id: str):
         record_diagnostic_error('app_launch_failed')
         logging.getLogger(__name__).warning('Failed to launch app %s: %s', clean_id, error)
         return {'status': 'error', 'message': 'Could not open the application on the iPhone.'}
+
+
+async def close_icon_service(server):
+    service = getattr(server, '_mirros_icon_service', None)
+    server._mirros_icon_service = None
+    server._mirros_icon_service_rsd = None
+    if service is not None:
+        with contextlib.suppress(Exception):
+            await asyncio.wait_for(service.close(), 1.0)
+
+
+async def fetch_device_app_icon(server, bundle_id: str) -> bytes | None:
+    """Fetch an app icon PNG from the iPhone via CoreDevice IconService with LRU caching."""
+    if not isinstance(bundle_id, str) or not bundle_id or len(bundle_id) > 255 or any(c.isspace() for c in bundle_id):
+        return None
+
+    cache = getattr(server, '_mirros_icon_cache', None)
+    if not isinstance(cache, OrderedDict):
+        cache = OrderedDict()
+        server._mirros_icon_cache = cache
+
+    if bundle_id in cache:
+        cache.move_to_end(bundle_id)
+        return cache[bundle_id]
+
+    current_rsd = getattr(server, '_rsd', None)
+    if current_rsd is None:
+        return None
+
+    lock = getattr(server, '_mirros_icon_lock', None)
+    if lock is None:
+        lock = asyncio.Lock()
+        server._mirros_icon_lock = lock
+
+    async with lock:
+        if bundle_id in cache:
+            cache.move_to_end(bundle_id)
+            return cache[bundle_id]
+
+        service = getattr(server, '_mirros_icon_service', None)
+        if service is not None and getattr(server, '_mirros_icon_service_rsd', current_rsd) is not current_rsd:
+            await close_icon_service(server)
+            service = None
+
+        for attempt in range(2):
+            try:
+                if service is None:
+                    from pymobiledevice3.remote.core_device.icon_service import IconService
+                    service = IconService(current_rsd)
+                    await asyncio.wait_for(service.connect(), 3.0)
+                    server._mirros_icon_service = service
+                    server._mirros_icon_service_rsd = current_rsd
+                icon = await asyncio.wait_for(
+                    service.fetch_icon(
+                        bundle_identifier=bundle_id,
+                        width=60.0,
+                        height=60.0,
+                        scale=2.0,
+                    ),
+                    5.0,
+                )
+                png_data = getattr(icon, 'png_data', None)
+                if isinstance(png_data, (bytes, bytearray)) and len(png_data) > 0:
+                    data = bytes(png_data)
+                    cache[bundle_id] = data
+                    cache.move_to_end(bundle_id)
+                    while len(cache) > ICON_CACHE_MAX_SIZE:
+                        cache.popitem(last=False)
+                    return data
+                return None
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                await close_icon_service(server)
+                service = None
+                if attempt == 1:
+                    logging.getLogger(__name__).debug('Failed to fetch icon for %s: %s', bundle_id, error)
+                    return None
+        return None
 
 
 def product_type_to_name(product_type: str) -> str:

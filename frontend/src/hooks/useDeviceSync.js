@@ -3,6 +3,12 @@ import {adaptivePreview, previewOptions, streamPreview} from '../cameraPreview.m
 
 const DEFAULT_DIM_SHORTCUT = 'MirrOS Dim';
 const DEFAULT_RESTORE_SHORTCUT = 'MirrOS Restore';
+const DEFAULT_LOCK_STATE = {
+  lockScreenVisible: null,
+  standByVisible: null,
+  supported: false,
+  updatedAt: null,
+};
 
 function readStoredShortcut(key, fallback) {
   try {
@@ -18,6 +24,7 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, videoQual
   tRef.current = t;
 
   const [battery, setBattery] = useState({capacity: null, charging: false, connected: false});
+  const [lockState, setLockState] = useState(DEFAULT_LOCK_STATE);
   const [mediaPaused, setMediaPaused] = useState(false);
   const [mediaPauseReason, setMediaPauseReason] = useState(null);
   const [mediaBusy, setMediaBusy] = useState(false);
@@ -80,6 +87,50 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, videoQual
     return () => {
       cancelled = true;
       clearInterval(interval);
+    };
+  }, [connected]);
+
+  // Lock screen / AOD state polling (/lock-state)
+  useEffect(() => {
+    if (!connected) {
+      setLockState(DEFAULT_LOCK_STATE);
+      return;
+    }
+    let cancelled = false;
+    let inFlight = false;
+    const abort = new AbortController();
+    const pollLockState = async () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      try {
+        const res = await fetch('/lock-state', {cache: 'no-store', signal: abort.signal});
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled || !data || typeof data !== 'object') return;
+        const next = {
+          lockScreenVisible: typeof data.lockScreenVisible === 'boolean' ? data.lockScreenVisible : null,
+          standByVisible: typeof data.standByVisible === 'boolean' ? data.standByVisible : null,
+          supported: Boolean(data.supported),
+          updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : null,
+        };
+        setLockState(prev => (
+          prev.lockScreenVisible === next.lockScreenVisible &&
+          prev.standByVisible === next.standByVisible &&
+          prev.supported === next.supported
+            ? prev
+            : next
+        ));
+      } catch {}
+      finally {
+        inFlight = false;
+      }
+    };
+    pollLockState();
+    const interval = setInterval(pollLockState, 2500);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      abort.abort();
     };
   }, [connected]);
 
@@ -327,6 +378,7 @@ export function useDeviceSync({connected, canvas, cameraCanvas, state, videoQual
 
   return {
     battery,
+    lockState,
     mediaPaused,
     mediaPauseReason,
     mediaBusy,

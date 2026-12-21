@@ -58,7 +58,7 @@ export default function App() {
   useEffect(() => { if (!connected) setDropActive(false); }, [connected]);
 
   const sync = useDeviceSync({connected, canvas, state, videoQuality, bridge, native, setNotice, t});
-  const {battery, mediaPaused, mediaPauseReason, mediaBusy, toggleMediaPause, screenDimActive, triggerScreenDim, cameraLive} = sync;
+  const {battery, lockState, mediaPaused, mediaPauseReason, mediaBusy, toggleMediaPause, screenDimActive, triggerScreenDim, cameraLive} = sync;
   const {audioEnabled, audioStatus, volume, setVolume, toggleAudio, getAudioStream} = useAudio(connected && !mediaPaused);
   const {dimensions, frames, live, videoStatus, rotation, video, videoMode} = usePhoneVideo(canvas, connected && !mediaPaused, floating, videoQuality, forceSoftware, state);
   const {
@@ -373,6 +373,12 @@ export default function App() {
           <div className="aod-live-badge" title={t.preview.aodTitle}>
             <Moon size={12}/><span>{t.preview.aodActive}</span>
             <button type="button" className="aod-badge-btn" onClick={wakePhone} title={t.preview.wakeTitle}>{t.preview.wakeBtn}</button>
+          </div>
+        )}
+        {connected && lockState?.lockScreenVisible === true && (
+          <div className={`lock-state-banner ${lockState.standByVisible ? 'is-aod' : ''}`} role="status" aria-live="polite">
+            {lockState.standByVisible ? <Moon size={12}/> : <LockKeyhole size={12}/>}
+            <span>{lockState.standByVisible ? t.preview.lockStateAod : t.preview.lockStateLocked}</span>
           </div>
         )}
         {recording && <RecordingBadge duration={recordingDuration} bytes={recordingBytes} onStop={toggleRecording} className="phone-overlay-recording" t={t}/>}
