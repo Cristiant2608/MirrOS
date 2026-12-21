@@ -3,6 +3,26 @@ import {Check, Copy, ExternalLink, LoaderCircle, RefreshCw, X} from 'lucide-reac
 import {IconButton} from './Controls.jsx';
 import {STRINGS} from '../i18n.js';
 
+function AppIcon({bundleId, name}) {
+  const [failed, setFailed] = useState(false);
+  const initial = String(name || bundleId || '?').trim().charAt(0).toUpperCase() || '?';
+  if (failed || !bundleId) {
+    return <span className="app-icon app-icon-fallback" aria-hidden="true">{initial}</span>;
+  }
+  return (
+    <span className="app-icon" aria-hidden="true">
+      <img
+        className="app-icon-img"
+        src={`/apps/icon?bundle_id=${encodeURIComponent(bundleId)}`}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(true)}
+      />
+    </span>
+  );
+}
+
 export function AppsModal({apps, loadingApps, launchingApp, onLaunch, onRefresh, onClose, t = STRINGS.en}) {
   const [filter, setFilter] = useState('');
   const [copiedId, setCopiedId] = useState(null);
@@ -60,6 +80,7 @@ export function AppsModal({apps, loadingApps, launchingApp, onLaunch, onRefresh,
                     onClick={() => onLaunch(app)}
                     title={s.openOnIphone(app.name)}
                   >
+                    <AppIcon bundleId={app.bundle_id} name={app.name}/>
                     <div className="app-meta">
                       <strong>{app.name}</strong>
                       <small>{app.bundle_id}</small>

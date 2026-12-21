@@ -9,6 +9,23 @@ from mirros.runner import run_mirros
 
 
 class CliTests(unittest.TestCase):
+    def test_probe_displays_exits_without_starting_mirror(self):
+        for options, samples, udid in [([], 1, None), (["120", "-u", "dev-1"], 120, "dev-1")]:
+            with patch.object(sys, "argv", ["mirros", "--probe-displays", *options]), \
+                 patch("mirros.display_probe.run_probe", return_value=1) as probe, \
+                 patch("mirros.cli.run_mirros") as runner, self.assertRaises(SystemExit) as error:
+                main()
+            probe.assert_called_once_with(samples=samples, udid=udid)
+            runner.assert_not_called()
+            self.assertEqual(error.exception.code, 1)
+
+    def test_probe_displays_rejects_bad_count_or_conflicting_action(self):
+        for option in ("0", "121", "abc", "--enable-wifi", "--wifi", "--app-switcher", "--diagnose"):
+            with patch.object(sys, "argv", ["mirros", "--probe-displays", option]), \
+                 patch("sys.stderr"), self.assertRaises(SystemExit) as error:
+                main()
+            self.assertEqual(error.exception.code, 2)
+
     def test_cli_passes_software_and_quality_to_runner(self):
         with patch.object(sys, "argv", ["mirros", "--force-software", "--video-quality", "economy"]), \
              patch("mirros.cli.run_mirros", return_value=0) as mock_runner, \

@@ -43,7 +43,7 @@ const floatingControls = createFloatingControls();
 const version = app.getVersion();
 let state = {phase: 'buscando', message: 'Connect your iPhone via USB', device: null, devices: [], hasDevicePreset: false, startAtLogin: false, startupSupported: false, version:app.getVersion(), update:{phase:'inactivo',message:'Updates from GitHub'}, ...preferences};
 const root = path.resolve(__dirname, '..');
-const routes = new Set(['/codec', '/stream.bin', '/frames.bin', '/frames.yuv', '/audio.bin', '/battery', '/info', '/touch', '/key', '/button', '/rotate', '/orientation', '/restart', '/pli', '/clipboard', '/display-mode', '/screen-dim', '/media-state', '/style', '/accessibility', '/accessibility/set', '/accessibility/reset', '/wake', '/app-switcher', '/apps', '/apps/launch', '/diagnostics', '/camera-frame', '/camera-shutter']);
+const routes = new Set(['/codec', '/stream.bin', '/frames.bin', '/frames.yuv', '/audio.bin', '/battery', '/info', '/lock-state', '/touch', '/key', '/button', '/rotate', '/orientation', '/restart', '/pli', '/clipboard', '/display-mode', '/screen-dim', '/media-state', '/style', '/accessibility', '/accessibility/set', '/accessibility/reset', '/wake', '/app-switcher', '/apps', '/apps/icon', '/apps/launch', '/diagnostics', '/camera-frame', '/camera-shutter']);
 const assets = new Map([['/', ['index.html', 'text/html']], ['/viewer.js', ['viewer.js', 'application/javascript']], ['/viewer.css', ['viewer.css', 'text/css']], ['/audio-worklet.js', ['audio-worklet.js', 'application/javascript']]]);
 
 function applyActiveDevicePrefs(nextUdid) {

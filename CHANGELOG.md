@@ -5,6 +5,13 @@
 - **Hardware HEVC Video, Native AAC-ELD Audio & Automatic Fullscreen Landscape:** Decodes HEVC natively via `MediaCodec` (`KEY_LOW_LATENCY=1`) directly to a zero-copy `TextureView`, plays USB AAC-ELD audio natively via Android's `c2.android.aac.decoder` (profile 39) → low-latency `AudioTrack` without FFmpeg/PyAV, records HEVC streams directly to MP4 (`MediaMuxer`), and automatically rotates edge-to-edge into immersive widescreen fullscreen whenever the iPhone rotates into landscape.
 - **Android Documentation & CI:** Adds `ANDROID_PORT.md`, `THIRD_PARTY_LICENSES.md`, Android build workflow (`.github/workflows/android.yml`), and hardware validation notes (Samsung Galaxy Tab A9 / Android 16 + iPhone Air / iOS 27.2.1).
 
+# 1.6.4
+
+- **Detección en tiempo real de bloqueo y AOD (`streamstandbystate`):** muestra un indicador discreto cuando el iPhone está bloqueado o en pantalla siempre activa (AOD) y re-aplica automáticamente la atenuación OLED al desbloquear si estaba activa.
+- **Íconos reales de iOS en el lanzador de apps (`IconService`):** carga los íconos nativos de las apps instaladas (`GET /apps/icon`) con conexión reutilizable y caché LRU en memoria.
+- **Orientación push instantánea (`displayinfoupdates`):** actualiza la orientación de la pantalla al instante sin esperar encuestas periódicas a SpringBoard.
+- **Diagnóstico de pantallas (`--probe-displays`):** añade una herramienta CLI de solo lectura para inspeccionar pantallas y capacidades de CoreDevice, junto con la nota de investigación de AOD en `docs/notes/plan-aod-mirros.md`.
+
 # 1.6.3
 
 - Recupera descargas verificadas al abrir MirrOS y muestra el progreso y la versión completa. Impide reiniciar para actualizar durante una grabación.

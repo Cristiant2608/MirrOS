@@ -143,7 +143,23 @@ def main() -> None:
         help="Check Python, browser, and USB availability without starting a stream.",
     )
 
+    diag_group.add_argument(
+        "--probe-displays",
+        nargs="?", const=1, type=int, metavar="N",
+        help="Experimental USB display inventory (1-120 samples, default 1). No capture or input.",
+    )
+
     args = parser.parse_args()
+
+    if args.probe_displays is not None:
+        if not 1 <= args.probe_displays <= 120:
+            parser.error("--probe-displays expects 1 to 120 samples.")
+        if (args.wifi or args.enable_wifi or args.no_userspace or args.diagnose
+                or args.list_apps or args.app_switcher or args.launch_app is not None):
+            parser.error("Run --probe-displays separately over USB, optionally with --udid.")
+        from mirros.display_probe import run_probe
+        sys.exit(run_probe(samples=args.probe_displays, udid=args.udid))
+        return
 
     if args.enable_wifi:
         from mirros.device import enable_wifi_cli

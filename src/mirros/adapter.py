@@ -10,7 +10,9 @@ import time  # noqa: F401 - preserved for monkeypatch compatibility (mirros.adap
 from mirros._versions import MOBILE_VERSION
 from mirros.adapter_device import (
     clipboard_revision,
+    close_icon_service,
     close_orientation,
+    fetch_device_app_icon,
     get_battery_info,
     get_device_model,
     get_ios_style,
@@ -21,6 +23,11 @@ from mirros.adapter_device import (
     read_device_clipboard,
     read_orientation,
     set_ios_style,
+)
+from mirros.device_monitors import (
+    get_lock_state,
+    start_device_monitors,
+    stop_device_monitors,
 )
 from mirros.adapter_hid import (
     controlled_keep_awake,
@@ -75,13 +82,16 @@ __all__ = [
     'classify_sensor_log',
     'clipboard_revision',
     'close_camera_snapshot',
+    'close_icon_service',
     'close_orientation',
     'configure_viewer',
     'controlled_keep_awake',
+    'fetch_device_app_icon',
     'get_battery_info',
     'get_device_model',
     'get_display_mode',
     'get_ios_style',
+    'get_lock_state',
     'get_lockdown_client',
     'get_media_state',
     'guarded_fresh_stream',
@@ -168,6 +178,7 @@ def configure_viewer() -> None:
             lease.cancel()
         await release_input(server)
         await close_orientation(server)
+        await close_icon_service(server)
         await original_stop(server)
     screen_stream.ScreenStreamServer._stop_hid = safe_stop
 
@@ -199,6 +210,7 @@ def configure_viewer() -> None:
                 await server._rsd.set_value(True, domain='com.apple.coredevice.dtremotedisplayd', key='disableDisplayWakeOnStart')
         sensor_task = asyncio.create_task(sensor_activity_loop(server))
         server._mirros_sensor_task = sensor_task
+        start_device_monitors(server)
         try:
             return await original_serve(server)
         finally:
@@ -208,6 +220,10 @@ def configure_viewer() -> None:
                 from mirros.screen_dim import restore_screen_dim
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await restore_screen_dim(server, reason='serve_finally')
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await stop_device_monitors(server)
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await close_icon_service(server)
             sensor_task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await sensor_task

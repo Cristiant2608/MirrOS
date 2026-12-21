@@ -8,7 +8,7 @@ import logging
 import sys
 from urllib.parse import parse_qs, urlsplit
 
-from mirros import adapter_device, adapter_hid, adapter_media
+from mirros import adapter_device, adapter_hid, adapter_media, device_monitors
 from mirros.http_transport import PrefixedReader, read_payload
 
 _ORIG_HANDLERS = {
@@ -28,8 +28,10 @@ _ORIG_HANDLERS = {
     'set_ios_style': adapter_device.set_ios_style,
     'list_device_apps': adapter_device.list_device_apps,
     'launch_device_app': adapter_device.launch_device_app,
+    'fetch_device_app_icon': adapter_device.fetch_device_app_icon,
     'get_battery_info': adapter_device.get_battery_info,
     'get_device_model': adapter_device.get_device_model,
+    'get_lock_state': device_monitors.get_lock_state,
 }
 
 
@@ -97,7 +99,9 @@ MIRROS_ROUTES = frozenset({
     (b'POST', b'/wake'),
     (b'POST', b'/app-switcher'),
     (b'GET', b'/apps'),
+    (b'GET', b'/apps/icon'),
     (b'POST', b'/apps/launch'),
+    (b'GET', b'/lock-state'),
     (b'GET', b'/diagnostics'),
 })
 
@@ -122,10 +126,16 @@ async def orientation_connection(server, reader, writer, original):
             return
         request = line.split()[:2]
         video_quality = 'balanced'
+        icon_bundle_id = None
         if len(request) == 2 and request[0] == b'GET' and request[1].startswith((b'/frames.bin?', b'/frames.yuv?')):
             parsed = urlsplit(request[1].decode('utf-8', errors='ignore'))
             query = parse_qs(parsed.query, keep_blank_values=True)
             video_quality = query.get('quality', ['balanced'])[0]
+            request[1] = parsed.path.encode('ascii')
+        elif len(request) == 2 and request[0] == b'GET' and request[1].startswith(b'/apps/icon?'):
+            parsed = urlsplit(request[1].decode('utf-8', errors='ignore'))
+            query = parse_qs(parsed.query, keep_blank_values=True)
+            icon_bundle_id = query.get('bundle_id', [None])[0]
             request[1] = parsed.path.encode('ascii')
         elif len(request) == 2 and request[0] == b'GET' and b'?' in request[1]:
             clean_path = request[1].split(b'?', 1)[0] or b'/'
@@ -333,6 +343,28 @@ async def orientation_connection(server, reader, writer, original):
             record_diagnostic_error('apps_unavailable')
             logging.getLogger(__name__).warning('Failed to list installed apps: %s', error)
             write_json(writer, b'503 Service Unavailable', b'{"error":"apps_unavailable"}')
+    elif request == [b'GET', b'/apps/icon']:
+        valid = (
+            isinstance(icon_bundle_id, str)
+            and 0 < len(icon_bundle_id) <= 255
+            and not any(c.isspace() for c in icon_bundle_id)
+        )
+        if not valid:
+            write_json(writer, b'400 Bad Request', {'status': 'error', 'message': 'Invalid application bundle identifier.'})
+        else:
+            try:
+                png_data = await asyncio.wait_for(_resolve(adapter_device, 'fetch_device_app_icon')(server, icon_bundle_id), 10)
+            except Exception:
+                png_data = None
+            if not png_data:
+                write_json(writer, b'404 Not Found', {'status': 'error', 'message': 'Application icon not found.'})
+            else:
+                writer.write(
+                    b'HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nCache-Control: public, max-age=3600\r\nContent-Length: ' +
+                    str(len(png_data)).encode() + b'\r\nConnection: close\r\n\r\n' + png_data
+                )
+    elif request == [b'GET', b'/lock-state']:
+        write_json(writer, b'200 OK', _resolve(device_monitors, 'get_lock_state')(server))
     elif request == [b'POST', b'/apps/launch']:
         try:
             data = json.loads(body.decode('utf-8'))

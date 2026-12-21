@@ -14,7 +14,7 @@
   <strong><a href="README.es.md">🇪🇸 Español</a></strong> ·
   <strong><a href="ANDROID_PORT.md">🤖 Android Port</a></strong> ·
   <strong><a href="https://cristiant2608.github.io/MirrOS/">🌐 Website</a></strong> ·
-  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Download v1.6.3</a></strong> ·
+  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Download v1.6.4</a></strong> ·
   <strong><a href="https://github.com/Cristiant2608/MirrOS/discussions">💬 Discussions</a></strong>
 </p>
 
@@ -125,17 +125,17 @@ Download the latest self-contained binaries from [GitHub Releases](https://githu
 
 | File | Platform & Usage |
 | --- | --- |
-| `Mirros-1.6.3-Windows.exe` | **Windows 10 / 11 (x64) Portable:** download and run the `.exe`. |
-| `Mirros-1.6.3-Linux-x64.AppImage` | **Linux (x64) Portable:** make executable (`chmod +x`) and run. |
-| `Mirros-1.6.3-Linux-x64.deb` | **Debian / Ubuntu (x64):** install with `sudo apt install ./Mirros-1.6.3-Linux-x64.deb`. |
-| `Mirros-1.6.3-Source.zip` | Source code archive from the verified release tag. |
+| `Mirros-1.6.4-Windows.exe` | **Windows 10 / 11 (x64) Portable:** download and run the `.exe`. |
+| `Mirros-1.6.4-Linux-x64.AppImage` | **Linux (x64) Portable:** make executable (`chmod +x`) and run. |
+| `Mirros-1.6.4-Linux-x64.deb` | **Debian / Ubuntu (x64):** install with `sudo apt install ./Mirros-1.6.4-Linux-x64.deb`. |
+| `Mirros-1.6.4-Source.zip` | Source code archive from the verified release tag. |
 | `SHA256SUMS.txt` | SHA-256 checksums for all release artifacts. |
 
 On Linux:
 
 ```bash
-chmod +x Mirros-1.6.3-Linux-x64.AppImage
-./Mirros-1.6.3-Linux-x64.AppImage
+chmod +x Mirros-1.6.4-Linux-x64.AppImage
+./Mirros-1.6.4-Linux-x64.AppImage
 ```
 
 ---
@@ -220,6 +220,7 @@ On Windows PowerShell use `.\gradlew.bat :app:assembleDebug --no-daemon`. Full a
 | Option | Behavior |
 | --- | --- |
 | `--diagnose` | Checks Python environment, PyAV decoder, browser, and USB detection without starting a stream (redacts UDIDs and private paths). |
+| `--probe-displays [N]` | Experimental USB diagnostic. Lists displays and reports changes over 1–120 samples (default 1). Requires a paired iPhone. No screen capture or input. |
 | `--version` | Prints the installed MirrOS version. |
 | `--udid UDID` | Selects a specific iPhone by UDID (required when multiple devices are connected). |
 | `--port PORT` | Binds the local server (`127.0.0.1`) to a specific port (`1–65535`); defaults to the first free port from `8080`. |
