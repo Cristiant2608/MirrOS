@@ -22,7 +22,7 @@ import PasscodeOverlay from './components/PasscodeOverlay.jsx';
 import './style.css';
 import {ConnectionButton, ConnectionCenter} from './components/ConnectionCenter.jsx';
 import {connectionLabel, connectionQuality} from './connections.mjs';
-import {loadKeymapState, saveKeymapState, findKeyBinding} from './keymap.mjs';
+import {loadKeymapState, saveKeymapState, findKeyBinding, resolveProfileForApp} from './keymap.mjs';
 import KeymapModal from './components/KeymapModal.jsx';
 import FilesModal from './components/FilesModal.jsx';
 import {bezelCornerRadius} from './bezel.mjs';
@@ -52,7 +52,7 @@ export default function App() {
   const [rotating, setRotating] = useState(false), [clipboardBusy, setClipboardBusy] = useState(false), [dropActive, setDropActive] = useState(false);
   const {videoQuality, setVideoQuality, forceSoftware, setForceSoftware} = useVideoPreferences();
   const [showApps, setShowApps] = useState(false), [deviceApps, setDeviceApps] = useState([]);
-  const [loadingApps, setLoadingApps] = useState(false), [launchingApp, setLaunchingApp] = useState(null);
+  const [loadingApps, setLoadingApps] = useState(false), [launchingApp, setLaunchingApp] = useState(null), [activeAppId, setActiveAppId] = useState('');
   const [moreOpen, setMoreOpen] = useState(false), [passcodeOpen, setPasscodeOpen] = useState(false), [filesOpen, setFilesOpen] = useState(false), [keymapOpen, setKeymapOpen] = useState(false), [cleanFeed, setCleanFeed] = useState(false);
   const [keymap, setKeymap] = useState(loadKeymapState);
   const updateKeymap = next => setKeymap(prev => { const val = typeof next === 'function' ? next(prev) : next; saveKeymapState(val); return val; });
@@ -123,7 +123,7 @@ export default function App() {
   async function launchDeviceApp(app) {
     if (!connected || launchingApp) return;
     setLaunchingApp(app.bundle_id);
-    try { await post('/apps/launch', {bundle_id: app.bundle_id}); setShowApps(false); setNotice(t.notices.launchingApp(app.name)); }
+    try { await post('/apps/launch', {bundle_id: app.bundle_id}); setActiveAppId(app.bundle_id); setShowApps(false); setNotice(t.notices.launchingApp(app.name)); }
     catch (err) { setNotice(err.message); } finally { setLaunchingApp(null); }
   }
   async function exportDiagnostics() {
@@ -303,10 +303,11 @@ export default function App() {
     if (!connected || !keymap?.enabled || keymapOpen || filesOpen || showApps || connectionsOpen) return;
     const toCoord = v => Math.max(0, Math.min(65535, Math.round(v * 65535)));
     const handle = type => e => {
-      if ((type === 'contact' && e.repeat) || e.isComposing || textDialog.current?.open) return;
+      if ((type === 'contact' && (e.repeat || e.ctrlKey || e.metaKey || e.altKey)) || e.isComposing || textDialog.current?.open) return;
       const tag = e.target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
-      const b = findKeyBinding(keymap.bindings, e.code);
+      const activeBindings = resolveProfileForApp(keymap, activeAppId)?.bindings || keymap.bindings;
+      const b = findKeyBinding(activeBindings, e.code);
       if (!b) return;
       const pt = devicePoint({x: toCoord(b.x), y: toCoord(b.y)}, rotation);
       e.preventDefault(); post('/touch', {type, ...pt}).catch(() => {});
@@ -314,7 +315,7 @@ export default function App() {
     const down = handle('contact'), up = handle('release');
     window.addEventListener('keydown', down); window.addEventListener('keyup', up);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
-  }, [connected, keymap, keymapOpen, filesOpen, showApps, connectionsOpen, rotation]);
+  }, [connected, keymap, activeAppId, keymapOpen, filesOpen, showApps, connectionsOpen, rotation]);
 
   useEffect(() => { if (!controlsVisible) setMoreOpen(false); }, [controlsVisible]);
   useEffect(() => {
@@ -351,7 +352,7 @@ export default function App() {
     [ScanText, t.shell?.ocrCopy || 'Copy Screen Text (OCR)', runScreenOcr, !connected],
     [FolderOpen, t.shell?.filesTitle || 'iPhone Files', () => setFilesOpen(true), !connected],
     [Gamepad2, keymap?.enabled ? (t.shell?.keymapActive || 'Touch Keymap (On)') : (t.shell?.keymap || 'Touch Keymap'), () => setKeymapOpen(true), false, Boolean(keymap?.enabled)],
-    [Keyboard, t.shell?.toggleIosKeyboard || 'iOS Keyboard', () => setKeyboard(k => !k), false, keyboard],
+    [Keyboard, t.shell?.toggleIosKeyboard || 'iOS Keyboard', openTextDialog, !connected],
     [cleanFeed ? Eye : EyeOff, `${t.shell?.cleanFeed || 'Clean Feed'} (Ctrl+Shift+C)`, () => setCleanFeed(v => !v), false, cleanFeed],
     [VolumeX, t.controls.toggleIphoneMute, () => phoneAudioButton('mute'), !connected],
     [mediaPaused ? Play : CameraOff, mediaPaused ? t.controls.resumeIphoneScreen : t.controls.releaseCamMic, () => toggleMediaPause(!mediaPaused), !connected || mediaBusy, mediaPaused],
