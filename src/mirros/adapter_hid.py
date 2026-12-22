@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import math
 import time
 
 
@@ -271,6 +272,172 @@ async def press_home_indigo(server) -> bool:
 HID_CONSUMER_PAGE = 0x0C
 HID_USAGE_VOLUME_UP = 0x00E9
 HID_USAGE_VOLUME_DOWN = 0x00EA
+
+TOUCHSCREEN_COORD_MAX = 65535
+_PINCH_MIN_COORD = 0.05
+_PINCH_MAX_COORD = 0.95
+_PINCH_CLAMP_MIN = 0.02
+_PINCH_CLAMP_MAX = 0.98
+_PINCH_MIN_SCALE = 0.25
+_PINCH_MAX_SCALE = 4.0
+_PINCH_MIN_STEPS = 2
+_PINCH_MAX_STEPS = 20
+_PINCH_BASE_RADIUS = 0.06
+_PINCH_MAX_RADIUS = 0.32
+_DIAG_UNIT = math.sqrt(0.5)
+
+
+def validate_pinch_params(x, y, scale, steps=6) -> tuple[float, float, float, int]:
+    """Validate and clamp multitouch pinch parameters.
+
+    Rejects booleans, non-numeric values, NaN/infinity, out-of-screen coordinates
+    outside [0.0, 1.0], non-positive scale, and non-integer/non-positive steps.
+    Clamps valid values to x, y in [0.05, 0.95], scale in [0.25, 4.0], and
+    steps in [2, 20].
+    """
+    if any(isinstance(v, bool) for v in (x, y, scale, steps)):
+        raise ValueError('Pinch parameters must be finite numbers, not booleans.')
+    try:
+        fx = float(x)
+        fy = float(y)
+        fscale = float(scale)
+    except (TypeError, ValueError) as exc:
+        raise ValueError('Pinch parameters must be finite numbers.') from exc
+    if not (math.isfinite(fx) and math.isfinite(fy) and math.isfinite(fscale)):
+        raise ValueError('Pinch parameters must be finite numbers.')
+    if not (0.0 <= fx <= 1.0) or not (0.0 <= fy <= 1.0):
+        raise ValueError('Pinch coordinates must be between 0.0 and 1.0.')
+    if fscale <= 0.0:
+        raise ValueError('Pinch scale must be a positive number.')
+    if isinstance(steps, int):
+        isteps = steps
+    elif isinstance(steps, float):
+        if not math.isfinite(steps) or not steps.is_integer():
+            raise ValueError('Pinch steps must be an integer.')
+        isteps = int(steps)
+    else:
+        raise ValueError('Pinch steps must be an integer.')
+    if isteps < 1:
+        raise ValueError('Pinch steps must be at least 1.')
+
+    clamped_x = max(_PINCH_MIN_COORD, min(_PINCH_MAX_COORD, fx))
+    clamped_y = max(_PINCH_MIN_COORD, min(_PINCH_MAX_COORD, fy))
+    clamped_scale = max(_PINCH_MIN_SCALE, min(_PINCH_MAX_SCALE, fscale))
+    clamped_steps = max(_PINCH_MIN_STEPS, min(_PINCH_MAX_STEPS, isteps))
+    return clamped_x, clamped_y, clamped_scale, clamped_steps
+
+
+def _norm_to_hid_coord(value: float) -> int:
+    clamped = max(_PINCH_CLAMP_MIN, min(_PINCH_CLAMP_MAX, value))
+    return round(clamped * TOUCHSCREEN_COORD_MAX)
+
+
+def compute_pinch_paths(
+    x: float, y: float, scale: float
+) -> tuple[tuple[int, int, int, int], tuple[int, int, int, int]]:
+    """Compute two opposing diagonal (+/-45 deg) finger paths in 0..65535 HID coords."""
+    if scale > 1.0:
+        r0 = _PINCH_BASE_RADIUS
+        r1 = min(_PINCH_MAX_RADIUS, _PINCH_BASE_RADIUS * scale)
+    elif scale < 1.0:
+        r0 = min(_PINCH_MAX_RADIUS, _PINCH_BASE_RADIUS / max(scale, _PINCH_MIN_SCALE))
+        r1 = _PINCH_BASE_RADIUS
+    else:
+        r0 = _PINCH_BASE_RADIUS
+        r1 = _PINCH_BASE_RADIUS
+
+    d0 = r0 * _DIAG_UNIT
+    d1 = r1 * _DIAG_UNIT
+    finger0 = (
+        _norm_to_hid_coord(x - d0),
+        _norm_to_hid_coord(y - d0),
+        _norm_to_hid_coord(x - d1),
+        _norm_to_hid_coord(y - d1),
+    )
+    finger1 = (
+        _norm_to_hid_coord(x + d0),
+        _norm_to_hid_coord(y + d0),
+        _norm_to_hid_coord(x + d1),
+        _norm_to_hid_coord(y + d1),
+    )
+    return finger0, finger1
+
+
+async def _dispatch_pinch(
+    uhs,
+    paths: tuple[tuple[int, int, int, int], tuple[int, int, int, int]],
+    steps: int,
+    service_id: int,
+    step_delay: float = 0.016,
+) -> None:
+    from pymobiledevice3.remote.core_device.hid_service import TouchscreenContact
+
+    def _frame(t: float, touching: bool = True) -> list[TouchscreenContact]:
+        return [
+            TouchscreenContact(
+                identity,
+                round(x1 + (x2 - x1) * t),
+                round(y1 + (y2 - y1) * t),
+                touching,
+            )
+            for identity, (x1, y1, x2, y2) in enumerate(paths)
+        ]
+
+    last_t = 0.0
+    contact_sent = False
+    released = False
+    try:
+        await uhs.send_multitouch(_frame(0.0, touching=True), service_id=service_id)
+        contact_sent = True
+        for i in range(1, steps + 1):
+            await asyncio.sleep(step_delay)
+            last_t = i / steps
+            await uhs.send_multitouch(_frame(last_t, touching=True), service_id=service_id)
+        await uhs.send_multitouch(_frame(1.0, touching=False), service_id=service_id)
+        released = True
+    finally:
+        if contact_sent and not released:
+            with contextlib.suppress(Exception):
+                await uhs.send_multitouch(_frame(last_t, touching=False), service_id=service_id)
+
+
+async def send_pinch_gesture(server, x, y, scale, steps=6) -> dict:
+    """Send a two-finger pinch-to-zoom gesture centered at normalized (x, y)."""
+    nx, ny, nscale, nsteps = validate_pinch_params(x, y, scale, steps)
+    paths = compute_pinch_paths(nx, ny, nscale)
+
+    from pymobiledevice3.remote.core_device.hid_service import (
+        DIGITIZER_SURFACE_MAIN_TOUCHSCREEN,
+        UniversalHIDServiceService,
+    )
+
+    service_id = getattr(server, '_touch_service_id', None) or DIGITIZER_SURFACE_MAIN_TOUCHSCREEN
+    uhs = getattr(server, '_uhs', None)
+    hid_lock = getattr(server, '_hid_lock', None)
+
+    try:
+        if uhs is not None:
+            if hid_lock is not None:
+                async with hid_lock:
+                    await _dispatch_pinch(uhs, paths, nsteps, service_id)
+            else:
+                await _dispatch_pinch(uhs, paths, nsteps, service_id)
+        else:
+            async with UniversalHIDServiceService(server._rsd) as temp_uhs:
+                await _dispatch_pinch(temp_uhs, paths, nsteps, service_id)
+    except Exception as error:
+        from mirros.diagnostics import record_diagnostic_error
+        record_diagnostic_error('pinch_failed')
+        logging.getLogger(__name__).warning('Failed to send pinch gesture: %s', error)
+        return {'status': 'error', 'message': 'Could not send pinch gesture to the iPhone.'}
+
+    if getattr(server, '_mirros_display_mode', 'dual') == 'aod':
+        with contextlib.suppress(Exception):
+            server._mirros_resumed_t = asyncio.get_running_loop().time()
+            if callable(getattr(server, '_request_recovery_idr', None)):
+                server._request_recovery_idr(reason='aod_interaction')
+
+    return {'status': 'ok', 'x': nx, 'y': ny, 'scale': nscale}
 
 
 async def _send_pc_only_audio_steps(indigo, *, down_steps: int = 16, up_steps: int = 1, step_delay: float = 0.025) -> None:

@@ -208,3 +208,44 @@ html:has(body.floating),body.floating,body.floating #root{background:transparent
 .airplay-title{display:inline-flex;align-items:center;gap:6px;font-size:12px}
 .airplay-badge{font-size:10px;font-weight:650;padding:2px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
 .airplay-hint{margin:0;font-size:11px;color:var(--muted)}
+
+/* Dockable Floating Rail Positions (Left & Bottom) */
+.preview-stage.controls-dock-left,.floating-app .preview-stage.controls-dock-left{flex-direction:row-reverse}
+.controls-dock-left .controls-tab{left:auto;right:0;border-left:1px solid var(--line);border-right:0;border-radius:8px 0 0 8px}
+.controls-dock-left .controls-tab svg{transform:rotate(180deg)}
+.controls-dock-left .controls-drawer{left:auto;right:14px}
+.controls-dock-left .collapsed .controls-drawer{transform:translateX(50px)}
+.controls-dock-left .controls-more-popover{right:auto;left:calc(100% + 8px)}
+
+.preview-stage.controls-dock-bottom,.floating-app .preview-stage.controls-dock-bottom{flex-direction:column}
+.controls-dock-bottom .controls-panel{width:auto;height:50px;max-width:100%;max-height:none;transition:height .2s ease}
+.controls-dock-bottom .controls-panel.collapsed{width:auto;height:14px}
+.controls-dock-bottom .controls-tab{left:50%;top:0;transform:translateX(-50%);width:58px;height:14px;border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px}
+.controls-dock-bottom .controls-tab svg{transform:rotate(90deg)}
+.controls-dock-bottom .controls-drawer{left:0;right:0;top:14px;bottom:auto;width:auto;height:36px;flex-direction:row}
+.controls-dock-bottom .collapsed .controls-drawer{transform:translateY(-50px)}
+.controls-dock-bottom .phone-controls{flex-direction:row;width:auto;height:100%;padding:1px 4px;overflow-x:auto;overflow-y:hidden}
+.controls-dock-bottom .control-separator{width:1px;height:20px;margin:0 3px}
+.controls-dock-bottom .controls-battery{width:auto;height:28px;flex-direction:row;padding:0 6px;gap:4px}
+.controls-dock-bottom .control-drag{width:28px;min-width:28px;height:100%;border-top:0;border-left:1px solid var(--line);border-radius:0 11px 11px 0}
+.controls-dock-bottom .controls-more-popover{right:0;bottom:calc(100% + 8px)}
+
+/* Interactive Side Bezel Buttons on .phone-shell */
+.bezel-btn{position:absolute;width:4px;padding:0;border:0;background:rgba(148,163,184,0.52);opacity:.45;z-index:5;cursor:pointer;transition:opacity .15s,background .15s,width .15s;-webkit-app-region:no-drag}
+.bezel-btn:hover{opacity:1;background:var(--accent);width:5px}
+.bezel-btn-vol-up{left:-4px;top:20%;height:8%;min-height:24px;max-height:44px;border-radius:3px 0 0 3px}
+.bezel-btn-vol-down{left:-4px;top:30%;height:8%;min-height:24px;max-height:44px;border-radius:3px 0 0 3px}
+.bezel-btn-power{right:-4px;top:24%;height:11%;min-height:32px;max-height:58px;border-radius:0 3px 3px 0}
+
+/* Compact Inspector UI Mode */
+.inspector-compact-bar{display:flex;justify-content:flex-end;margin-bottom:8px}
+.inspector-compact-toggle{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;user-select:none}
+.inspector-body.is-compact .group-description,.inspector-body.is-compact .setting-row small{display:none}
+.inspector-body.is-compact .settings-group{margin-bottom:14px}
+.inspector-body.is-compact .setting-row{padding:10px 13px;min-height:38px}
+
+/* Apps Modal Favorite Star Button */
+.device-picker .app-fav-btn,.app-fav-btn,.device-picker .app-favorite,.app-favorite{width:34px;flex-shrink:0;display:grid;place-items:center;padding:0;margin-top:0;background:var(--control);border:1px solid var(--line);border-radius:8px;color:var(--muted);transition:background .15s,border-color .15s,color .15s}
+.device-picker .app-fav-btn:hover,.app-fav-btn:hover,.device-picker .app-favorite:hover,.app-favorite:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.device-picker .app-fav-btn.is-fav,.app-fav-btn.is-fav,.device-picker .app-favorite.is-favorite,.app-favorite.is-favorite{color:#f59e0b;border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.12)}
+.device-picker .app-fav-btn.is-fav svg,.app-fav-btn.is-fav svg,.device-picker .app-favorite.is-favorite svg,.app-favorite.is-favorite svg{fill:currentColor}

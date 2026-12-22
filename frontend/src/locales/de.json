@@ -71,7 +71,15 @@
     "scrollSlow": "Langsam",
     "scrollNormal": "Normal",
     "scrollFast": "Schnell",
-    "homeBarTooltip": "Klick für Home · Rechtsklick für App-Umschalter"
+    "homeBarTooltip": "Klick für Home · Rechtsklick für App-Umschalter",
+    "dockPosition": "Dock-Position",
+    "dockLeft": "Links",
+    "dockRight": "Rechts",
+    "dockBottom": "Unten",
+    "sideVolumeUp": "Lauter",
+    "sideVolumeDown": "Leiser",
+    "sidePower": "Ein/Aus / Sperren",
+    "pinchHint": "Alt + Mausrad zum Auf-/Zuziehen (Zoom)"
   },
   "appTitle": "MirrOS · iPhone-Spiegelung & USB-Steuerung",
   "yourSystem": "Ihr System",
@@ -267,7 +275,9 @@
     "openOnIphone": "{name} auf dem iPhone öffnen",
     "copied": "Bundle-ID kopiert",
     "copyId": "{id} kopieren",
-    "copyAria": "Bundle-ID für {name} kopieren"
+    "copyAria": "Bundle-ID für {name} kopieren",
+    "favorite": "Oben anheften",
+    "unfavorite": "Favorit lösen"
   },
   "inspector": {
     "deviceGroup": "Gerät",
@@ -485,6 +495,7 @@
     "gpsApply": "GPS anwenden",
     "gpsReset": "Echtes GPS wiederherstellen",
     "gpsActive": "Simuliertes GPS aktiv",
-    "compactText": "Kompakter Text (Desktop-Dichte)"
+    "compactText": "Kompakter Text (Desktop-Dichte)",
+    "compactUi": "Kompaktmodus (Beschreibungen ausblenden)"
   }
 }

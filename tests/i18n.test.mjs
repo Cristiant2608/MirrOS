@@ -133,6 +133,8 @@ test('required new UX keys exist in all 5 locales', () => {
       'qualityExcellent', 'qualityGood', 'qualityFair', 'qualityPoor',
       'opacity', 'pcOnlyAudio', 'passcodeKeypad', 'passcodeHint',
       'scrollSlow', 'scrollNormal', 'scrollFast', 'homeBarTooltip',
+      'dockPosition', 'dockLeft', 'dockRight', 'dockBottom',
+      'sideVolumeUp', 'sideVolumeDown', 'sidePower', 'pinchHint',
     ]) {
       assert.equal(typeof loc.shell[key], 'string', `Missing shell.${key} in locales/${code}.json`);
       assert.ok(loc.shell[key].length > 0, `Empty shell.${key} in locales/${code}.json`);
@@ -141,9 +143,13 @@ test('required new UX keys exist in all 5 locales', () => {
       assert.equal(typeof loc.connections[key], 'string', `Missing connections.${key} in locales/${code}.json`);
       assert.ok(loc.connections[key].length > 0, `Empty connections.${key} in locales/${code}.json`);
     }
-    for (const key of ['doctorTitle', 'doctorRunning', 'doctorRerun', 'copyFix', 'copied', 'gpsTitle', 'gpsApply', 'gpsReset', 'gpsActive', 'compactText']) {
+    for (const key of ['doctorTitle', 'doctorRunning', 'doctorRerun', 'copyFix', 'copied', 'gpsTitle', 'gpsApply', 'gpsReset', 'gpsActive', 'compactText', 'compactUi']) {
       assert.equal(typeof loc.inspector[key], 'string', `Missing inspector.${key} in locales/${code}.json`);
       assert.ok(loc.inspector[key].length > 0, `Empty inspector.${key} in locales/${code}.json`);
+    }
+    for (const key of ['favorite', 'unfavorite']) {
+      assert.equal(typeof loc.appsModal[key], 'string', `Missing appsModal.${key} in locales/${code}.json`);
+      assert.ok(loc.appsModal[key].length > 0, `Empty appsModal.${key} in locales/${code}.json`);
     }
     assert.ok(
       loc.inspector.shortcutsHelpRows.some(([, keys]) => keys === 'Ctrl + Shift + D'),
