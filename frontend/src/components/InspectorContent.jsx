@@ -3,6 +3,7 @@ import {Bell, Camera, Check, ChevronRight, CircleHelp, Clipboard, Copy, Download
 import {UpdatePanel} from './UpdatePanel.jsx';
 import {Toggle} from './Controls.jsx';
 import {LocationCard} from './LocationCard.jsx';
+import {BluetoothHidCard} from './BluetoothHidCard.jsx';
 import {STRINGS, SUPPORTED_LANGS, translateBackendText} from '../i18n.js';
 
 const LANG_OPTIONS = Array.isArray(SUPPORTED_LANGS) && SUPPORTED_LANGS.length
@@ -264,6 +265,7 @@ export const InspectorContent = memo(function InspectorContent({
           <p className="group-description">{s.iosPerfNote}</p>
         </details>
         <LocationCard connected={connected} t={t}/>
+        <BluetoothHidCard connected={connected} t={t}/>
         <details className="settings-group inspector-collapsible"><summary>{s.camMicGroup}</summary>
           <div className="settings-box">
             <Toggle
