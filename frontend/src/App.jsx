@@ -426,7 +426,7 @@ export default function App() {
           <div className="phone-controls" role="toolbar" aria-label={t.controls.toolbarAria} aria-orientation={dockPosition === 'bottom' ? 'horizontal' : 'vertical'}>
             {floating && (bridge || toggleLang) && (
               <>
-                {bridge && <button type="button" className={`icon-button controls-conn-btn ${connected ? 'is-connected' : ''} ${quality ? `is-${quality.tier}` : ''}`} title={`${connected ? (state.device?.connection || t.status.connected) : t.connections.title}${quality ? ` · ${quality.tier}` : ''}`} aria-label={t.connections.title} onClick={openConnections}>{connected && state.device?.connection === 'USB' ? <Cable size={15}/> : <Wifi size={15}/>}{quality && <span className={`controls-conn-dot is-${quality.tier}`} aria-hidden="true"/>}</button>}
+                {bridge && <button type="button" className={`icon-button connection-button controls-conn-btn ${connected ? 'is-connected' : ''} ${quality ? `is-${quality.tier}` : ''}`} aria-haspopup="dialog" title={`${connected ? (state.device?.connection || t.status.connected) : t.connections.title}${quality ? ` · ${quality.tier}` : ''}`} aria-label={t.connections.title} onClick={openConnections}>{connected && state.device?.connection === 'USB' ? <Cable size={15}/> : <Wifi size={15}/>}{quality && <span className={`controls-conn-dot is-${quality.tier}`} aria-hidden="true"/>}</button>}
                 {toggleLang && <button type="button" className="controls-lang-btn" title={`${t.controls.switchLang} (${String(lang || 'en').toUpperCase()})`} aria-label={t.controls.switchLang} onClick={toggleLang}>{String(lang || 'en').toUpperCase()}</button>}
                 <span className="control-separator"/>
               </>
