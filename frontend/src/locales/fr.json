@@ -79,7 +79,14 @@
     "sideVolumeUp": "Augmenter le volume",
     "sideVolumeDown": "Baisser le volume",
     "sidePower": "Alimentation / Verrouiller",
-    "pinchHint": "Alt + Molette pour pincer et zoomer"
+    "pinchHint": "Alt + Molette pour pincer et zoomer",
+    "keymap": "Mappage tactile",
+    "keymapActive": "Mappage actif",
+    "filesTitle": "Fichiers de l’iPhone",
+    "ocrCopy": "Copier le texte (OCR)",
+    "ocrCopied": "Texte copié depuis l’écran.",
+    "ocrUnavailable": "OCR indisponible (installez tesseract ou rapidocr).",
+    "ocrEmpty": "Aucun texte détecté à l’écran."
   },
   "appTitle": "MirrOS · Recopie iPhone et contrôle USB",
   "yourSystem": "votre système",

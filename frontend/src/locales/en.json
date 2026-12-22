@@ -79,7 +79,14 @@
     "sideVolumeUp": "Volume Up",
     "sideVolumeDown": "Volume Down",
     "sidePower": "Power / Lock",
-    "pinchHint": "Alt + Scroll to pinch-zoom"
+    "pinchHint": "Alt + Scroll to pinch-zoom",
+    "keymap": "Touch Keymap",
+    "keymapActive": "Keymap Active",
+    "filesTitle": "iPhone Files",
+    "ocrCopy": "Copy text (OCR)",
+    "ocrCopied": "Text copied from screen.",
+    "ocrUnavailable": "OCR unavailable (install tesseract or rapidocr).",
+    "ocrEmpty": "No text detected on screen."
   },
   "appTitle": "MirrOS · iPhone Mirroring & USB Control",
   "yourSystem": "your system",

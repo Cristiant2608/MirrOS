@@ -9,8 +9,16 @@ import os
 import sys
 from urllib.parse import parse_qs, urlsplit
 
-from mirros import adapter_device, adapter_hid, adapter_media, device_monitors, location as mirros_location
-from mirros.http_transport import PrefixedReader, read_payload
+from mirros import (
+    adapter_device,
+    adapter_hid,
+    adapter_media,
+    device_monitors,
+    files as mirros_files,
+    location as mirros_location,
+    ocr as mirros_ocr,
+)
+from mirros.http_transport import PrefixedReader, _error as _http_error, _headers as _read_http_headers, read_payload
 
 _ORIG_HANDLERS = {
     'press_button_indigo': adapter_hid.press_button_indigo,
@@ -40,6 +48,10 @@ _ORIG_HANDLERS = {
     'get_battery_info': adapter_device.get_battery_info,
     'get_device_model': adapter_device.get_device_model,
     'get_lock_state': device_monitors.get_lock_state,
+    'list_afc_dir': mirros_files.list_afc_dir,
+    'read_afc_file': mirros_files.read_afc_file,
+    'write_afc_file': mirros_files.write_afc_file,
+    'capture_screen_ocr': mirros_ocr.capture_screen_ocr,
 }
 
 
@@ -119,6 +131,10 @@ MIRROS_ROUTES = frozenset({
     (b'POST', b'/apps/launch'),
     (b'GET', b'/lock-state'),
     (b'GET', b'/diagnostics'),
+    (b'GET', b'/files'),
+    (b'GET', b'/files/download'),
+    (b'POST', b'/files/upload'),
+    (b'POST', b'/ocr'),
 })
 
 
@@ -144,6 +160,42 @@ def write_json(writer, status: bytes, payload):
     )
 
 
+async def _read_upload_payload(reader, writer, authorize, token_gate, *, max_body: int):
+    """Read HTTP headers and raw upload body up to max_body bytes, checking auth before body read."""
+    try:
+        headers = await _read_http_headers(reader)
+        refusal = authorize(headers)
+        if refusal is not None:
+            writer.write(refusal)
+            await writer.drain()
+            writer.close()
+            return None
+        if token_gate is not None and not token_gate.is_authorized(headers.get('cookie')):
+            write_json(writer, b'403 Forbidden', {'status': 'error', 'message': 'Unauthorized.'})
+            await writer.drain()
+            writer.close()
+            return None
+        length = headers.get('content-length', '0')
+        if 'transfer-encoding' in headers or not length.isascii() or not length.isdecimal():
+            raise ValueError('Unsupported request framing')
+        size = int(length)
+        if size > max_body:
+            write_json(
+                writer,
+                b'413 Payload Too Large',
+                {'status': 'error', 'message': f'File exceeds maximum transfer size of {max_body} bytes.'},
+            )
+            await writer.drain()
+            writer.close()
+            return None
+        return headers, await reader.readexactly(size) if size else b''
+    except (ValueError, asyncio.IncompleteReadError):
+        writer.write(_http_error(b'400 Bad Request'))
+        await writer.drain()
+        writer.close()
+        return None
+
+
 async def orientation_connection(server, reader, writer, original):
     # Upstream consumes all subsequent HID requests on a persistent socket itself.
     # Dispatch them here so the next request can still reach MirrOS-only routes.
@@ -157,6 +209,10 @@ async def orientation_connection(server, reader, writer, original):
         video_quality = 'balanced'
         icon_bundle_id = None
         bootstrap_query = {}
+        files_path = '/Downloads'
+        download_path = None
+        upload_name = None
+        upload_dir = '/Downloads'
         if len(request) == 2 and request[0] == b'GET' and (request[1] == b'/bootstrap' or request[1].startswith(b'/bootstrap?')):
             parsed = urlsplit(request[1].decode('utf-8', errors='ignore'))
             bootstrap_query = parse_qs(parsed.query, keep_blank_values=True)
@@ -171,6 +227,24 @@ async def orientation_connection(server, reader, writer, original):
             query = parse_qs(parsed.query, keep_blank_values=True)
             icon_bundle_id = query.get('bundle_id', [None])[0]
             request[1] = parsed.path.encode('ascii')
+        elif len(request) == 2 and request[0] == b'GET' and request[1].startswith(b'/files?'):
+            parsed = urlsplit(request[1].decode('utf-8', errors='ignore'))
+            query = parse_qs(parsed.query, keep_blank_values=True)
+            files_path = query.get('path', ['/Downloads'])[0] or '/Downloads'
+            request[1] = b'/files'
+        elif len(request) == 2 and request[0] == b'GET' and request[1].startswith(b'/files/download?'):
+            parsed = urlsplit(request[1].decode('utf-8', errors='ignore'))
+            query = parse_qs(parsed.query, keep_blank_values=True)
+            download_path = query.get('path', [None])[0]
+            request[1] = b'/files/download'
+        elif len(request) == 2 and request[0] == b'POST' and request[1].startswith(b'/files/upload?'):
+            parsed = urlsplit(request[1].decode('utf-8', errors='ignore'))
+            query = parse_qs(parsed.query, keep_blank_values=True)
+            upload_name = query.get('name', [None])[0]
+            upload_dir = query.get('dir', query.get('path', ['/Downloads']))[0] or '/Downloads'
+            request[1] = b'/files/upload'
+        elif len(request) == 2 and request[0] == b'POST' and request[1].startswith(b'/ocr?'):
+            request[1] = b'/ocr'
         elif len(request) == 2 and request[0] == b'GET' and b'?' in request[1]:
             clean_path = request[1].split(b'?', 1)[0] or b'/'
             if clean_path in WEB_ASSETS:
@@ -200,17 +274,29 @@ async def orientation_connection(server, reader, writer, original):
                     return
                 return await original(server, PrefixedReader(bytes(head), reader), writer)
             return await original(server, PrefixedReader(line, reader), writer)
-        payload = await read_payload(reader, writer, server._refuse_request, allow_body=request[0] in (b'POST', b'DELETE'))
-        if payload is None:
-            return
-        headers, body = payload
         token_gate = _get_token_gate(server)
-        if token_gate is not None and request != [b'GET', b'/bootstrap']:
-            if not token_gate.is_authorized(headers.get('cookie')):
-                write_json(writer, b'403 Forbidden', {'status': 'error', 'message': 'Unauthorized.'})
-                await writer.drain()
-                writer.close()
+        if request == [b'POST', b'/files/upload']:
+            payload = await _read_upload_payload(
+                reader,
+                writer,
+                server._refuse_request,
+                token_gate,
+                max_body=mirros_files.MAX_TRANSFER_BYTES,
+            )
+            if payload is None:
                 return
+            headers, body = payload
+        else:
+            payload = await read_payload(reader, writer, server._refuse_request, allow_body=request[0] in (b'POST', b'DELETE'))
+            if payload is None:
+                return
+            headers, body = payload
+            if token_gate is not None and request != [b'GET', b'/bootstrap']:
+                if not token_gate.is_authorized(headers.get('cookie')):
+                    write_json(writer, b'403 Forbidden', {'status': 'error', 'message': 'Unauthorized.'})
+                    await writer.drain()
+                    writer.close()
+                    return
         code, response_body = 200, b'ok'
         if not hid:
             break
@@ -540,6 +626,79 @@ async def orientation_connection(server, reader, writer, original):
         model = await _resolve(adapter_device, 'get_device_model')(server)
         product_type = getattr(server, '_mirros_product_type', None)
         write_json(writer, b'200 OK', {'model': model or 'iPhone', 'product_type': product_type})
+    elif request == [b'GET', b'/files']:
+        try:
+            result = await asyncio.wait_for(_resolve(mirros_files, 'list_afc_dir')(server, files_path), 15)
+            write_json(writer, b'200 OK', result)
+        except ValueError as error:
+            write_json(writer, b'400 Bad Request', {'status': 'error', 'message': str(error)})
+        except FileNotFoundError as error:
+            write_json(writer, b'404 Not Found', {'status': 'error', 'message': str(error)})
+        except Exception as error:
+            record_diagnostic_error('files_list_failed')
+            logging.getLogger(__name__).warning('Failed to list AFC directory: %s', error)
+            write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': 'Could not list device files.'})
+    elif request == [b'GET', b'/files/download']:
+        if not download_path:
+            write_json(writer, b'400 Bad Request', {'status': 'error', 'message': 'Missing path parameter.'})
+        else:
+            try:
+                filename, data = await asyncio.wait_for(_resolve(mirros_files, 'read_afc_file')(server, download_path), 30)
+            except mirros_files.FileTooLargeError as error:
+                write_json(writer, b'413 Payload Too Large', {'status': 'error', 'message': str(error)})
+            except (ValueError, IsADirectoryError) as error:
+                write_json(writer, b'400 Bad Request', {'status': 'error', 'message': str(error)})
+            except FileNotFoundError as error:
+                write_json(writer, b'404 Not Found', {'status': 'error', 'message': str(error)})
+            except Exception as error:
+                record_diagnostic_error('files_download_failed')
+                logging.getLogger(__name__).warning('Failed to download AFC file: %s', error)
+                write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': 'Could not download file from device.'})
+            else:
+                safe_disp = filename.replace('"', '_').replace('\r', '').replace('\n', '')
+                writer.write(
+                    b'HTTP/1.1 200 OK\r\n'
+                    b'Content-Type: application/octet-stream\r\n'
+                    b'Content-Disposition: attachment; filename="' + safe_disp.encode('utf-8', errors='replace') + b'"\r\n'
+                    b'Cache-Control: no-store\r\n'
+                    b'Content-Length: ' + str(len(data)).encode() + b'\r\n'
+                    b'Connection: close\r\n\r\n' + data
+                )
+    elif request == [b'POST', b'/files/upload']:
+        if not upload_name:
+            write_json(writer, b'400 Bad Request', {'status': 'error', 'message': 'Missing name parameter.'})
+        else:
+            try:
+                result = await asyncio.wait_for(
+                    _resolve(mirros_files, 'write_afc_file')(server, upload_name, body, directory=upload_dir),
+                    30,
+                )
+                write_json(writer, b'200 OK', result)
+            except mirros_files.FileTooLargeError as error:
+                write_json(writer, b'413 Payload Too Large', {'status': 'error', 'message': str(error)})
+            except ValueError as error:
+                write_json(writer, b'400 Bad Request', {'status': 'error', 'message': str(error)})
+            except Exception as error:
+                record_diagnostic_error('files_upload_failed')
+                logging.getLogger(__name__).warning('Failed to upload AFC file: %s', error)
+                write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': 'Could not upload file to device.'})
+    elif request == [b'POST', b'/ocr']:
+        ocr_lang = 'eng+spa'
+        if body:
+            try:
+                data = json.loads(body.decode('utf-8'))
+                if isinstance(data, dict) and isinstance(data.get('lang'), str) and data['lang'].strip():
+                    ocr_lang = data['lang'].strip()
+            except Exception:
+                pass
+        try:
+            result = await asyncio.wait_for(_resolve(mirros_ocr, 'capture_screen_ocr')(server, lang=ocr_lang), 15)
+            status = b'200 OK' if result.get('status') == 'ok' else b'503 Service Unavailable'
+            write_json(writer, status, result)
+        except Exception as error:
+            record_diagnostic_error('ocr_failed')
+            logging.getLogger(__name__).warning('Screen OCR failed: %s', error)
+            write_json(writer, b'503 Service Unavailable', {'status': 'error', 'reason': 'ocr_failed', 'message': 'Could not run Screen OCR.'})
     elif request == [b'GET', b'/diagnostics']:
         from mirros.diagnostics import collect_report
         from mirros.input_health import input_status

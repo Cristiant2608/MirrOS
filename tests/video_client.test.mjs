@@ -492,21 +492,28 @@ test('tracks P95 decode-to-render latency in a bounded 60-frame window and count
     now += 20;
     rafCb();
 
-    // Frame 2: rendered 300ms after frame 1 -> triggers 1 active stall (> 250ms), latency = 50ms.
-    now += 250;
+    // Static/idle screen gap (400ms before next packet arrives, rendered in 20ms) -> must NOT count as a stall.
+    now += 400;
+    await pushPacket(Uint8Array.from([0, 0, 0, 2, 1, 0xAB]));
+    for (let i = 0; i < 20 && !rafCb; i++) await tick();
+    now += 20;
+    rafCb();
+    assert.equal(stop.getMetrics().stalls250ms, 0, 'idle VFR screen gap must not count as a stall');
+
+    // Frame 2: real decode-to-render stall = 300ms (> 250ms) -> triggers 1 active stall.
     await pushPacket(Uint8Array.from([0, 0, 0, 2, 1, 0xBB]));
     for (let i = 0; i < 20 && !rafCb; i++) await tick();
-    now += 50;
+    now += 300;
     rafCb();
 
     assert.equal(stop.getMetrics().stalls250ms, 1);
-    assert.equal(stop.getMetrics().p95LatencyMs, 50);
+    assert.equal(stop.getMetrics().p95LatencyMs, 300);
 
-    // Frame 3 while minimized after 600ms gap -> must NOT count as an active stall.
+    // Frame 3 while minimized taking 600ms -> must NOT count as an active stall.
     minimized = true;
-    now += 600;
     await pushPacket(Uint8Array.from([0, 0, 0, 2, 1, 0xCC]));
     for (let i = 0; i < 20; i++) await tick();
+    now += 600;
     stop.flushPending();
     assert.equal(stop.getMetrics().stalls250ms, 1);
     minimized = false;

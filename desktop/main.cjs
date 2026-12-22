@@ -44,7 +44,7 @@ const floatingControls = createFloatingControls();
 const version = app.getVersion();
 let state = {phase: 'buscando', message: 'Connect your iPhone via USB', device: null, devices: [], hasDevicePreset: false, startAtLogin: false, startupSupported: false, version:app.getVersion(), update:{phase:'inactivo',message:'Updates from GitHub'}, ...preferences};
 const root = path.resolve(__dirname, '..');
-const routes = new Set(['/codec', '/stream.bin', '/frames.bin', '/frames.yuv', '/audio.bin', '/battery', '/info', '/lock-state', '/touch', '/pinch', '/key', '/button', '/rotate', '/orientation', '/restart', '/pli', '/clipboard', '/display-mode', '/screen-dim', '/media-state', '/style', '/accessibility', '/accessibility/set', '/accessibility/reset', '/wake', '/app-switcher', '/pc-only-audio', '/apps', '/apps/icon', '/apps/launch', '/diagnostics', '/camera-frame', '/camera-shutter', '/location', '/text-size']);
+const routes = new Set(['/codec', '/stream.bin', '/frames.bin', '/frames.yuv', '/audio.bin', '/battery', '/info', '/lock-state', '/touch', '/pinch', '/key', '/button', '/rotate', '/orientation', '/restart', '/pli', '/clipboard', '/display-mode', '/screen-dim', '/media-state', '/style', '/accessibility', '/accessibility/set', '/accessibility/reset', '/wake', '/app-switcher', '/pc-only-audio', '/apps', '/apps/icon', '/apps/launch', '/diagnostics', '/camera-frame', '/camera-shutter', '/location', '/text-size', '/files', '/files/download', '/files/upload', '/ocr']);
 const assets = new Map([['/', ['index.html', 'text/html']], ['/viewer.js', ['viewer.js', 'application/javascript']], ['/viewer.css', ['viewer.css', 'text/css']], ['/audio-worklet.js', ['audio-worklet.js', 'application/javascript']]]);
 
 function applyActiveDevicePrefs(nextUdid) {

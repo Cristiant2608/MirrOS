@@ -135,6 +135,8 @@ test('required new UX keys exist in all 5 locales', () => {
       'scrollSlow', 'scrollNormal', 'scrollFast', 'homeBarTooltip',
       'dockPosition', 'dockLeft', 'dockRight', 'dockBottom',
       'sideVolumeUp', 'sideVolumeDown', 'sidePower', 'pinchHint',
+      'keymap', 'keymapActive', 'filesTitle',
+      'ocrCopy', 'ocrCopied', 'ocrUnavailable', 'ocrEmpty',
     ]) {
       assert.equal(typeof loc.shell[key], 'string', `Missing shell.${key} in locales/${code}.json`);
       assert.ok(loc.shell[key].length > 0, `Empty shell.${key} in locales/${code}.json`);
