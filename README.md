@@ -31,6 +31,8 @@
 
 Powered by `pymobiledevice3` and Apple CoreDevice services, MirrOS provides a unified **React + Electron desktop application**, a command-line interface (`mirros` / `ios-scrcpy`), and a **standalone native Android ARM64 app** (`android/`) with an embedded JNI `usbmuxd` (`libusb` + `libplist`), hardware `MediaCodec` HEVC decoding, native AAC-ELD USB audio, and automatic fullscreen landscape rotation over a direct USB-C cable.
 
+> **Platform & Protocol Clarity:** MirrOS runs **natively on Linux (`.AppImage` & `.deb`, both Wayland and X11 with VA-API)**, **Windows 10/11 x64**, and **Android ARM64**. It uses **Apple CoreDevice over USB and local Wi-Fi (RemotePairing)** for 60 FPS video, audio, and HID control — it is **not** Windows-only, **not** AirPlay-only, and does **not** rely on Windows Bluetooth HID or AssistiveTouch cursor emulation.
+
 ![MirrOS Desktop Studio interactive demo showing simulated iPhone mirroring, Notes typing, audio, clipboard sync, language switching, and themes](docs/screenshots/mirros-demo.gif)
 
 > *All repository screenshots and animated previews use a generated simulated iPhone display and contain no personal device data. Automated CI checks and physical device validations are tracked in [Compatibility](docs/COMPATIBILITY.md) ([Español](docs/COMPATIBILIDAD.md)).*
