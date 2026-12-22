@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mirros"
 version = "1.6.4"
-description = "Open-source iPhone screen mirroring, audio streaming, screen recording, and USB HID control for Windows and Linux (scrcpy for iOS)"
+description = "Open-source iPhone screen mirroring, audio streaming, 60 FPS recording, and CoreDevice HID control over Wi-Fi and USB for Linux (Wayland/X11), Windows, and Android (scrcpy for iOS)"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -36,8 +36,13 @@ keywords = [
     "screen-mirroring",
     "remote-control",
     "usb",
+    "wifi",
+    "wireless",
     "windows",
     "linux",
+    "wayland",
+    "x11",
+    "android",
     "pymobiledevice3",
 ]
 dependencies = ["pymobiledevice3==11.78.1", "wsproto>=1.3.2,<2"]

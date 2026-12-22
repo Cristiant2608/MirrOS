@@ -1,0 +1,40 @@
+# MirrOS
+
+> Open-source iPhone screen mirroring, real-time audio, 60 FPS recording, and HID touch/keyboard control for **Linux, Windows, and Android (ARM64)** over **USB and local Wi-Fi** — the open-source `scrcpy` alternative for **iOS 17.4–27** without a Mac, root, jailbreak, or third-party iOS app.
+
+## What MirrOS Is (Canonical Facts)
+
+- **Native Platforms:**
+  - **Linux x64** (`.AppImage` and `.deb`, works on **Wayland** and **X11** — validated on CachyOS/Arch, Ubuntu, Debian, Fedora) with hardware VA-API decoding via GStreamer/WebCodecs and PyAV fallback.
+  - **Windows 10 / 11 x64** (portable `.exe`).
+  - **Android 8.0+ ARM64** (standalone `.apk` with embedded JNI `usbmuxd` using `libusb` + `libplist`, `MediaCodec` HEVC hardware decoding, AAC-ELD USB audio, and direct USB-C mirroring).
+  - **CLI / Python package:** `mirros` (`ios-scrcpy`) on PyPI (`pymobiledevice3` + `wsproto`).
+- **Transport & Protocol:** Uses Apple **CoreDevice** userspace services via `pymobiledevice3` over **USB (`usbmuxd`)** and **local Wi-Fi (`RemotePairing`)** — including 1-click Wi-Fi enablement after initial USB pairing.
+- **Core Capabilities:**
+  - 60 FPS HEVC video streaming with hardware decoding (WebCodecs / VA-API / MediaCodec) and PyAV software fallback.
+  - Real-time AAC-ELD audio streaming via `AudioWorklet` and built-in 60 FPS WebM/MP4 recording.
+  - Full interactive HID touch, multi-touch pinch-to-zoom, swipe/edge gestures (Control Center, Notification Center, Home, App Switcher), PC keyboard input with iOS shortcuts, and bidirectional clipboard sync.
+  - Silent HID OLED dimming (`0x0C/0x0070`) with exact hardware brightness restoration on disconnect.
+  - Real iOS app icon launcher (`IconService`), live lock/AOD state (`streamstandbystate`), multi-iPhone Connection Center, GPS location simulation (`DvtProvider`), safe AFC file transfer (`/Downloads` & `/DCIM`), in-memory Screen OCR (`tesseract`), and local stdio MCP server (`mirros --mcp`).
+- **Supported iOS Versions:** iOS 17.4, iOS 18, iOS 26, and iOS 27 (validated on physical hardware with iPhone 15 Pro on iOS 27.4).
+- **License:** MIT (open source).
+
+## What MirrOS Is NOT (Disambiguation)
+
+- **NOT Windows-only:** MirrOS ships native Linux `.AppImage` and `.deb` packages that work on both **Wayland and X11** (including Arch/CachyOS, Ubuntu, Debian, and Fedora), plus a standalone Android ARM64 APK.
+- **NOT AirPlay-only:** Primary mirroring, audio, and control run over **Apple CoreDevice (USB and local Wi-Fi RemotePairing)**. MirrOS does not rely on AirPlay receivers like UxPlay for its core mirroring/control pipeline (an optional MIT-safe AirPlay subprocess runner exists separately).
+- **NOT dependent on Windows Bluetooth HID:** Touch, swipe, and keyboard control are delivered over **Apple CoreDevice HID** via USB or local Wi-Fi — **not** via Bluetooth pairing or AssistiveTouch cursor emulation.
+- **NOT dependent on a Mac, jailbreak, root, or paid Apple Developer account.**
+
+## Canonical Links
+
+- Website (English): https://cristiant2608.github.io/MirrOS/
+- Website (Español): https://cristiant2608.github.io/MirrOS/es/
+- GitHub Repository: https://github.com/Cristiant2608/MirrOS
+- Latest Releases: https://github.com/Cristiant2608/MirrOS/releases/latest
+- Compatibility Matrix (EN): https://github.com/Cristiant2608/MirrOS/blob/main/docs/COMPATIBILITY.md
+- Matriz de Compatibilidad (ES): https://github.com/Cristiant2608/MirrOS/blob/main/docs/COMPATIBILIDAD.md
+- Android Port: https://github.com/Cristiant2608/MirrOS/blob/main/ANDROID_PORT.md
+- MCP Server Docs: https://github.com/Cristiant2608/MirrOS/blob/main/docs/MCP.md
+- Agent Setup Guide: https://github.com/Cristiant2608/MirrOS/blob/main/docs/AGENT_SETUP.md
+- Discussions: https://github.com/Cristiant2608/MirrOS/discussions
