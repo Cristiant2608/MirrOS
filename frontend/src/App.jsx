@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages, Keyboard, MoreHorizontal, Scan, Gauge, Headphones, PanelLeft, ScanText, FolderOpen, Gamepad2} from 'lucide-react';
+import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages, Keyboard, MoreHorizontal, Scan, Gauge, Headphones, PanelLeft, ScanText, FolderOpen, Gamepad2, Eye, EyeOff} from 'lucide-react';
 import {post} from './transport.js';
 import {bridge, native, setWindowOpacity} from './bridge.js';
 import {keyUsages} from './input.js';
@@ -25,6 +25,7 @@ import {connectionLabel, connectionQuality} from './connections.mjs';
 import {loadKeymapState, saveKeymapState, findKeyBinding} from './keymap.mjs';
 import KeymapModal from './components/KeymapModal.jsx';
 import FilesModal from './components/FilesModal.jsx';
+import {bezelCornerRadius} from './bezel.mjs';
 
 const BATTERY_ICONS = {Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull};
 const SECTION_DEFS = [[Smartphone, 'phone'], [Volume2, 'audio'], [Clipboard, 'clipboard'], [Palette, 'appearance'], [CircleHelp, 'help']];
@@ -52,7 +53,7 @@ export default function App() {
   const {videoQuality, setVideoQuality, forceSoftware, setForceSoftware} = useVideoPreferences();
   const [showApps, setShowApps] = useState(false), [deviceApps, setDeviceApps] = useState([]);
   const [loadingApps, setLoadingApps] = useState(false), [launchingApp, setLaunchingApp] = useState(null);
-  const [moreOpen, setMoreOpen] = useState(false), [passcodeOpen, setPasscodeOpen] = useState(false), [filesOpen, setFilesOpen] = useState(false), [keymapOpen, setKeymapOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false), [passcodeOpen, setPasscodeOpen] = useState(false), [filesOpen, setFilesOpen] = useState(false), [keymapOpen, setKeymapOpen] = useState(false), [cleanFeed, setCleanFeed] = useState(false);
   const [keymap, setKeymap] = useState(loadKeymapState);
   const updateKeymap = next => setKeymap(prev => { const val = typeof next === 'function' ? next(prev) : next; saveKeymapState(val); return val; });
   const [floatingOpacity, setFloatingOpacity] = useState(() => { const v = Number(localStorage.getItem('mirros.floatingOpacity')); return Number.isFinite(v) && v >= 0.35 && v <= 1 ? v : 1; });
@@ -76,10 +77,11 @@ export default function App() {
   const shortcutRef = useRef({});
   function openTextDialog() { if (connected && textDialog.current && !textDialog.current.open) { setTextError(''); textDialog.current.showModal(); } }
   const shortcuts = {text: 'T', record: 'R', dim: 'D', ...state.shortcuts};
-  shortcutRef.current = {connected, screenDimActive, triggerScreenDim, toggleRecording, openTextDialog, loadDeviceApps, hasApps: deviceApps.length > 0, shortcuts};
+  shortcutRef.current = {connected, cleanFeed, screenDimActive, triggerScreenDim, toggleRecording, openTextDialog, loadDeviceApps, hasApps: deviceApps.length > 0, shortcuts};
   useEffect(() => {
     const handleKeyDown = event => {
       if (event.key === 'F11') { event.preventDefault(); toggleFullscreen(); return; }
+      if (event.key === 'Escape' && shortcutRef.current.cleanFeed) { event.preventDefault(); setCleanFeed(false); return; }
       if (event.isComposing) return;
       const tag = event.target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || event.target?.isContentEditable || !(event.ctrlKey || event.metaKey)) return;
@@ -92,6 +94,7 @@ export default function App() {
       if (match(sc.text) && shortcutRef.current.connected) { event.preventDefault(); shortcutRef.current.openTextDialog(); }
       else if (match(sc.record)) { event.preventDefault(); shortcutRef.current.toggleRecording(); }
       else if ((match(sc.dim) || (sc.dim === 'D' && event.code === 'KeyD')) && shortcutRef.current.connected) { event.preventDefault(); shortcutRef.current.triggerScreenDim(shortcutRef.current.screenDimActive ? 'restore' : 'dim'); }
+      else if (match('C')) { event.preventDefault(); setCleanFeed(v => !v); }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -331,6 +334,7 @@ export default function App() {
   const microphonePaused = mediaPaused && mediaPauseReason === 'auto_mic';
   const statusLabel = connectionLabel(state, t);
   const quality = connected ? connectionQuality({latency: videoMetrics?.p95LatencyMs ?? null, stalls250ms: videoMetrics?.stalls250ms ?? 0, transport: state.device?.connection || 'USB'}) : null;
+  const cornerRadius = bezelCornerRadius(state.device?.model || state.device?.product_type || '', phoneSize.width);
   const cycleTheme = () => { const themes = ['claro', 'oscuro', 'lavanda', 'oceano']; setTheme(themes[(themes.indexOf(state.theme || 'claro') + 1) % themes.length]); };
   const moreActions = [
     [LockKeyhole, t.controls.lockShortcut, () => button('lock'), !connected],
@@ -347,6 +351,8 @@ export default function App() {
     [ScanText, t.shell?.ocrCopy || 'Copy Screen Text (OCR)', runScreenOcr, !connected],
     [FolderOpen, t.shell?.filesTitle || 'iPhone Files', () => setFilesOpen(true), !connected],
     [Gamepad2, keymap?.enabled ? (t.shell?.keymapActive || 'Touch Keymap (On)') : (t.shell?.keymap || 'Touch Keymap'), () => setKeymapOpen(true), false, Boolean(keymap?.enabled)],
+    [Keyboard, t.shell?.toggleIosKeyboard || 'iOS Keyboard', () => setKeyboard(k => !k), false, keyboard],
+    [cleanFeed ? Eye : EyeOff, `${t.shell?.cleanFeed || 'Clean Feed'} (Ctrl+Shift+C)`, () => setCleanFeed(v => !v), false, cleanFeed],
     [VolumeX, t.controls.toggleIphoneMute, () => phoneAudioButton('mute'), !connected],
     [mediaPaused ? Play : CameraOff, mediaPaused ? t.controls.resumeIphoneScreen : t.controls.releaseCamMic, () => toggleMediaPause(!mediaPaused), !connected || mediaBusy, mediaPaused],
     ...(bridge ? [
@@ -368,8 +374,9 @@ export default function App() {
   const currentSection = sections.find(([, id]) => id === tab);
 
   const preview = (
-    <div className={`preview-stage ${floating ? 'is-floating' : ''} ${dockPosition !== 'right' ? `controls-dock-${dockPosition}` : ''}`} ref={stage}>
-      <div className={`phone-shell ${isDisplaying ? 'is-live' : ''} ${dropActive && connected ? 'drop-active' : ''}`} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop} style={{width: phoneSize.width + 12, height: phoneSize.height + 12, '--phone-radius': `${Math.round(Math.min(phoneSize.width, phoneSize.height) * .125)}px`}}>
+    <div className={`preview-stage ${floating ? 'is-floating' : ''} ${dockPosition !== 'right' ? `controls-dock-${dockPosition}` : ''} ${cleanFeed ? 'is-clean-feed' : ''}`} ref={stage}>
+      <div className={`phone-shell ${isDisplaying ? 'is-live' : ''} ${dropActive && connected ? 'drop-active' : ''} ${cleanFeed ? 'is-clean-feed' : ''}`} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop} style={{width: phoneSize.width + 12, height: phoneSize.height + 12, '--phone-radius': `${cornerRadius}px`}}>
+        {cleanFeed && <button type="button" className="clean-feed-exit" onClick={() => setCleanFeed(false)} title={t.shell?.cleanFeedExit || 'Exit Clean Feed'}>{t.shell?.cleanFeedExit || 'Exit Clean Feed'}</button>}
         {connected && <>
           <button type="button" className="bezel-btn bezel-btn-vol-up" onClick={() => button('volume_up')} title={t.shell?.sideVolumeUp || 'Volume Up'} aria-label={t.shell?.sideVolumeUp || 'Volume Up'}/>
           <button type="button" className="bezel-btn bezel-btn-vol-down" onClick={() => button('volume_down')} title={t.shell?.sideVolumeDown || 'Volume Down'} aria-label={t.shell?.sideVolumeDown || 'Volume Down'}/>
@@ -404,7 +411,7 @@ export default function App() {
             <div className="placeholder-symbol">{connected && mediaPaused ? <CameraOff size={26}/> : connected && state.displayMode === 'aod' ? <Moon size={26}/> : connected || state.searching || state.reconnecting || ['preparando', 'conectando', 'cerrando'].includes(state.phase) ? <LoaderCircle size={26} className="spin"/> : <Cable size={28}/>}</div>
             <strong>{bridge && !connected ? statusLabel : state.phase === 'pausado' ? t.preview.placeholderTitle.paused : state.phase === 'error' ? t.preview.placeholderTitle.error : state.phase === 'preparando' ? t.preview.placeholderTitle.preparing : connected && microphonePaused ? t.inspector.camMicAutoPaused : connected && mediaPaused ? t.preview.placeholderTitle.mediaPaused : connected && state.displayMode === 'aod' ? t.preview.placeholderTitle.aod : connected ? t.preview.placeholderTitle.loading : t.preview.placeholderTitle.disconnected}</strong>
             <span>{bridge && !connected ? (state.phase === 'error' || state.device?.paired === false || state.device?.developer_mode === false ? translateBackendText(state.message, lang) : state.phase === 'pausado' ? t.preview.placeholderSub.paused : state.phase === 'buscando' || state.phase === 'seleccion' ? t.connections.hint : state.device?.connection) : state.phase === 'pausado' ? t.preview.placeholderSub.paused : connected && microphonePaused ? t.notices.microphoneActive : connected && mediaPaused ? t.preview.placeholderSub.mediaPaused : connected && state.displayMode === 'aod' ? t.preview.placeholderSub.aod : connected ? translateBackendText(videoStatus, lang) : state.phase === 'preparando' ? t.preview.placeholderSub.preparing : t.preview.placeholderSub.disconnected}</span>
-            {bridge && !connected && <button className="small-button" onClick={openConnections}>{t.connections.title}</button>}
+            {bridge && !connected && <div className="placeholder-actions">{state.device?.udid && <button className="small-button" onClick={() => native('retry')}>{t.shell?.reconnect || 'Reconnect'}</button>}<button className="small-button" onClick={openConnections}>{t.connections.title}</button></div>}
             {!bridge && ['error', 'pausado'].includes(state.phase) && <button className="small-button" onClick={() => native('retry')}>{t.preview.retry}</button>}
             {connected && mediaPaused && <div className="placeholder-actions">{!microphonePaused && <button className="small-button" disabled={mediaBusy} onClick={() => toggleMediaPause(false, {exitApp: true})}>{t.preview.exitCameraResume}</button>}<button className="small-button" disabled={mediaBusy} onClick={() => toggleMediaPause(false)}>{t.preview.resumeScreen}</button></div>}
             {connected && !mediaPaused && state.displayMode === 'aod' && <button className="small-button" onClick={wakePhone}>{t.preview.wakeIphone}</button>}
@@ -466,29 +473,9 @@ export default function App() {
   );
 
   const appsModal = <>{showApps && <AppsModal apps={deviceApps} loadingApps={loadingApps} launchingApp={launchingApp} onLaunch={launchDeviceApp} onRefresh={loadDeviceApps} onClose={() => setShowApps(false)} t={t}/>}<FilesModal open={filesOpen} onClose={() => setFilesOpen(false)} connected={connected} t={t}/><KeymapModal open={keymapOpen} onClose={() => setKeymapOpen(false)} keymap={keymap} onChange={updateKeymap} t={t}/></>;
-  if (floating) return <FloatingShell connectionButton={connectionButton} connectionCenter={connectionCenter} appsModal={appsModal} audioStatus={audioStatus} preview={preview} bridge={bridge} notice={notice} lang={lang} toggleLang={toggleLang} quality={quality} videoMetrics={videoMetrics} t={t}/>;
+  if (floating) return <FloatingShell connectionButton={connectionButton} connectionCenter={connectionCenter} appsModal={appsModal} audioStatus={audioStatus} preview={preview} bridge={bridge} notice={notice} lang={lang} toggleLang={toggleLang} quality={quality} videoMetrics={videoMetrics} cleanFeed={cleanFeed} t={t}/>;
 
-  const inspectorProps = {
-    ...sync,
-    tab, state, connected, live, bridge, native, switchMode, disconnectSession,
-    videoMode, videoQuality, setVideoQuality, forceSoftware, setForceSoftware,
-    recording, recordingFormat, setRecordingFormat, recordingQuality, setRecordingQuality, recordingIncludeAudio, setRecordingIncludeAudio,
-    loadingApps, loadDeviceApps, appSwitcher, controlCenterSwipe, notificationsSwipe, setDisplayMode, wakePhone, rotatePhone, rotating,
-    button, capture, audioEnabled, audioStatus, volume, setVolume, toggleAudio, phoneAudioButton,
-    platformLabel, clipboardBusy, shareClipboard, onRunOcr: runScreenOcr, text, setText, sendText, sendingText,
-    setTheme, sensitivity, setSensitivity, pointer, updatePointer, exportDiagnostics,
-    lang, setLang, t,
-  };
-
+  const inspectorProps = {...sync, tab, state, connected, live, bridge, native, switchMode, disconnectSession, videoMode, videoQuality, setVideoQuality, forceSoftware, setForceSoftware, recording, recordingFormat, setRecordingFormat, recordingQuality, setRecordingQuality, recordingIncludeAudio, setRecordingIncludeAudio, loadingApps, loadDeviceApps, appSwitcher, controlCenterSwipe, notificationsSwipe, setDisplayMode, wakePhone, rotatePhone, rotating, button, capture, audioEnabled, audioStatus, volume, setVolume, toggleAudio, phoneAudioButton, platformLabel, clipboardBusy, shareClipboard, onRunOcr: runScreenOcr, text, setText, sendText, sendingText, setTheme, sensitivity, setSensitivity, pointer, updatePointer, exportDiagnostics, lang, setLang, t};
   const modals = <>{connectionCenter}{appsModal}</>;
-
-  return <StudioShell connectionButton={connectionButton} quality={quality} videoMetrics={videoMetrics}
-    state={state} connected={connected} live={live} cameraLive={cameraLive} isDisplaying={isDisplaying}
-    statusLabel={statusLabel} battery={battery} batteryIcons={BATTERY_ICONS} sections={sections}
-    tab={tab} setTab={setTab} currentSection={currentSection} switchMode={switchMode}
-    recording={recording} recordingDuration={recordingDuration} recordingBytes={recordingBytes} toggleRecording={toggleRecording}
-    lang={lang} toggleLang={toggleLang} bridge={bridge} native={native} videoMode={videoMode}
-    videoQuality={videoQuality} frames={frames} dimensions={dimensions} keyboard={keyboard}
-    audioEnabled={audioEnabled} preview={preview} inspectorProps={inspectorProps} modals={modals} notice={notice} t={t}
-  />;
+  return <StudioShell connectionButton={connectionButton} quality={quality} videoMetrics={videoMetrics} state={state} connected={connected} live={live} cameraLive={cameraLive} isDisplaying={isDisplaying} statusLabel={statusLabel} battery={battery} batteryIcons={BATTERY_ICONS} sections={sections} tab={tab} setTab={setTab} currentSection={currentSection} switchMode={switchMode} recording={recording} recordingDuration={recordingDuration} recordingBytes={recordingBytes} toggleRecording={toggleRecording} lang={lang} toggleLang={toggleLang} bridge={bridge} native={native} videoMode={videoMode} videoQuality={videoQuality} frames={frames} dimensions={dimensions} keyboard={keyboard} audioEnabled={audioEnabled} preview={preview} inspectorProps={inspectorProps} modals={modals} notice={notice} t={t}/>;
 }

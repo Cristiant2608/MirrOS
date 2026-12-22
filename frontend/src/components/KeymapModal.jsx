@@ -2,7 +2,46 @@ import React, {useEffect, useState} from 'react';
 import {Gamepad2, Plus, RotateCcw, Trash2, X} from 'lucide-react';
 import {IconButton} from './Controls.jsx';
 import {STRINGS} from '../i18n.js';
-import {DEFAULT_KEYMAP_BINDINGS, normalizeBinding} from '../keymap.mjs';
+import {
+  DEFAULT_KEYMAP_BINDINGS,
+  createKeymapProfile,
+  deleteKeymapProfile,
+  normalizeBinding,
+  selectKeymapProfile,
+} from '../keymap.mjs';
+
+function buildCurrentState(keymap) {
+  const enabled = Boolean(keymap?.enabled);
+  const rawProfiles = keymap?.profiles && typeof keymap.profiles === 'object' && !Array.isArray(keymap.profiles)
+    ? keymap.profiles
+    : null;
+  const fallbackBindings = Array.isArray(keymap?.bindings) ? keymap.bindings : DEFAULT_KEYMAP_BINDINGS;
+
+  const profiles = rawProfiles && Object.keys(rawProfiles).length > 0
+    ? rawProfiles
+    : {
+        default: {
+          id: 'default',
+          name: 'Default',
+          bundleId: '',
+          bindings: fallbackBindings,
+        },
+      };
+
+  const ids = Object.keys(profiles);
+  const activeProfileId = keymap?.activeProfileId && profiles[keymap.activeProfileId]
+    ? keymap.activeProfileId
+    : ids[0];
+  const activeProfile = profiles[activeProfileId];
+  const bindings = Array.isArray(activeProfile?.bindings) ? activeProfile.bindings : fallbackBindings;
+
+  return {
+    enabled,
+    bindings,
+    activeProfileId,
+    profiles,
+  };
+}
 
 export function KeymapModal({open, onClose, keymap, onChange, t = STRINGS.en}) {
   const [capturing, setCapturing] = useState(false);
@@ -10,10 +49,9 @@ export function KeymapModal({open, onClose, keymap, onChange, t = STRINGS.en}) {
   const [xInput, setXInput] = useState('0.50');
   const [yInput, setYInput] = useState('0.50');
 
-  const current = {
-    enabled: Boolean(keymap?.enabled),
-    bindings: Array.isArray(keymap?.bindings) ? keymap.bindings : DEFAULT_KEYMAP_BINDINGS,
-  };
+  const current = buildCurrentState(keymap);
+  const profileList = Object.values(current.profiles);
+  const activeProfile = current.profiles[current.activeProfileId];
 
   useEffect(() => {
     if (!open) {
@@ -42,13 +80,56 @@ export function KeymapModal({open, onClose, keymap, onChange, t = STRINGS.en}) {
 
   const title = t?.shell?.keymap || 'Touch Keymap';
   const activeLabel = t?.shell?.keymapActive || 'Keymap Active';
+  const profileLabel = t?.shell?.keymapProfile || 'Profile';
+  const newProfileLabel = t?.shell?.keymapNewProfile || '+ New Profile';
+  const deleteProfileLabel = t?.shell?.keymapDeleteProfile || 'Delete Profile';
+  const bundleIdLabel = t?.shell?.keymapBundleId || 'App Bundle ID (optional)';
   const closeLabel = t?.appsModal?.close || 'Close';
 
   function emit(next) {
+    const activeId = next.activeProfileId;
+    const nextProfiles = next.profiles;
+    const activeBindings = nextProfiles[activeId]?.bindings ?? next.bindings;
     onChange?.({
       enabled: Boolean(next.enabled),
-      bindings: next.bindings,
+      bindings: activeBindings,
+      activeProfileId: activeId,
+      profiles: nextProfiles,
     });
+  }
+
+  function updateActiveProfile(patch) {
+    const nextActive = {
+      ...activeProfile,
+      ...patch,
+    };
+    const nextProfiles = {
+      ...current.profiles,
+      [current.activeProfileId]: nextActive,
+    };
+    emit({
+      ...current,
+      bindings: nextActive.bindings,
+      profiles: nextProfiles,
+    });
+  }
+
+  function handleSelectProfile(event) {
+    emit(selectKeymapProfile(current, event.target.value));
+  }
+
+  function handleNewProfile() {
+    const nextName = `Profile ${profileList.length + 1}`;
+    emit(createKeymapProfile(current, {name: nextName, bundleId: ''}));
+  }
+
+  function handleDeleteProfile() {
+    if (profileList.length <= 1) return;
+    emit(deleteKeymapProfile(current, current.activeProfileId));
+  }
+
+  function handleBundleIdChange(event) {
+    updateActiveProfile({bundleId: event.target.value});
   }
 
   function handleToggleEnabled() {
@@ -56,8 +137,7 @@ export function KeymapModal({open, onClose, keymap, onChange, t = STRINGS.en}) {
   }
 
   function handleDelete(code) {
-    emit({
-      ...current,
+    updateActiveProfile({
       bindings: current.bindings.filter(b => b.code !== code),
     });
   }
@@ -71,13 +151,12 @@ export function KeymapModal({open, onClose, keymap, onChange, t = STRINGS.en}) {
     });
     if (!binding) return;
     const filtered = current.bindings.filter(b => b.code !== binding.code);
-    emit({...current, bindings: [...filtered, binding]});
+    updateActiveProfile({bindings: [...filtered, binding]});
     setCodeInput('');
   }
 
   function handleReset() {
-    emit({
-      ...current,
+    updateActiveProfile({
       bindings: DEFAULT_KEYMAP_BINDINGS.map(b => ({...b})),
     });
   }
@@ -110,6 +189,57 @@ export function KeymapModal({open, onClose, keymap, onChange, t = STRINGS.en}) {
             aria-label={activeLabel}
           />
         </label>
+
+        <div
+          className="keymap-profile-bar"
+          style={{display: 'flex', flexDirection: 'column', gap: 6, margin: '6px 0 10px'}}
+        >
+          <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6}}>
+            <label htmlFor="keymap-profile-select" style={{fontSize: 12, opacity: 0.85}}>
+              {profileLabel}
+            </label>
+            <select
+              id="keymap-profile-select"
+              aria-label={profileLabel}
+              value={current.activeProfileId}
+              onChange={handleSelectProfile}
+              style={{flex: '1 1 130px'}}
+            >
+              {profileList.map(profile => (
+                <option key={profile.id} value={profile.id}>
+                  {profile.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleNewProfile}
+            >
+              {newProfileLabel}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleDeleteProfile}
+              disabled={profileList.length <= 1}
+              aria-label={deleteProfileLabel}
+              title={deleteProfileLabel}
+            >
+              {deleteProfileLabel}
+            </button>
+          </div>
+          <input
+            type="text"
+            className="apps-search"
+            style={{margin: 0}}
+            placeholder="com.example.game"
+            aria-label={bundleIdLabel}
+            title={bundleIdLabel}
+            value={activeProfile?.bundleId || ''}
+            onChange={handleBundleIdChange}
+          />
+        </div>
 
         <div className="keymap-list" style={{display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 260, overflowY: 'auto', margin: '8px 0'}}>
           {current.bindings.length === 0 ? (
