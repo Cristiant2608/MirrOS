@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages, Keyboard, MoreHorizontal, Scan, Gauge, Headphones, PanelLeft} from 'lucide-react';
+import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages, Keyboard, MoreHorizontal, Scan, Gauge, Headphones, PanelLeft, ScanText, FolderOpen, Gamepad2} from 'lucide-react';
 import {post} from './transport.js';
 import {bridge, native, setWindowOpacity} from './bridge.js';
 import {keyUsages} from './input.js';
@@ -22,6 +22,9 @@ import PasscodeOverlay from './components/PasscodeOverlay.jsx';
 import './style.css';
 import {ConnectionButton, ConnectionCenter} from './components/ConnectionCenter.jsx';
 import {connectionLabel, connectionQuality} from './connections.mjs';
+import {loadKeymapState, saveKeymapState, findKeyBinding} from './keymap.mjs';
+import KeymapModal from './components/KeymapModal.jsx';
+import FilesModal from './components/FilesModal.jsx';
 
 const BATTERY_ICONS = {Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull};
 const SECTION_DEFS = [[Smartphone, 'phone'], [Volume2, 'audio'], [Clipboard, 'clipboard'], [Palette, 'appearance'], [CircleHelp, 'help']];
@@ -49,7 +52,9 @@ export default function App() {
   const {videoQuality, setVideoQuality, forceSoftware, setForceSoftware} = useVideoPreferences();
   const [showApps, setShowApps] = useState(false), [deviceApps, setDeviceApps] = useState([]);
   const [loadingApps, setLoadingApps] = useState(false), [launchingApp, setLaunchingApp] = useState(null);
-  const [moreOpen, setMoreOpen] = useState(false), [passcodeOpen, setPasscodeOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false), [passcodeOpen, setPasscodeOpen] = useState(false), [filesOpen, setFilesOpen] = useState(false), [keymapOpen, setKeymapOpen] = useState(false);
+  const [keymap, setKeymap] = useState(loadKeymapState);
+  const updateKeymap = next => setKeymap(prev => { const val = typeof next === 'function' ? next(prev) : next; saveKeymapState(val); return val; });
   const [floatingOpacity, setFloatingOpacity] = useState(() => { const v = Number(localStorage.getItem('mirros.floatingOpacity')); return Number.isFinite(v) && v >= 0.35 && v <= 1 ? v : 1; });
   const [dockPosition, setDockPosition] = useState(() => { const v = localStorage.getItem('mirros.dockPosition'); return ['right', 'left', 'bottom'].includes(v) ? v : 'right'; });
   const cycleDockPosition = () => setDockPosition(prev => { const next = {right: 'left', left: 'bottom', bottom: 'right'}[prev] || 'right'; localStorage.setItem('mirros.dockPosition', next); return next; });
@@ -192,6 +197,18 @@ export default function App() {
     try { const res = await fetch('/pc-only-audio', {method: 'POST'}); if (!res.ok) throw new Error(t.shell?.pcOnlyAudio || 'PC-Only Sound'); setNotice(t.shell?.pcOnlyAudio || 'PC-Only Sound'); }
     catch (error) { setNotice(error.message); }
   }
+  async function runScreenOcr() {
+    if (!connected) return;
+    try {
+      const res = await fetch('/ocr', {method: 'POST'}), data = await res.json().catch(() => ({}));
+      if (data.reason === 'tesseract_missing') { setNotice(t.shell?.ocrUnavailable || 'OCR unavailable (install tesseract)'); return; }
+      if (!res.ok || data.status === 'error') throw new Error(data.message || t.shell?.ocrUnavailable || 'OCR failed');
+      const extracted = (data.text || '').trim();
+      if (!extracted) { setNotice(t.shell?.ocrEmpty || 'No text detected on screen'); return; }
+      await navigator.clipboard?.writeText(extracted).catch(() => {});
+      setNotice(t.shell?.ocrCopied || 'Screen text copied to clipboard');
+    } catch (error) { setNotice(error.message || t.shell?.ocrUnavailable || 'OCR failed'); }
+  }
   async function capture() {
     if ((!live && !cameraLive) || !canvas.current) return;
     try {
@@ -215,37 +232,21 @@ export default function App() {
     } catch (error) { setTextError(error.message); setNotice(error.message); }
     finally { textSendLock.current = false; setSendingText(false); }
   }
-  function handleDragOver(event) {
-    if (!connected) return;
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
-    if (!dropActive) setDropActive(true);
-  }
-  function handleDragLeave(event) { if (!event.currentTarget.contains(event.relatedTarget)) setDropActive(false); }
+  function handleDragOver(e) { if (!connected) return; e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; if (!dropActive) setDropActive(true); }
+  function handleDragLeave(e) { if (!e.currentTarget.contains(e.relatedTarget)) setDropActive(false); }
   async function handleDrop(event) {
-    event.preventDefault();
-    setDropActive(false);
+    event.preventDefault(); setDropActive(false);
     if (!connected || !event.dataTransfer) return;
     const unsupported = t.notices?.dropUnsupported || 'Drop a PNG, JPEG, WebP image or text/URL.';
     const imageFile = Array.from(event.dataTransfer.files || []).find(file => DROP_IMAGE_TYPES.has(file.type));
-    if (imageFile) {
-      try {
-        const res = await fetch('/clipboard', {method: 'POST', headers: {'Content-Type': 'image/png'}, body: await fileToPngBytes(imageFile)});
-        if (!res.ok) throw new Error(unsupported);
-        setNotice(t.notices?.dropImageSent || 'Image sent to iPhone clipboard.');
-      } catch (err) { setNotice(err.message || unsupported); }
-      return;
-    }
-    const droppedText = event.dataTransfer.getData('text/plain') || event.dataTransfer.getData('text/uri-list');
-    if (droppedText?.trim()) {
-      try {
-        const res = await fetch('/clipboard', {method: 'POST', headers: {'Content-Type': 'text/plain; charset=utf-8'}, body: droppedText});
-        if (!res.ok) throw new Error(unsupported);
-        setNotice(t.notices?.dropTextSent || 'Text sent to iPhone clipboard.');
-      } catch (err) { setNotice(err.message || unsupported); }
-      return;
-    }
-    setNotice(unsupported);
+    const droppedText = !imageFile && (event.dataTransfer.getData('text/plain') || event.dataTransfer.getData('text/uri-list'));
+    if (!imageFile && !droppedText?.trim()) { setNotice(unsupported); return; }
+    try {
+      const headers = {'Content-Type': imageFile ? 'image/png' : 'text/plain; charset=utf-8'};
+      const res = await fetch('/clipboard', {method: 'POST', headers, body: imageFile ? await fileToPngBytes(imageFile) : droppedText});
+      if (!res.ok) throw new Error(unsupported);
+      setNotice(imageFile ? (t.notices?.dropImageSent || 'Image sent to iPhone clipboard.') : (t.notices?.dropTextSent || 'Text sent to iPhone clipboard.'));
+    } catch (err) { setNotice(err.message || unsupported); }
   }
 
   useEffect(() => { document.body.classList.toggle('floating', floating); document.body.classList.toggle('is-browser', !bridge); }, [floating]);
@@ -258,32 +259,21 @@ export default function App() {
   useEffect(() => { if (!notice) return; const id = setTimeout(() => setNotice(''), 4500); return () => clearTimeout(id); }, [notice]);
 
   const setTheme = theme => (bridge ? native('theme', theme) : setState(v => ({...v, theme})));
-  function updatePointer(key, value) {
-    setPointer(prev => {
-      const next = {...prev, [key]: value};
-      localStorage.setItem(`puntero-${key === 'shape' ? 'forma' : key === 'color' ? 'color' : 'tamano'}`, String(value));
-      return next;
-    });
-  }
-  function hidePointer() {
-    pointerPending.current = null;
-    if (pointerRaf.current != null) { cancelAnimationFrame(pointerRaf.current); pointerRaf.current = null; }
-    if (pointerNode.current && pointerNode.current.style.opacity !== '0') pointerNode.current.style.opacity = '0';
-  }
+  const updatePointer = (key, value) => setPointer(prev => { localStorage.setItem(`puntero-${key === 'shape' ? 'forma' : key === 'color' ? 'color' : 'tamano'}`, String(value)); return {...prev, [key]: value}; });
+  function hidePointer() { pointerPending.current = null; if (pointerRaf.current != null) { cancelAnimationFrame(pointerRaf.current); pointerRaf.current = null; } if (pointerNode.current && pointerNode.current.style.opacity !== '0') pointerNode.current.style.opacity = '0'; }
   function trackPointer(event) {
     if (!pointerNode.current) return;
     const rect = canvasRectRef.current || (canvasRectRef.current = event.currentTarget.getBoundingClientRect());
     if (event.clientX <= rect.left || event.clientX >= rect.right || event.clientY <= rect.top || event.clientY >= rect.bottom) { hidePointer(); return; }
     pointerPending.current = {x: event.clientX - rect.left + 5, y: event.clientY - rect.top + 5};
-    if (pointerRaf.current == null) {
-      pointerRaf.current = requestAnimationFrame(() => {
-        pointerRaf.current = null;
-        const pos = pointerPending.current, target = pointerNode.current;
-        if (!pos || !target) return;
-        target.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
-        if (target.style.opacity !== '1') target.style.opacity = '1';
-      });
-    }
+    if (pointerRaf.current != null) return;
+    pointerRaf.current = requestAnimationFrame(() => {
+      pointerRaf.current = null;
+      const pos = pointerPending.current, target = pointerNode.current;
+      if (!pos || !target) return;
+      target.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
+      if (target.style.opacity !== '1') target.style.opacity = '1';
+    });
   }
 
   useEffect(() => {
@@ -305,6 +295,22 @@ export default function App() {
     observer.observe(node); window.addEventListener('resize', scheduleFit); fit();
     return () => { observer.disconnect(); window.removeEventListener('resize', scheduleFit); if (fitRaf != null) cancelAnimationFrame(fitRaf); };
   }, [dimensions, floating, tab, controlsVisible, dockPosition]);
+
+  useEffect(() => {
+    if (!connected || !keymap?.enabled || keymapOpen || filesOpen || showApps || connectionsOpen) return;
+    const toCoord = v => Math.max(0, Math.min(65535, Math.round(v * 65535)));
+    const handle = type => e => {
+      if ((type === 'contact' && e.repeat) || e.isComposing || textDialog.current?.open) return;
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
+      const b = findKeyBinding(keymap.bindings, e.code);
+      if (!b) return;
+      e.preventDefault(); post('/touch', {type, x: toCoord(b.x), y: toCoord(b.y)}).catch(() => {});
+    };
+    const down = handle('contact'), up = handle('release');
+    window.addEventListener('keydown', down); window.addEventListener('keyup', up);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+  }, [connected, keymap, keymapOpen, filesOpen, showApps, connectionsOpen]);
 
   useEffect(() => { if (!controlsVisible) setMoreOpen(false); }, [controlsVisible]);
   useEffect(() => {
@@ -337,6 +343,9 @@ export default function App() {
     [Gauge, scrollLabel, () => cycleScrollSpeed?.(), false, scrollSpeed !== 'normal', true],
     [PanelLeft, dockLabel, cycleDockPosition, false, dockPosition !== 'right', true],
     [Headphones, t.shell?.pcOnlyAudio || 'PC-Only Sound', enablePcOnlyAudio, !connected],
+    [ScanText, t.shell?.ocrCopy || 'Copy Screen Text (OCR)', runScreenOcr, !connected],
+    [FolderOpen, t.shell?.filesTitle || 'iPhone Files', () => setFilesOpen(true), !connected],
+    [Gamepad2, keymap?.enabled ? (t.shell?.keymapActive || 'Touch Keymap (On)') : (t.shell?.keymap || 'Touch Keymap'), () => setKeymapOpen(true), false, Boolean(keymap?.enabled)],
     [VolumeX, t.controls.toggleIphoneMute, () => phoneAudioButton('mute'), !connected],
     [mediaPaused ? Play : CameraOff, mediaPaused ? t.controls.resumeIphoneScreen : t.controls.releaseCamMic, () => toggleMediaPause(!mediaPaused), !connected || mediaBusy, mediaPaused],
     ...(bridge ? [
@@ -359,13 +368,7 @@ export default function App() {
 
   const preview = (
     <div className={`preview-stage ${floating ? 'is-floating' : ''} ${dockPosition !== 'right' ? `controls-dock-${dockPosition}` : ''}`} ref={stage}>
-      <div
-        className={`phone-shell ${isDisplaying ? 'is-live' : ''} ${dropActive && connected ? 'drop-active' : ''}`}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        style={{width: phoneSize.width + 12, height: phoneSize.height + 12, '--phone-radius': `${Math.round(Math.min(phoneSize.width, phoneSize.height) * .125)}px`}}
-      >
+      <div className={`phone-shell ${isDisplaying ? 'is-live' : ''} ${dropActive && connected ? 'drop-active' : ''}`} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop} style={{width: phoneSize.width + 12, height: phoneSize.height + 12, '--phone-radius': `${Math.round(Math.min(phoneSize.width, phoneSize.height) * .125)}px`}}>
         {connected && <>
           <button type="button" className="bezel-btn bezel-btn-vol-up" onClick={() => button('volume_up')} title={t.shell?.sideVolumeUp || 'Volume Up'} aria-label={t.shell?.sideVolumeUp || 'Volume Up'}/>
           <button type="button" className="bezel-btn bezel-btn-vol-down" onClick={() => button('volume_down')} title={t.shell?.sideVolumeDown || 'Volume Down'} aria-label={t.shell?.sideVolumeDown || 'Volume Down'}/>
@@ -461,7 +464,7 @@ export default function App() {
     </div>
   );
 
-  const appsModal = showApps && <AppsModal apps={deviceApps} loadingApps={loadingApps} launchingApp={launchingApp} onLaunch={launchDeviceApp} onRefresh={loadDeviceApps} onClose={() => setShowApps(false)} t={t}/>;
+  const appsModal = <>{showApps && <AppsModal apps={deviceApps} loadingApps={loadingApps} launchingApp={launchingApp} onLaunch={launchDeviceApp} onRefresh={loadDeviceApps} onClose={() => setShowApps(false)} t={t}/>}<FilesModal open={filesOpen} onClose={() => setFilesOpen(false)} connected={connected} t={t}/><KeymapModal open={keymapOpen} onClose={() => setKeymapOpen(false)} keymap={keymap} onChange={updateKeymap} t={t}/></>;
   if (floating) return <FloatingShell connectionButton={connectionButton} connectionCenter={connectionCenter} appsModal={appsModal} audioStatus={audioStatus} preview={preview} bridge={bridge} notice={notice} lang={lang} toggleLang={toggleLang} quality={quality} videoMetrics={videoMetrics} t={t}/>;
 
   const inspectorProps = {
@@ -471,7 +474,7 @@ export default function App() {
     recording, recordingFormat, setRecordingFormat, recordingQuality, setRecordingQuality, recordingIncludeAudio, setRecordingIncludeAudio,
     loadingApps, loadDeviceApps, appSwitcher, controlCenterSwipe, notificationsSwipe, setDisplayMode, wakePhone, rotatePhone, rotating,
     button, capture, audioEnabled, audioStatus, volume, setVolume, toggleAudio, phoneAudioButton,
-    platformLabel, clipboardBusy, shareClipboard, text, setText, sendText, sendingText,
+    platformLabel, clipboardBusy, shareClipboard, onRunOcr: runScreenOcr, text, setText, sendText, sendingText,
     setTheme, sensitivity, setSensitivity, pointer, updatePointer, exportDiagnostics,
     lang, setLang, t,
   };

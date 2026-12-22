@@ -79,7 +79,14 @@
     "sideVolumeUp": "Aumentar volume",
     "sideVolumeDown": "Diminuir volume",
     "sidePower": "Ligar / Bloquear",
-    "pinchHint": "Alt + Roda para pinçar e dar zoom"
+    "pinchHint": "Alt + Roda para pinçar e dar zoom",
+    "keymap": "Mapeamento tátil",
+    "keymapActive": "Keymap ativo",
+    "filesTitle": "Arquivos do iPhone",
+    "ocrCopy": "Copiar texto (OCR)",
+    "ocrCopied": "Texto copiado da tela.",
+    "ocrUnavailable": "OCR indisponível (instale tesseract ou rapidocr).",
+    "ocrEmpty": "Nenhum texto detectado na tela."
   },
   "appTitle": "MirrOS · Espelhamento de iPhone e Controle USB",
   "yourSystem": "seu sistema",

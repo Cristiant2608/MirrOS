@@ -79,7 +79,14 @@
     "sideVolumeUp": "Lauter",
     "sideVolumeDown": "Leiser",
     "sidePower": "Ein/Aus / Sperren",
-    "pinchHint": "Alt + Mausrad zum Auf-/Zuziehen (Zoom)"
+    "pinchHint": "Alt + Mausrad zum Auf-/Zuziehen (Zoom)",
+    "keymap": "Touch-Tastenbelegung",
+    "keymapActive": "Keymap aktiv",
+    "filesTitle": "iPhone-Dateien",
+    "ocrCopy": "Text kopieren (OCR)",
+    "ocrCopied": "Text vom Bildschirm kopiert.",
+    "ocrUnavailable": "OCR nicht verfügbar (tesseract oder rapidocr installieren).",
+    "ocrEmpty": "Kein Text auf dem Bildschirm erkannt."
   },
   "appTitle": "MirrOS · iPhone-Spiegelung & USB-Steuerung",
   "yourSystem": "Ihr System",

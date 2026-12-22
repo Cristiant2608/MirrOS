@@ -249,3 +249,22 @@ html:has(body.floating),body.floating,body.floating #root{background:transparent
 .device-picker .app-fav-btn:hover,.app-fav-btn:hover,.device-picker .app-favorite:hover,.app-favorite:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .device-picker .app-fav-btn.is-fav,.app-fav-btn.is-fav,.device-picker .app-favorite.is-favorite,.app-favorite.is-favorite{color:#f59e0b;border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.12)}
 .device-picker .app-fav-btn.is-fav svg,.app-fav-btn.is-fav svg,.device-picker .app-favorite.is-favorite svg,.app-favorite.is-favorite svg{fill:currentColor}
+
+/* Wave 5B: Touch Keymap & AFC Files Modals */
+.modal-backdrop{position:fixed;inset:0;padding:16px;background:rgba(15,23,42,0.52);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:grid;place-items:center;z-index:40}
+.keymap-modal,.files-modal{width:min(460px,calc(100vw - 32px));max-height:82vh;display:flex;flex-direction:column;gap:12px;padding:20px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 70px #0003}
+.keymap-modal header,.files-modal header,.keymap-header,.files-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.keymap-modal h2,.files-modal h2{margin:0;font-size:16px;font-weight:620}
+.keymap-list,.files-list{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px;min-height:120px;max-height:400px;scrollbar-width:thin}
+.keymap-row,.file-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-size:12px;transition:background .15s,border-color .15s}
+.keymap-row:hover,.file-row:hover{background:var(--accent-soft);border-color:var(--accent)}
+.file-row-main,.keymap-row-main{display:flex;align-items:center;gap:9px;min-width:0;flex:1;background:transparent;border:0;padding:0;text-align:left;color:inherit}
+.file-row-name,.keymap-row-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.file-row-meta,.keymap-row-coords{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;flex-shrink:0}
+.file-row-actions,.keymap-row-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.keymap-row input,.files-modal input{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--control);color:var(--text);font-size:12px}
+.keymap-row button,.file-row button{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 9px;border:1px solid var(--line);border-radius:7px;background:var(--control);color:var(--text);font-size:11px}
+.keymap-row button:hover:not(:disabled),.file-row button:hover:not(:disabled){background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.keymap-modal .keymap-empty,.files-modal .files-empty{padding:24px;text-align:center;color:var(--muted);font-size:12px}
+.files-toolbar,.keymap-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.files-path{flex:1;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

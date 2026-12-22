@@ -1,5 +1,5 @@
 import React, {memo, useEffect, useState} from 'react';
-import {Bell, Camera, Check, ChevronRight, CircleHelp, Clipboard, Copy, Download, ExternalLink, Home, Layers, LockKeyhole, LogOut, Moon, Mouse, RefreshCw, RotateCw, Send, SlidersHorizontal, Smartphone, Sun, Volume1, Volume2, VolumeX} from 'lucide-react';
+import {Bell, Camera, Check, ChevronRight, CircleHelp, Clipboard, Copy, Download, ExternalLink, Home, Layers, LockKeyhole, LogOut, Moon, Mouse, RefreshCw, RotateCw, ScanText, Send, SlidersHorizontal, Smartphone, Sun, Volume1, Volume2, VolumeX} from 'lucide-react';
 import {UpdatePanel} from './UpdatePanel.jsx';
 import {Toggle} from './Controls.jsx';
 import {LocationCard} from './LocationCard.jsx';
@@ -32,7 +32,7 @@ export const InspectorContent = memo(function InspectorContent({
   dimShortcutName = 'MirrOS Dim', restoreShortcutName = 'MirrOS Restore', updateDimShortcuts,
   loadingApps, loadDeviceApps, appSwitcher, controlCenterSwipe, notificationsSwipe, setDisplayMode, wakePhone, rotatePhone, rotating,
   button, capture, audioEnabled, audioStatus, volume, setVolume, toggleAudio, phoneAudioButton,
-  platformLabel, clipboardBusy, shareClipboard, text, setText, sendText, sendingText,
+  platformLabel, clipboardBusy, shareClipboard, onRunOcr, text, setText, sendText, sendingText,
   setTheme, sensitivity, setSensitivity, pointer, updatePointer, exportDiagnostics,
   lang = 'en', setLang, t = STRINGS.en,
 }) {
@@ -396,6 +396,16 @@ export const InspectorContent = memo(function InspectorContent({
         <div className="note"><Volume2 size={17}/><p>{s.audioTip}</p></div>
       </>}
       {tab === 'clipboard' && <>
+        {onRunOcr && (
+          <section className="settings-group">
+            <h2>{t.shell?.ocrCopy || 'Copy Screen Text (OCR)'}</h2>
+            <div className="settings-box">
+              <button type="button" className="row-button" disabled={!connected} onClick={onRunOcr}>
+                <ScanText size={15}/>{t.shell?.ocrCopy || 'Copy Screen Text (OCR)'}<ChevronRight size={14}/>
+              </button>
+            </div>
+          </section>
+        )}
         <section className="settings-group"><h2>{s.clipboardShortcutsGroup}</h2><div className="settings-box"><div className="info-row"><span>{s.selectAllIos}</span><kbd>Ctrl + A</kbd></div><div className="info-row"><span>{s.copyToPc}</span><kbd>Ctrl + C</kbd></div><div className="info-row"><span>{s.cutInIos}</span><kbd>Ctrl + X</kbd></div><div className="info-row"><span>{s.pasteToIphone}</span><kbd>Ctrl + V</kbd></div><div className="info-row"><span>{s.undoInIos}</span><kbd>Ctrl + Z</kbd></div></div><p className="group-description">{s.clipboardShortcutsNote}</p>{clipboardBusy && <p className="group-description" role="status">{s.clipboardBusyStatus}</p>}</section>
         <details className="settings-group"><summary>{s.manualTransferSummary}</summary>
         <section className="settings-group"><h2>{s.shareClipboardGroup}</h2><div className="transfer-stack"><button disabled={!bridge || !connected || clipboardBusy} onClick={() => shareClipboard('toPhone')}><span className="transfer-icon"><Send size={20}/></span><span><strong>PC → iPhone</strong><small>{s.pcToIphoneSub}</small></span><ChevronRight size={16}/></button><button disabled={!bridge || !connected || clipboardBusy} onClick={() => shareClipboard('toPC')}><span className="transfer-icon"><Download size={20}/></span><span><strong>iPhone → PC</strong><small>{s.iphoneToPcSub}</small></span><ChevronRight size={16}/></button></div><p className="group-description">{clipboardBusy ? s.transferringNote : s.transferReadyNote}</p></section>

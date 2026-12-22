@@ -79,7 +79,14 @@
     "sideVolumeUp": "Subir volumen",
     "sideVolumeDown": "Bajar volumen",
     "sidePower": "Encendido / Bloquear",
-    "pinchHint": "Alt + Rueda para pellizcar y hacer zoom"
+    "pinchHint": "Alt + Rueda para pellizcar y hacer zoom",
+    "keymap": "Mapa de teclas táctil",
+    "keymapActive": "Mapa táctil activo",
+    "filesTitle": "Archivos del iPhone",
+    "ocrCopy": "Copiar texto (OCR)",
+    "ocrCopied": "Texto copiado de la pantalla.",
+    "ocrUnavailable": "OCR no disponible (instala tesseract o rapidocr).",
+    "ocrEmpty": "No se detectó texto en la pantalla."
   },
   "appTitle": "MirrOS · Tu iPhone, contigo",
   "yourSystem": "tu sistema",
