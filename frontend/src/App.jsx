@@ -4,7 +4,7 @@ import {post} from './transport.js';
 import {bridge, native, setWindowOpacity} from './bridge.js';
 import {keyUsages} from './input.js';
 import {resolveBatteryIcon} from './battery.mjs';
-import {rotateDevice} from './orientation.js';
+import {devicePoint, rotateDevice} from './orientation.js';
 import {useLanguage, translateBackendText} from './i18n.js';
 import {fileToPngBytes} from './clipboardImage.js';
 import {useVideoPreferences} from './hooks/useVideoPreferences.js';
@@ -305,12 +305,13 @@ export default function App() {
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
       const b = findKeyBinding(keymap.bindings, e.code);
       if (!b) return;
-      e.preventDefault(); post('/touch', {type, x: toCoord(b.x), y: toCoord(b.y)}).catch(() => {});
+      const pt = devicePoint({x: toCoord(b.x), y: toCoord(b.y)}, rotation);
+      e.preventDefault(); post('/touch', {type, ...pt}).catch(() => {});
     };
     const down = handle('contact'), up = handle('release');
     window.addEventListener('keydown', down); window.addEventListener('keyup', up);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
-  }, [connected, keymap, keymapOpen, filesOpen, showApps, connectionsOpen]);
+  }, [connected, keymap, keymapOpen, filesOpen, showApps, connectionsOpen, rotation]);
 
   useEffect(() => { if (!controlsVisible) setMoreOpen(false); }, [controlsVisible]);
   useEffect(() => {
@@ -321,7 +322,7 @@ export default function App() {
     return () => { window.removeEventListener('pointerdown', onPointerDown); window.removeEventListener('keydown', onKey); };
   }, [moreOpen]);
 
-  const onPinch = p => fetch('/pinch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p)}).catch(() => {});
+  const onPinch = p => { const pt = devicePoint({x: Math.round(p.x * 65535), y: Math.round(p.y * 65535)}, rotation); fetch('/pinch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({x: pt.x / 65535, y: pt.y / 65535, scale: p.scale})}).catch(() => {}); };
   const phoneInput = usePhoneInput({canvas, connected, sensitivity, rotation, floating, onError: setNotice, onPinch, button, capture, setKeyboard, clipboardShortcut: runClipboardShortcut, wake: wakePhone, appSwitcher, toggleRecording});
   const input = phoneInput?.input ?? phoneInput, scrollSpeed = phoneInput?.scrollSpeed || 'normal', cycleScrollSpeed = phoneInput?.cycleScrollSpeed;
   const scrollLabel = {slow: t.shell?.scrollSlow || 'Scroll: Slow', normal: t.shell?.scrollNormal || 'Scroll: Normal', fast: t.shell?.scrollFast || 'Scroll: Fast'}[scrollSpeed] || 'Scroll: Normal';
