@@ -45,7 +45,21 @@
     "dimPromptGuideToggle": "Opcional: como criar os atalhos do iOS (Ponto Branco)",
     "dimPromptGuideStep1": "1. Abra Atalhos no iPhone e crie \"MirrOS Dim\": Definir Brilho → 0% + Definir Ponto Branco → Ativar.",
     "dimPromptGuideStep2": "2. Crie \"MirrOS Restore\": Definir Ponto Branco → Desativar + Definir Brilho → seu nível habitual.",
-    "dimPromptGuideNote": "Sem atalhos, o MirrOS ainda reduz e restaura o brilho silenciosamente via HID."
+    "dimPromptGuideNote": "Sem atalhos, o MirrOS ainda reduz e restaura o brilho silenciosamente via HID.",
+    "recommended": "Recomendado",
+    "p95Latency": "Vídeo p95",
+    "stalls": "Travamentos (>250 ms)",
+    "droppedFrames": "Quadros perdidos",
+    "runDoctor": "Executar Doctor"
+  },
+  "shell": {
+    "moreActions": "Mais ações",
+    "scrollSpeed": "Velocidade de rolagem",
+    "homeBarHint": "Clique para Início · Botão direito para Seletor de apps",
+    "qualityExcellent": "Excelente",
+    "qualityGood": "Boa",
+    "qualityFair": "Regular",
+    "qualityPoor": "Fraca"
   },
   "appTitle": "MirrOS · Espelhamento de iPhone e Controle USB",
   "yourSystem": "seu sistema",
@@ -449,6 +463,11 @@
     "diagnosticsGroup": "Diagnóstico",
     "exportDiagnostics": "Exportar diagnóstico anonimizado",
     "openLogs": "Abrir registro de conexão",
-    "diagnosticsNote": "O JSON exportado inclui versões de software e disponibilidade USB sem UDIDs, nomes de dispositivos ou conteúdo da área de transferência."
+    "diagnosticsNote": "O JSON exportado inclui versões de software e disponibilidade USB sem UDIDs, nomes de dispositivos ou conteúdo da área de transferência.",
+    "doctorTitle": "Doctor do Sistema",
+    "doctorRunning": "Verificando…",
+    "doctorRerun": "Executar novamente",
+    "copyFix": "Copiar solução",
+    "copied": "Copiado"
   }
 }

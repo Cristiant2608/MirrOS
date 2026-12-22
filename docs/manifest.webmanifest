@@ -1,11 +1,11 @@
 {
-  "name": "MirrOS — iPhone Mirroring & USB Control for Windows and Linux",
+  "name": "MirrOS — Wireless Wi-Fi & USB iPhone Mirroring for Windows, Linux & Android",
   "short_name": "MirrOS",
-  "description": "Open-source iPhone screen mirroring, audio streaming, screen recording, and USB HID control for Windows and Linux.",
+  "description": "Open-source Wireless Wi-Fi and USB iPhone screen mirroring, audio streaming, 60 FPS recording, and HID control for Windows, Linux, and Android.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0b1120",
-  "theme_color": "#0b1120",
+  "background_color": "#0f141e",
+  "theme_color": "#0f141e",
   "icons": [
     {
       "src": "icon.svg",

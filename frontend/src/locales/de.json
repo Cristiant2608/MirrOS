@@ -45,7 +45,21 @@
     "dimPromptGuideToggle": "Optional: iOS-Kurzbefehle erstellen (Weißpunkt)",
     "dimPromptGuideStep1": "1. Öffne Kurzbefehle auf dem iPhone und erstelle „MirrOS Dim“: Helligkeit → 0 % + Weißpunkt → Ein.",
     "dimPromptGuideStep2": "2. Erstelle „MirrOS Restore“: Weißpunkt → Aus + Helligkeit → gewohnter Wert.",
-    "dimPromptGuideNote": "Auch ohne Kurzbefehle dimmt und stellt MirrOS die Helligkeit lautlos per HID wieder her."
+    "dimPromptGuideNote": "Auch ohne Kurzbefehle dimmt und stellt MirrOS die Helligkeit lautlos per HID wieder her.",
+    "recommended": "Empfohlen",
+    "p95Latency": "Video p95",
+    "stalls": "Aussetzer (>250 ms)",
+    "droppedFrames": "Verworfene Bilder",
+    "runDoctor": "Doctor starten"
+  },
+  "shell": {
+    "moreActions": "Weitere Aktionen",
+    "scrollSpeed": "Scrollgeschwindigkeit",
+    "homeBarHint": "Klick für Home · Rechtsklick für App-Umschalter",
+    "qualityExcellent": "Hervorragend",
+    "qualityGood": "Gut",
+    "qualityFair": "Mittel",
+    "qualityPoor": "Schwach"
   },
   "appTitle": "MirrOS · iPhone-Spiegelung & USB-Steuerung",
   "yourSystem": "Ihr System",
@@ -449,6 +463,11 @@
     "diagnosticsGroup": "Diagnose",
     "exportDiagnostics": "Bereinigte Diagnose exportieren",
     "openLogs": "Verbindungsprotokoll öffnen",
-    "diagnosticsNote": "Die exportierte JSON-Datei enthält Softwareversionen und USB-Verfügbarkeit ohne UDIDs, Gerätenamen oder Zwischenablageinhalte."
+    "diagnosticsNote": "Die exportierte JSON-Datei enthält Softwareversionen und USB-Verfügbarkeit ohne UDIDs, Gerätenamen oder Zwischenablageinhalte.",
+    "doctorTitle": "System-Doctor",
+    "doctorRunning": "Prüfungen laufen…",
+    "doctorRerun": "Erneut prüfen",
+    "copyFix": "Befehl kopieren",
+    "copied": "Kopiert"
   }
 }

@@ -1,11 +1,11 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Check, Cable, ChevronDown, LoaderCircle, RefreshCw, Sun, Wifi, X} from 'lucide-react';
+import {Check, Cable, ChevronDown, LoaderCircle, RefreshCw, Sun, Wifi, Wrench, X} from 'lucide-react';
 import {IconButton, Toggle} from './Controls.jsx';
 import {native} from '../bridge.js';
 import {translateBackendText} from '../i18n.js';
 import {controlStats} from '../transport.js';
 import {formatDuration} from '../recorder.mjs';
-import {connectionLabel, connectionStats, manualTarget, setupProgress, connectionAdvice, controlQuality} from '../connections.mjs';
+import {connectionLabel, connectionStats, manualTarget, setupProgress, connectionAdvice, controlQuality, connectionQuality} from '../connections.mjs';
 import './connections.css';
 
 export function ConnectionButton({state, t, onClick, floating}) {
@@ -40,7 +40,7 @@ function SetupGuide({state, s, onDone}) {
   </section>;
 }
 
-function SessionMetrics({frames, started, initialStats, s, live, details}) {
+function SessionMetrics({frames, started, initialStats, s, shell, live, details, videoMetrics, transport}) {
   const [stats, setStats] = useState(null);
   useEffect(() => {
     let previous = frames.current, time = performance.now();
@@ -66,16 +66,34 @@ function SessionMetrics({frames, started, initialStats, s, live, details}) {
     return () => clearInterval(timer);
   }, [frames, initialStats]);
   const quality = stats?.quality || 'unmeasured';
+  const linkQuality = connectionQuality({
+    latency: stats?.latency ?? videoMetrics?.p95LatencyMs ?? null,
+    failures: stats?.failures ?? 0,
+    stalls250ms: videoMetrics?.stalls250ms ?? 0,
+    transport: transport || 'USB',
+  });
+  const tierLabels = {
+    excellent: shell?.qualityExcellent || 'Excellent',
+    good: shell?.qualityGood || 'Good',
+    fair: shell?.qualityFair || 'Fair',
+    poor: shell?.qualityPoor || 'Poor',
+  };
   return <>
     <div className="control-quality" data-quality={quality}>
       <span>{s.response}</span>
       <strong>{s[quality]}{['fast','moderate','slow'].includes(quality) && ` · ${stats.latency} ms`}</strong>
+      <span className={`quality-badge quality-${linkQuality.tier}`} data-tier={linkQuality.tier}>
+        {tierLabels[linkQuality.tier]} · {linkQuality.score}
+      </span>
     </div>
     {details && <dl className="connection-metrics">
     <div><dt>{s.duration}</dt><dd>{started ? formatDuration((Date.now() - started) / 1000) : '—'}</dd></div>
     <div><dt>FPS</dt><dd>{live ? stats?.fps ?? '—' : '—'}</dd></div>
     <div><dt>{s.latency}</dt><dd>{!['unmeasured','interrupted'].includes(quality) && stats?.latency ? `${stats.latency} ms` : '—'}</dd></div>
     <div><dt>{s.failures}</dt><dd>{stats?.failures ?? '—'}</dd></div>
+    <div><dt>{s.p95Latency}</dt><dd>{videoMetrics?.p95LatencyMs != null ? `${videoMetrics.p95LatencyMs} ms` : '—'}</dd></div>
+    <div><dt>{s.stalls}</dt><dd>{videoMetrics?.stalls250ms != null ? videoMetrics.stalls250ms : '—'}</dd></div>
+    <div><dt>{s.droppedFrames}</dt><dd>{videoMetrics?.droppedFrames != null ? videoMetrics.droppedFrames : '—'}</dd></div>
   </dl>}</>;
 }
 
@@ -127,7 +145,7 @@ function ConnectionPreferences({state, run, t, toggleAutoDimOnConnect, videoQual
   </details>;
 }
 
-export function ConnectionCenter({state, open, onClose, t, lang, recording, frames, live, toggleAutoDimOnConnect, videoQuality, setVideoQuality, audioEnabled, toggleAudio}) {
+export function ConnectionCenter({state, open, onClose, t, lang, recording, frames, live, toggleAutoDimOnConnect, videoQuality, setVideoQuality, audioEnabled, toggleAudio, videoMetrics = null, onOpenDoctor}) {
   const s = t.connections, device = state.device, connected = state.phase === 'conectado';
   const dialog = useRef(null);
   const [guide, setGuide] = useState(false);
@@ -160,13 +178,41 @@ export function ConnectionCenter({state, open, onClose, t, lang, recording, fram
   const busy = ['cerrando', 'preparando', 'conectando'].includes(state.phase);
   const devices = state.devices || [];
   const advice = connectionAdvice(state, s);
-  const deviceOptions = devices.filter(d => !connected || d.udid !== device?.udid).map(d =>
-    <button key={d.udid + d.connection} className="secondary-button connection-device"
+  const [doctorBusy, setDoctorBusy] = useState(false);
+  const [inlineDoctor, setInlineDoctor] = useState(null);
+  useEffect(() => { setInlineDoctor(null); }, [visible]);
+  async function handleRunDoctor() {
+    if (onOpenDoctor) {
+      onOpenDoctor();
+      return;
+    }
+    if (doctorBusy) return;
+    setDoctorBusy(true);
+    try {
+      const res = await fetch('/diagnostics', {cache: 'no-store'});
+      if (!res.ok) throw new Error(t.notices.diagnosticsFailed);
+      const data = await res.json();
+      setInlineDoctor(Array.isArray(data?.doctor) ? data.doctor : []);
+    } catch {
+      setFeedback(t.notices.diagnosticsFailed);
+    } finally {
+      setDoctorBusy(false);
+    }
+  }
+  const wifiUdids = new Set(devices.filter(d => d.connection === 'Wi-Fi').map(d => d.udid));
+  const availableDevices = devices
+    .filter(d => !connected || d.udid !== device?.udid)
+    .sort((a, b) => (a.connection === 'USB' ? 0 : 1) - (b.connection === 'USB' ? 0 : 1));
+  const deviceOptions = availableDevices.map(d => {
+    const recommended = d.connection === 'USB' && (wifiUdids.has(d.udid) || availableDevices.length > 1 || !connected);
+    return <button key={d.udid + d.connection} className="secondary-button connection-device"
       disabled={recording || state.searching} onClick={() => run('device', d.udid)}>
       {d.connection === 'Wi-Fi' ? <Wifi size={16}/> : <Cable size={16}/>}
       <span>{d.name || d.model || 'iPhone'} · {d.connection}{d.hostname && ` · ${d.hostname}`}</span>
+      {recommended && <span className="recommended-badge">{s.recommended}</span>}
       {s.connect}
-    </button>);
+    </button>;
+  });
   const cableAvailable = connected && device?.connection === 'Wi-Fi' && devices.some(d =>
     d.udid === device.udid && d.connection === 'USB' && d.paired && d.developer_mode !== false);
   const [wifiBusy, setWifiBusy] = useState(false);
@@ -230,17 +276,34 @@ export function ConnectionCenter({state, open, onClose, t, lang, recording, fram
           {!connected && (state.searching || state.phase !== 'pausado') && state.phase !== 'cerrando' && <button className="small-button" onClick={() => run('disconnect')}>{s.cancel}</button>}
         </div>
         {guide && !prompt && <SetupGuide state={state} s={s} onDone={finishSetup}/>}
-        {connected && <SessionMetrics key={state.connectedAt} details={state.showConnectionStats} frames={frames} started={state.connectedAt} initialStats={initialStats} s={s} live={live}/>}
+        {connected && <SessionMetrics key={state.connectedAt} details={state.showConnectionStats} frames={frames} started={state.connectedAt} initialStats={initialStats} s={s} shell={t.shell} live={live} videoMetrics={videoMetrics} transport={device?.connection}/>}
         {prompt}{recovery}
         {recording && !prompt && <p>{s.recording}</p>}
         {feedback && <p role="status">{feedback}</p>}
-        {cableAvailable && !prompt && <button className="secondary-button" disabled={recording} onClick={() => run('device', device.udid)}><Cable size={15}/>{s.useUsb}</button>}
+        {cableAvailable && !prompt && <button className="secondary-button" disabled={recording} onClick={() => run('device', device.udid)}><Cable size={15}/>{s.useUsb}<span className="recommended-badge">{s.recommended}</span></button>}
         {connected && device?.connection === 'USB' && <button className="secondary-button" disabled={wifiBusy} onClick={() => run('enableWifi')}><Wifi size={15}/>{wifiBusy ? t.inspector.enablingWifi : t.inspector.enableWifi}</button>}
         {connected && deviceOptions.length > 0 && <><strong>{s.available}</strong>{deviceOptions}</>}
         {!connected && <>
           {!busy && !prompt && <>
             {state.phase === 'error' && <p role="alert">{translateBackendText(state.message, lang)}</p>}
             {advice && (!guide || ![s.cable, s.trust, s.developer].includes(advice)) && <p className="connection-advice" role="status">{advice}</p>}
+            {(state.phase === 'error' || advice) && (
+              <div className="connection-actions">
+                <button type="button" className="small-button" disabled={doctorBusy} onClick={handleRunDoctor}>
+                  <Wrench size={13}/>{doctorBusy ? t.inspector.doctorRunning : s.runDoctor}
+                </button>
+              </div>
+            )}
+            {inlineDoctor && inlineDoctor.length > 0 && (
+              <ul className="doctor-list">
+                {inlineDoctor.map((item, idx) => (
+                  <li key={item.id || idx} className={`doctor-item doctor-${item.status || 'ok'}`} data-status={item.status || 'ok'}>
+                    <strong>{(item.status || 'ok').toUpperCase()}</strong> · {item.summary}
+                    {item.fix && <code>{item.fix}</code>}
+                  </li>
+                ))}
+              </ul>
+            )}
             {!advice && !guide && state.phase !== 'error' && <p>{s.hint}</p>}
             <div className="connection-actions">
               <strong>{s.available}</strong>

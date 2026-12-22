@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MirrOS — Duplicar iPhone en Windows y Linux (scrcpy para iOS)</title>
+  <meta name="description" content="Duplica y controla tu iPhone desde PC (Windows, Linux, Android) por Wi-Fi o USB. Alternativa libre estilo scrcpy para iOS 17–27 con HEVC 60 FPS, audio y HID." />
+  <meta name="keywords" content="MirrOS, duplicar iPhone en Linux, duplicar iPhone en Windows, controlar iPhone desde PC, duplicar iPhone por Wi-Fi, scrcpy iOS, scrcpy para iPhone, alternativa scrcpy, alternativa AirPlay, ios-scrcpy, pantalla iPhone en PC USB, pantalla iPhone en tablet Android USB-C, pymobiledevice3, CoreDevice, HEVC WebCodecs, iOS 17.4, iOS 18, iOS 26, iOS 27" />
+  <meta name="author" content="Cristian Torres" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="https://cristiant2608.github.io/MirrOS/es/" />
+  <link rel="alternate" hreflang="en" href="https://cristiant2608.github.io/MirrOS/" />
+  <link rel="alternate" hreflang="es" href="https://cristiant2608.github.io/MirrOS/es/" />
+  <link rel="alternate" hreflang="x-default" href="https://cristiant2608.github.io/MirrOS/" />
+  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+  <link rel="icon" type="image/png" href="../favicon.png" />
+  <link rel="apple-touch-icon" href="../favicon.png" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <meta name="theme-color" content="#0f141e" />
+
+  <!-- Open Graph / Facebook / Discord -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="MirrOS" />
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta property="og:url" content="https://cristiant2608.github.io/MirrOS/es/" />
+  <meta property="og:title" content="MirrOS — Duplicar iPhone en Windows y Linux (scrcpy para iOS)" />
+  <meta property="og:description" content="Duplica y controla tu iPhone desde PC (Windows, Linux, Android) por Wi-Fi o USB. Alternativa libre estilo scrcpy para iOS 17.4 / 18 / 26 / 27 con HEVC 60 FPS, audio y control táctil HID." />
+  <meta property="og:image" content="https://cristiant2608.github.io/MirrOS/screenshots/social-preview.png" />
+  <meta property="og:image:alt" content="MirrOS Desktop Studio duplicando y controlando un iPhone por Wi-Fi y USB en Windows, Linux y Android" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MirrOS — Duplicar iPhone en Windows y Linux (scrcpy para iOS)" />
+  <meta name="twitter:description" content="Duplica y controla tu iPhone desde PC (Windows, Linux, Android) por Wi-Fi o USB. Alternativa libre estilo scrcpy para iOS 17.4 / 18 / 26 / 27 con HEVC 60 FPS, audio, teclado y control HID." />
+  <meta name="twitter:image" content="https://cristiant2608.github.io/MirrOS/screenshots/social-preview.png" />
+  <meta name="twitter:image:alt" content="MirrOS Desktop Studio duplicando y controlando un iPhone por Wi-Fi y USB en Windows, Linux y Android" />
+
+  <!-- Schema.org JSON-LD: SoftwareApplication + FAQPage para resultados enriquecidos -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "MirrOS",
+        "alternateName": ["ios-scrcpy", "MirrOS iPhone Mirroring"],
+        "operatingSystem": "Windows 10, Windows 11, Linux (Ubuntu, Debian, Arch, Fedora), Android 8.0+ (ARM64)",
+        "applicationCategory": "UtilitiesApplication",
+        "softwareVersion": "1.6.4",
+        "inLanguage": "es",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://cristiant2608.github.io/MirrOS/es/",
+        "downloadUrl": "https://github.com/Cristiant2608/MirrOS/releases/latest",
+        "screenshot": "https://cristiant2608.github.io/MirrOS/screenshots/social-preview.png",
+        "description": "Aplicación gratuita y de código abierto para duplicar y controlar tu iPhone desde PC (Windows, Linux y Android ARM64) por Wi-Fi inalámbrico o USB — alternativa estilo scrcpy para iOS 17.4 / 18 / 26 / 27 con vídeo HEVC a 60 FPS, audio en tiempo real, atenuación silenciosa HID y control táctil/teclado.",
+        "featureList": [
+          "Vídeo HEVC a 60 FPS por Wi-Fi local (RemotePairing) y USB con decodificación por hardware WebCodecs y respaldo PyAV",
+          "Centro de Conexiones con selector multi-iPhone USB y Wi-Fi, activación Wi-Fi en 1 clic y perfiles guardados por dispositivo",
+          "Atenuación silenciosa HID (<0,6 s en pantalla OLED física y restauración exacta del brillo por hardware al desconectar, más Reducir punto blanco opcional)",
+          "Control táctil HID completo, gestos de borde, Centro de Control, Notificaciones, App Switcher y lanzador con iconos reales de apps de iOS",
+          "Teclado del PC con atajos nativos de iOS (Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z) y portapapeles bidireccional",
+          "Audio AAC-ELD en tiempo real vía AudioWorklet y grabadora integrada de pantalla + audio a 60 FPS en WebM/MP4",
+          "Modo teléfono flotante sin bordes, telemetría de batería en barra lateral y estado de bloqueo / AOD en vivo",
+          "Compatible con iOS 17.4, iOS 18, iOS 26 y iOS 27 sin Mac, sin root y sin jailbreak"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "Cristian Torres",
+          "url": "https://github.com/Cristiant2608"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "¿Cómo puedo duplicar y controlar mi iPhone desde PC (Windows, Linux o Android) por Wi-Fi o USB como scrcpy?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Descarga MirrOS (.exe en Windows, .deb o .AppImage en Linux, o .apk en Android ARM64), conecta tu iPhone (iOS 17.4 / 18 / 26 / 27) con un cable USB de datos para emparejar y aceptar Confiar en este ordenador, activa el Modo Desarrollador y, opcionalmente, pulsa Habilitar Wi-Fi en el Centro de Conexiones para duplicación y control HID sin cables."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿MirrOS es compatible con iOS 17.4, iOS 18, iOS 26 y iOS 27?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sí. MirrOS es compatible con iOS 17.4, iOS 18, iOS 26 y iOS 27 mediante los servicios oficiales Apple CoreDevice en espacio de usuario por USB y Wi-Fi local (RemotePairing) con pymobiledevice3, incluyendo validación en hardware real con iOS 27."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿En qué se diferencia MirrOS de AirPlay, UxPlay o iPhone Mirroring de macOS?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "AirPlay y UxPlay son solo receptores de visualización sin control táctil ni teclado, e iPhone Mirroring de Apple requiere un Mac con macOS Sequoia+. MirrOS ofrece control táctil HID completo, gestos, teclado del PC, portapapeles bidireccional, vídeo HEVC a 60 FPS, audio AAC-ELD y grabación por Wi-Fi y USB en Windows, Linux y Android ARM64 bajo licencia MIT."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Puedo controlar mi iPhone en Windows o Linux sin Mac, sin Jailbreak y sin cuenta de desarrollador de pago?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sí. MirrOS funciona de forma nativa en Windows 10/11, Linux (Ubuntu, Debian, Arch, Fedora) y Android ARM64 sin Mac, sin Jailbreak, sin instalar apps de terceros en el iPhone y sin cuenta de pago de Apple Developer."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Cómo funciona la atenuación silenciosa por HID?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "MirrOS envía teclas estándar HID Consumer de brillo para atenuar la pantalla física OLED del iPhone en menos de 0,6 segundos sin abrir Spotlight ni salir de tu app actual, y restaura automáticamente el nivel exacto de brillo por hardware al desconectar, manteniendo el flujo del PC al 100 % de brillo."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0f141e;
+      --surface: #171e2c;
+      --card: #1d2638;
+      --line: rgba(213, 222, 240, 0.11);
+      --text: #eef2fa;
+      --muted: #9fb0c9;
+      --accent: #7d92ff;
+      --accent-strong: #5870ec;
+      --accent-soft: rgba(125, 146, 255, 0.14);
+      --success: #58d3a4;
+      font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 20% 0%, rgba(88, 112, 236, 0.22), transparent 55%),
+                  radial-gradient(ellipse at 85% 20%, rgba(88, 211, 164, 0.10), transparent 50%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(15, 20, 30, 0.82);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+    .logo-mark {
+      position: relative;
+      width: 24px;
+      height: 28px;
+      display: inline-block;
+    }
+    .logo-mark span {
+      position: absolute;
+      width: 15px;
+      height: 23px;
+      border: 2px solid var(--accent);
+      border-radius: 4px;
+      transform: rotate(-10deg);
+      top: 1px;
+      left: 0;
+      opacity: 0.45;
+    }
+    .logo-mark span:last-child {
+      left: 8px;
+      top: 4px;
+      background: var(--surface);
+      opacity: 1;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 14px;
+    }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover {
+      text-decoration: none;
+      transform: translateY(-1px);
+      background: #253047;
+    }
+    .btn-primary {
+      background: var(--accent-strong);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(88, 112, 236, 0.35);
+    }
+    .btn-primary:hover { background: #677ef5; }
+    .hero {
+      padding: 72px 0 48px;
+      text-align: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(125, 146, 255, 0.28);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .pill i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.12;
+      letter-spacing: -1.2px;
+      margin: 0 auto 20px;
+      max-width: 860px;
+    }
+    .subtitle {
+      font-size: clamp(16px, 2.2vw, 19px);
+      color: var(--muted);
+      max-width: 760px;
+      margin: 0 auto 32px;
+    }
+    .cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .os-status {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 0 auto 14px;
+      min-height: 22px;
+    }
+    .os-status strong {
+      color: var(--success);
+      font-weight: 600;
+    }
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin: 0 auto 20px;
+      text-align: left;
+    }
+    .download-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 18px 16px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      color: var(--text);
+      text-decoration: none;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .download-card:hover {
+      text-decoration: none;
+      transform: translateY(-2px);
+      background: #232e44;
+      border-color: rgba(125, 146, 255, 0.45);
+    }
+    .download-card.is-recommended {
+      background: linear-gradient(160deg, rgba(88, 112, 236, 0.24), rgba(29, 38, 56, 0.96) 65%);
+      border-color: var(--accent);
+      box-shadow: 0 12px 32px rgba(88, 112, 236, 0.28);
+    }
+    .download-card.is-recommended:hover {
+      background: linear-gradient(160deg, rgba(88, 112, 236, 0.32), rgba(35, 46, 68, 0.98) 65%);
+    }
+    .download-card-head {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rec-badge {
+      display: none;
+      align-self: flex-start;
+      padding: 2px 9px;
+      margin-bottom: 6px;
+      border-radius: 999px;
+      background: rgba(88, 211, 164, 0.16);
+      border: 1px solid rgba(88, 211, 164, 0.42);
+      color: var(--success);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .download-card.is-recommended .rec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .download-os {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .download-meta {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .download-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+    .download-card.is-recommended .download-cta {
+      background: var(--accent-strong);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(88, 112, 236, 0.38);
+    }
+    @media (max-width: 960px) {
+      .download-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 540px) {
+      .download-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .btn, .download-card { transition: none; }
+      .btn:hover, .download-card:hover { transform: none; }
+    }
+    .showcase {
+      margin: 40px auto 64px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+      background: var(--surface);
+    }
+    .showcase img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    section { padding: 48px 0; }
+    h2 {
+      font-size: clamp(24px, 3.5vw, 34px);
+      letter-spacing: -0.6px;
+      margin: 0 0 12px;
+      text-align: center;
+    }
+    .section-lead {
+      text-align: center;
+      color: var(--muted);
+      max-width: 680px;
+      margin: 0 auto 40px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      color: var(--text);
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14.5px;
+    }
+    .compare-wrap {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--card);
+    }
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+      font-size: 14px;
+      text-align: left;
+    }
+    .compare-table th,
+    .compare-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    .compare-table thead th {
+      background: rgba(15, 20, 30, 0.55);
+      font-weight: 700;
+      color: var(--text);
+    }
+    .compare-table tbody tr:last-child td { border-bottom: none; }
+    .compare-table td { color: var(--muted); }
+    .compare-table td:first-child { color: var(--text); font-weight: 600; }
+    .compare-table th.col-mirros,
+    .compare-table td.col-mirros {
+      background: rgba(88, 112, 236, 0.12);
+      color: var(--text);
+      font-weight: 500;
+    }
+    .compare-table thead th.col-mirros {
+      color: var(--accent);
+    }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+    .gallery figure {
+      margin: 0;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .gallery img {
+      width: 100%;
+      max-height: 280px;
+      object-fit: contain;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+    }
+    .gallery figcaption {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 10px;
+      text-align: center;
+    }
+    pre {
+      background: #0b0f17;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px;
+      overflow-x: auto;
+      font-size: 13.5px;
+      color: #d6e2ff;
+    }
+    .faq-list {
+      max-width: 840px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .faq-item {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+    .faq-item h3 { margin: 0 0 8px; font-size: 16.5px; }
+    .faq-item p { margin: 0; color: var(--muted); font-size: 14.5px; }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 36px 0 48px;
+      margin-top: 48px;
+      color: var(--muted);
+      font-size: 13.5px;
+      text-align: center;
+    }
+    @media (max-width: 780px) {
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#top" class="brand">
+        <span class="logo-mark" aria-hidden="true"><span></span><span></span></span>
+        <span>MirrOS</span>
+      </a>
+      <nav class="nav-links" aria-label="Navegación principal">
+        <a href="#downloads">Descargas</a>
+        <a href="#features">Características</a>
+        <a href="#compare">Comparativa</a>
+        <a href="#screenshots">Capturas</a>
+        <a href="#cli">CLI</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/Cristiant2608/MirrOS/blob/main/README.es.md">Docs</a>
+        <a href="https://github.com/Cristiant2608/MirrOS">GitHub</a>
+      </nav>
+      <div style="display:flex;gap:10px;align-items:center">
+        <a class="btn" href="../" hreflang="en" style="padding:8px 13px;font-size:13px" aria-label="Switch to English version">🇺🇸 EN</a>
+        <a class="btn btn-primary" href="#downloads">Descargar v1.6.4</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <div class="pill"><i></i> <span>Código Abierto · Wi-Fi Inalámbrico + USB · Windows, Linux y Android · iOS 17.4 / 18 / 26 / 27</span></div>
+      <h1>Duplica y controla tu iPhone desde PC por Wi-Fi o USB en Windows, Linux y Android</h1>
+      <p class="subtitle">
+        MirrOS es el <strong>scrcpy para iOS</strong> libre y de código abierto (iOS 17.4 / 18 / 26 / 27): controla tu iPhone desde PC con vídeo HEVC a 60 FPS por Wi-Fi local o USB, Centro de Conexiones, atenuación silenciosa HID, audio AAC-ELD en tiempo real, gestos táctiles, grabación a 60 FPS, teclado y portapapeles bidireccional.
+      </p>
+
+      <div id="downloads" aria-label="Descargas">
+        <p id="os-status" class="os-status" aria-live="polite">Elige tu plataforma abajo (todas las descargas incluyen verificación SHA-256):</p>
+
+        <div class="download-grid">
+          <a class="download-card" data-os="windows" href="https://github.com/Cristiant2608/MirrOS/releases/latest">
+            <div class="download-card-head">
+              <span class="rec-badge">Recomendado para tu sistema</span>
+              <span class="download-os">Windows x64</span>
+              <span class="download-meta">.exe portátil · Windows 10 y 11</span>
+            </div>
+            <span class="download-cta">Descargar .exe</span>
+          </a>
+
+          <a class="download-card" data-os="linux-deb" href="https://github.com/Cristiant2608/MirrOS/releases/latest">
+            <div class="download-card-head">
+              <span class="rec-badge">Recomendado para tu sistema</span>
+              <span class="download-os">Linux (Debian / Ubuntu)</span>
+              <span class="download-meta">Paquete .deb · Ubuntu, Debian, Mint</span>
+            </div>
+            <span class="download-cta">Descargar .deb</span>
+          </a>
+
+          <a class="download-card" data-os="linux-appimage" href="https://github.com/Cristiant2608/MirrOS/releases/latest">
+            <div class="download-card-head">
+              <span class="rec-badge">Recomendado para tu sistema</span>
+              <span class="download-os">Linux (AppImage)</span>
+              <span class="download-meta">.AppImage universal · Arch, Fedora y más</span>
+            </div>
+            <span class="download-cta">Descargar .AppImage</span>
+          </a>
+
+          <a class="download-card" data-os="android" href="https://github.com/Cristiant2608/MirrOS/releases/latest">
+            <div class="download-card-head">
+              <span class="rec-badge">Recomendado para tu sistema</span>
+              <span class="download-os">Android ARM64</span>
+              <span class="download-meta">.apk nativo · Android 8.0+ USB-C</span>
+            </div>
+            <span class="download-cta">Descargar .apk</span>
+          </a>
+        </div>
+
+        <div class="cta-group">
+          <a class="btn" href="https://github.com/Cristiant2608/MirrOS/releases">
+            Todas las versiones y SHA-256
+          </a>
+          <a class="btn" href="https://github.com/Cristiant2608/MirrOS">
+            Ver código en GitHub
+          </a>
+        </div>
+      </div>
+
+      <div class="showcase">
+        <img src="../screenshots/mirros-demo.gif" alt="Demo animada de MirrOS Desktop Studio mostrando duplicación simulada de iPhone, escritura, audio, portapapeles, cambio EN/ES y temas" width="900" height="585" fetchpriority="high" decoding="async" />
+      </div>
+    </section>
+
+    <section id="features">
+      <h2>Todo lo que necesitas para controlar tu iPhone desde PC</h2>
+      <p class="section-lead">Diseñado para funcionar sin Jailbreak ni Mac sobre los transportes oficiales USB y Wi-Fi local de CoreDevice en iOS 17.4 / 18 / 26 / 27.</p>
+
+      <div class="grid">
+        <article class="card">
+          <h3>Wi-Fi Inalámbrico y Vídeo USB a 60 FPS</h3>
+          <p>Duplica por Wi-Fi local (RemotePairing Bonjour + QUIC) o USB con decodificación HEVC nativa por hardware (WebCodecs), detección RVRA y respaldo automático por software PyAV.</p>
+        </article>
+        <article class="card">
+          <h3>Centro de Conexiones y Perfiles por iPhone</h3>
+          <p>Gestiona varios iPhone por USB y Wi-Fi desde un solo panel: activa la duplicación Wi-Fi en 1 clic, alterna entre USB y Wi-Fi con confirmación y guarda preferencias individuales por dispositivo.</p>
+        </article>
+        <article class="card">
+          <h3>Atenuación Silenciosa HID, Modo Flotante y Estado Lock / AOD</h3>
+          <p>Atenúa la pantalla física OLED en menos de 0,6 s mediante teclas HID Consumer sin abrir Spotlight ni salir de tu app, con restauración exacta del brillo por hardware al desconectar (más Reducir punto blanco opcional), Modo Flotante y detección en vivo de bloqueo / AOD.</p>
+        </article>
+        <article class="card">
+          <h3>Control Táctil HID, Gestos e Iconos Reales de Apps</h3>
+          <p>Toques precisos, pulsación larga sostenida, desplazamiento proporcional con rueda, accesos directos a Notificaciones, Centro de Control y App Switcher (Ctrl+M), lanzador de apps instaladas con iconos reales de iOS y puntero personalizable.</p>
+        </article>
+        <article class="card">
+          <h3>Teclado del PC y Portapapeles Bidireccional</h3>
+          <p>Escribe desde el teclado de tu ordenador con atajos nativos de iOS (Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z), arrastra imágenes o enlaces y transfiere texto Unicode o PNG en ambos sentidos.</p>
+        </article>
+        <article class="card">
+          <h3>Audio AAC-ELD, Grabación y Cámara en Vivo</h3>
+          <p>Escucha el audio del iPhone con AudioWorklet de baja latencia, graba vídeo + audio a 60 FPS en WebM/MP4 (Ctrl+Shift+R) o capturas PNG (Ctrl+P) y usa la Cámara del iPhone mediante el visor DVT en directo.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="compare">
+      <h2>Comparativa de MirrOS</h2>
+      <p class="section-lead">Comparación directa entre MirrOS, iPhone Mirroring de macOS, receptores AirPlay / UxPlay y herramientas GPL solo para Windows.</p>
+
+      <div class="compare-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Capacidad</th>
+              <th class="col-mirros">MirrOS</th>
+              <th>macOS iPhone Mirroring</th>
+              <th>AirPlay / UxPlay</th>
+              <th>Herramientas GPL solo Windows</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Plataformas anfitrionas</td>
+              <td class="col-mirros">Windows, Linux y Android ARM64</td>
+              <td>Solo macOS Sequoia+</td>
+              <td>Windows, Linux, macOS</td>
+              <td>Solo Windows</td>
+            </tr>
+            <tr>
+              <td>Licencia</td>
+              <td class="col-mirros">MIT (Gratis y Código Abierto)</td>
+              <td>Propietaria (Apple)</td>
+              <td>GPL / Propietaria</td>
+              <td>GPL / Cerrada</td>
+            </tr>
+            <tr>
+              <td>Control táctil HID y teclado</td>
+              <td class="col-mirros">Sí (táctil, gestos, atajos, portapapeles)</td>
+              <td>Sí</td>
+              <td>No (solo visualización)</td>
+              <td>Limitado / solo USB</td>
+            </tr>
+            <tr>
+              <td>Wi-Fi inalámbrico + USB</td>
+              <td class="col-mirros">Ambos (RemotePairing Wi-Fi + USB)</td>
+              <td>Wi-Fi / Continuidad</td>
+              <td>Solo Wi-Fi</td>
+              <td>Solo USB (habitualmente)</td>
+            </tr>
+            <tr>
+              <td>Vídeo, audio y grabación</td>
+              <td class="col-mirros">HEVC 60 FPS + audio AAC-ELD + grabación integrada</td>
+              <td>Vídeo + audio (sin grabadora integrada)</td>
+              <td>Vídeo + audio (según receptor)</td>
+              <td>Varía según herramienta</td>
+            </tr>
+            <tr>
+              <td>Sin Mac y sin Jailbreak</td>
+              <td class="col-mirros">Sin Mac, sin jailbreak y sin app en iOS</td>
+              <td>Requiere Mac Apple Silicon / T2</td>
+              <td>Sin jailbreak</td>
+              <td>Sin jailbreak</td>
+            </tr>
+            <tr>
+              <td>Versiones de iOS</td>
+              <td class="col-mirros">iOS 17.4 / 18 / 26 / 27</td>
+              <td>iOS 18+</td>
+              <td>iOS 9+</td>
+              <td>iOS 17+</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="screenshots">
+      <h2>Flujos reales, temas y modo flotante</h2>
+      <p class="section-lead">Multitarea interactiva en escritorio, cuatro temas integrados (Claro, Oscuro, Lavanda y Océano), controles laterales plegables y cambio instantáneo de idioma EN/ES.</p>
+
+      <div class="gallery">
+        <figure>
+          <img src="../screenshots/floating-usage.gif" alt="Teléfono flotante de MirrOS sobre VS Code y terminal con giro horizontal" width="880" height="548" loading="lazy" decoding="async" />
+          <figcaption>Modo flotante sobre editor de código y terminal con giro a 90°</figcaption>
+        </figure>
+        <figure>
+          <img src="../screenshots/desktop-workflow.png" alt="Teléfono flotante de MirrOS fijado junto al editor de código y la terminal" width="1220" height="760" loading="lazy" decoding="async" />
+          <figcaption>Teléfono sin bordes fijado junto a tu editor de código</figcaption>
+        </figure>
+        <figure>
+          <img src="../screenshots/oscuro.png" alt="MirrOS Studio en tema Oscuro" width="1980" height="1350" loading="lazy" decoding="async" />
+          <figcaption>Estudio completo en tema Oscuro</figcaption>
+        </figure>
+        <figure>
+          <img src="../screenshots/apariencia.png" alt="Personalización de temas, idioma y puntero en MirrOS" width="1980" height="1350" loading="lazy" decoding="async" />
+          <figcaption>Temas, selector de idioma EN/ES, escala y puntero configurable</figcaption>
+        </figure>
+        <figure>
+          <img src="../screenshots/audio.png" alt="Panel de audio AAC-ELD por USB en tiempo real de MirrOS" width="1980" height="1350" loading="lazy" decoding="async" />
+          <figcaption>Audio AAC-ELD PCM por USB en tiempo real y controles de silencio</figcaption>
+        </figure>
+        <figure>
+          <img src="../screenshots/portapapeles.png" alt="Panel de portapapeles bidireccional entre PC y iPhone en MirrOS" width="1980" height="1350" loading="lazy" decoding="async" />
+          <figcaption>Portapapeles bidireccional para texto e imágenes PNG</figcaption>
+        </figure>
+        <figure>
+          <img src="../screenshots/telefono-horizontal.png" alt="Modo flotante horizontal de MirrOS girado 90 grados" width="1500" height="750" loading="lazy" decoding="async" />
+          <figcaption>Modo apaisado horizontal con giro de marco y coordenadas</figcaption>
+        </figure>
+        <figure>
+          <img src="../screenshots/telefono-flotante.png" alt="Modo teléfono flotante sin bordes de MirrOS" width="735" height="1320" loading="lazy" decoding="async" />
+          <figcaption>Modo flotante sin bordes con controles laterales desplegados</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="platforms">
+      <h2>Diseñado para Windows, Linux, Android y flujos reales</h2>
+      <p class="section-lead">Duplicación de iPhone sin jailbreak ni root diseñada para desarrolladores, testers de QA, creadores de contenido y multitarea diaria en PC o tablet.</p>
+
+      <div class="grid">
+        <article class="card">
+          <h3>Windows 10 y 11 (x64)</h3>
+          <p>Ejecutable portátil .exe con Python y Electron incluidos, decodificación HEVC por hardware con Chromium WebCodecs y actualizaciones verificadas por SHA-256.</p>
+        </article>
+        <article class="card">
+          <h3>Escritorio Linux y Wayland</h3>
+          <p>AppImage, .deb y CLI nativo probado en Arch, Ubuntu, Fedora y Debian — con respaldo automático PyAV y portapapeles nativo wl-clipboard en Wayland.</p>
+        </article>
+        <article class="card">
+          <h3>Android ARM64 (USB-C Directo)</h3>
+          <p>App nativa autónoma en Kotlin + Jetpack Compose con usbmuxd JNI integrado (libusb + libplist), decodificación HEVC por hardware MediaCodec, audio USB AAC-ELD nativo, grabación MP4 directa y rotación automática a pantalla completa en horizontal — sin PC, Wi-Fi ni root.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="cli">
+      <h2>Uso desde terminal (CLI: <code>mirros</code> / <code>ios-scrcpy</code>)</h2>
+      <p class="section-lead">Además de los ejecutables portátiles, puedes instalar y controlar MirrOS directamente desde la línea de comandos en Linux y Windows.</p>
+
+      <pre><code># Instalar y diagnosticar conexión USB
+git clone https://github.com/Cristiant2608/MirrOS.git
+cd MirrOS
+./setup.sh
+mirros --diagnose
+
+# Abrir vista flotante con audio
+mirros --audio
+
+# Abrir panel Studio completo o forzar decodificación por software
+mirros --studio
+mirros --force-software --video-quality economy
+
+# Listar apps instaladas o abrir el App Switcher de iOS
+mirros --list-apps
+mirros --app-switcher</code></pre>
+    </section>
+
+    <section id="faq">
+      <h2>Preguntas frecuentes (FAQ)</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3>¿Cómo puedo duplicar y controlar mi iPhone desde PC (Windows, Linux o Android) por Wi-Fi o USB como scrcpy?</h3>
+          <p>Descarga MirrOS (.exe en Windows, .deb o .AppImage en Linux, o .apk en Android ARM64), conecta tu iPhone (iOS 17.4 / 18 / 26 / 27) con un cable USB de datos para emparejar y aceptar «Confiar en este ordenador», activa el Modo Desarrollador en Ajustes → Privacidad y seguridad y, si quieres, pulsa Habilitar Wi-Fi en el Centro de Conexiones para duplicación y control HID sin cables.</p>
+        </div>
+        <div class="faq-item">
+          <h3>¿MirrOS es compatible con iOS 17.4, iOS 18, iOS 26 y iOS 27?</h3>
+          <p>Sí. MirrOS es compatible con iOS 17.4, iOS 18, iOS 26 y iOS 27 mediante los servicios oficiales Apple CoreDevice en espacio de usuario por USB y Wi-Fi local (RemotePairing) con pymobiledevice3, incluyendo validación en hardware real con iOS 27.</p>
+        </div>
+        <div class="faq-item">
+          <h3>¿En qué se diferencia MirrOS de AirPlay, UxPlay o iPhone Mirroring de macOS?</h3>
+          <p>AirPlay y UxPlay son solo receptores de visualización sin control táctil ni teclado, e iPhone Mirroring de Apple requiere un Mac con macOS Sequoia+. MirrOS ofrece control táctil HID completo, gestos, teclado del PC, portapapeles bidireccional, vídeo HEVC a 60 FPS, audio AAC-ELD y grabación por Wi-Fi y USB en Windows, Linux y Android ARM64 bajo licencia MIT.</p>
+        </div>
+        <div class="faq-item">
+          <h3>¿Puedo controlar mi iPhone en Windows o Linux sin Mac, sin Jailbreak y sin cuenta de desarrollador de pago?</h3>
+          <p>Sí. MirrOS funciona de forma nativa en Windows 10/11, Linux (Ubuntu, Debian, Arch, Fedora) y Android ARM64 sin Mac, sin Jailbreak, sin instalar apps de terceros en el iPhone y sin cuenta de pago de Apple Developer.</p>
+        </div>
+        <div class="faq-item">
+          <h3>¿Cómo funciona la atenuación silenciosa por HID?</h3>
+          <p>MirrOS envía teclas estándar HID Consumer de brillo para atenuar la pantalla física OLED del iPhone en menos de 0,6 segundos sin abrir Spotlight ni salir de tu app actual, y restaura automáticamente el nivel exacto de brillo por hardware al desconectar, manteniendo el flujo del PC al 100 % de brillo.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>
+        <strong>MirrOS</strong> · Código Abierto bajo <a href="https://github.com/Cristiant2608/MirrOS/blob/main/LICENSE">Licencia MIT</a> ·
+        <a href="https://github.com/Cristiant2608/MirrOS">Repositorio GitHub</a> ·
+        <a href="https://github.com/Cristiant2608/MirrOS/blob/main/README.es.md">README en Español</a> ·
+        <a href="https://github.com/Cristiant2608/MirrOS/blob/main/README.md">English README</a> ·
+        <a href="../" hreflang="en">English Version</a> ·
+        <a href="https://github.com/Cristiant2608/MirrOS/releases">Versiones</a> ·
+        <a href="https://github.com/Cristiant2608/MirrOS/blob/main/docs/ROADMAP.md">Roadmap</a> ·
+        <a href="https://github.com/Cristiant2608/MirrOS/issues/new/choose">Reportar error</a>
+      </p>
+    </div>
+  </footer>
+  <script>
+    (() => {
+      const osStatus = document.getElementById('os-status');
+
+      function detectOS() {
+        const ua = navigator.userAgent || '';
+        const uad = navigator.userAgentData;
+        const platform = (uad && uad.platform) || navigator.platform || '';
+        if (/android/i.test(ua) || /android/i.test(platform)) return 'android';
+        if (/win/i.test(platform) || /windows/i.test(ua)) return 'windows';
+        if (/linux|x11/i.test(platform) || /linux/i.test(ua)) {
+          if (/ubuntu|debian|mint|pop!_os|elementary|kali|raspbian|zorin/i.test(ua)) return 'linux-deb';
+          return 'linux-appimage';
+        }
+        return null;
+      }
+
+      const OS_LABELS = {
+        windows: 'Windows x64 (.exe portátil)',
+        'linux-deb': 'Linux Debian / Ubuntu (.deb)',
+        'linux-appimage': 'Linux (.AppImage)',
+        android: 'Android ARM64 (.apk)'
+      };
+
+      const detectedOS = detectOS();
+      if (detectedOS) {
+        const card = document.querySelector('.download-card[data-os="' + detectedOS + '"]');
+        if (card) {
+          card.classList.add('is-recommended');
+          card.setAttribute('aria-current', 'true');
+        }
+        if (osStatus && OS_LABELS[detectedOS]) {
+          osStatus.textContent = '';
+          osStatus.appendChild(document.createTextNode('Recomendado para tu sistema: '));
+          const strong = document.createElement('strong');
+          strong.textContent = OS_LABELS[detectedOS];
+          osStatus.appendChild(strong);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

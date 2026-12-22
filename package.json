@@ -29,6 +29,11 @@
     "iphone",
     "scrcpy",
     "ios-scrcpy",
+    "scrcpy-alternative",
+    "mirror-iphone-to-pc",
+    "airplay-alternative",
+    "control-iphone-from-pc",
+    "wireless-mirroring",
     "screen-mirroring",
     "remote-control",
     "usb",
@@ -38,7 +43,9 @@
     "electron",
     "pymobiledevice3",
     "hevc",
-    "webcodecs"
+    "webcodecs",
+    "ios-26",
+    "ios-27"
   ],
   "author": "Cristian Torres",
   "license": "MIT",

@@ -19,10 +19,24 @@ export function StudioShell({
   switchMode, recording, recordingDuration, recordingBytes = 0, toggleRecording,
   lang, toggleLang, bridge, native, videoMode, videoQuality,
   frames, dimensions, keyboard, audioEnabled, preview,
-  inspectorProps, modals, notice, t, connectionButton,
+  inspectorProps, modals, notice, t, connectionButton, quality, videoMetrics,
 }) {
   const SectionIcon = currentSection[0];
   const currentLang = LANG_OPTIONS.find(([code]) => code === lang) || [lang || 'en', String(lang || 'en').toUpperCase(), lang || 'en'];
+  const qualityLabels = {
+    excellent: t.shell?.qualityExcellent || 'Excellent',
+    good: t.shell?.qualityGood || 'Good',
+    fair: t.shell?.qualityFair || 'Fair',
+    poor: t.shell?.qualityPoor || 'Poor',
+  };
+  const qualityTooltip = quality
+    ? [
+        qualityLabels[quality.tier] || quality.tier,
+        videoMetrics?.p95LatencyMs != null ? `p95 ${Math.round(videoMetrics.p95LatencyMs)} ms` : null,
+        videoMetrics ? `stalls ${videoMetrics.stalls250ms ?? 0}` : null,
+        videoMetrics ? `drops ${videoMetrics.droppedFrames ?? 0}` : null,
+      ].filter(Boolean).join(' · ')
+    : '';
 
   function toggleFullscreen() {
     if (bridge) native('fullscreen');
@@ -99,7 +113,6 @@ export function StudioShell({
             <button
               type="button"
               className="small-button lang-badge"
-              style={{padding: '4px 9px', fontSize: 11, fontWeight: 600, marginRight: 4}}
               title={`${t.controls.switchLang} (${currentLang[2]})`}
               aria-label={`${t.controls.switchLang}: ${currentLang[2]}`}
               onClick={toggleLang}
@@ -116,9 +129,16 @@ export function StudioShell({
         <div className="workspace-content">
           <section className="viewer" aria-label={t.studio.viewerAria}>
             <div className="viewer-heading">
-              <span className={`connection-pill ${connected ? 'connected' : ''}`}>
-                <i/>{connected ? (state.device?.connection === 'USB' ? t.status.usbConnected : state.device?.connection || t.status.connected) : statusLabel}
-              </span>
+              <div className="viewer-heading-status">
+                <span className={`connection-pill ${connected ? 'connected' : ''}`}>
+                  <i/>{connected ? (state.device?.connection === 'USB' ? t.status.usbConnected : state.device?.connection || t.status.connected) : statusLabel}
+                </span>
+                {connected && quality && (
+                  <span className={`quality-pill is-${quality.tier}`} title={qualityTooltip} aria-label={qualityTooltip}>
+                    <i/>{qualityLabels[quality.tier] || quality.tier}
+                  </span>
+                )}
+              </div>
               <span className="stream-info">
                 {live ? (
                   <>
