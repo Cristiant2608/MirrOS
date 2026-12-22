@@ -29,6 +29,53 @@ try {
     # PowerShell 7+ manages TLS automatically
 }
 
+function Test-AppleUsbService {
+    <#
+    .SYNOPSIS
+        Non-destructively checks whether Apple Mobile Device Service or localhost:27015 is available.
+        Never requests elevation.
+    #>
+    [CmdletBinding()]
+    param(
+        [int]$TimeoutMs = 1000
+    )
+
+    $service = Get-Service -Name 'Apple Mobile Device Service' -ErrorAction SilentlyContinue
+    if ($service -and $service.Status -eq 'Running') {
+        return [pscustomobject]@{
+            Available     = $true
+            ServiceFound  = $true
+            ServiceStatus = $service.Status.ToString()
+            TcpReachable  = $false
+        }
+    }
+
+    $tcpReachable = $false
+    $client = $null
+    try {
+        $client = New-Object System.Net.Sockets.TcpClient
+        $asyncResult = $client.BeginConnect('127.0.0.1', 27015, $null, $null)
+        if ($asyncResult.AsyncWaitHandle.WaitOne($TimeoutMs, $false) -and $client.Connected) {
+            $client.EndConnect($asyncResult)
+            $tcpReachable = $true
+        }
+    } catch {
+        $tcpReachable = $false
+    } finally {
+        if ($client) {
+            $client.Close()
+            $client.Dispose()
+        }
+    }
+
+    return [pscustomobject]@{
+        Available     = $tcpReachable
+        ServiceFound  = ($null -ne $service)
+        ServiceStatus = if ($service) { $service.Status.ToString() } else { 'Missing' }
+        TcpReachable  = $tcpReachable
+    }
+}
+
 $RepoOwner = 'Cristiant2608'
 $RepoName = 'MirrOS'
 $ReleaseApiUrl = "https://api.github.com/repos/$RepoOwner/$RepoName/releases/latest"
@@ -145,6 +192,20 @@ try {
 
     Write-Host "Start Menu shortcut created: $shortcutPath"
     Write-Host "MirrOS $tagName installed successfully!" -ForegroundColor Green
+
+    $usbCheck = Test-AppleUsbService -TimeoutMs 1000
+    if (-not $usbCheck.Available) {
+        Write-Host ''
+        Write-Host 'Warning: Apple Mobile Device Service (usbmuxd on 127.0.0.1:27015) was not detected.' -ForegroundColor Yellow
+        if ($usbCheck.ServiceFound) {
+            Write-Host "Service status: $($usbCheck.ServiceStatus). To use USB, start 'Apple Mobile Device Service' in services.msc (or run: Start-Service 'Apple Mobile Device Service' in an elevated terminal)." -ForegroundColor Yellow
+        } else {
+            Write-Host 'USB mirroring and control require Apple Mobile Device Service. Install it without modifying MirrOS using either:' -ForegroundColor Yellow
+            Write-Host '  winget install Apple.AppleDevices' -ForegroundColor Yellow
+            Write-Host '  or install "Apple Devices" from the Microsoft Store.' -ForegroundColor Yellow
+        }
+        Write-Host ''
+    }
 
     if (-not $NoLaunch) {
         Write-Host 'Launching MirrOS...'

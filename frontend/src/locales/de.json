@@ -86,7 +86,17 @@
     "ocrCopy": "Text kopieren (OCR)",
     "ocrCopied": "Text vom Bildschirm kopiert.",
     "ocrUnavailable": "OCR nicht verfügbar (tesseract oder rapidocr installieren).",
-    "ocrEmpty": "Kein Text auf dem Bildschirm erkannt."
+    "ocrEmpty": "Kein Text auf dem Bildschirm erkannt.",
+    "cleanFeed": "Reine Ansicht",
+    "cleanFeedExit": "Reine Ansicht beenden",
+    "reconnect": "Erneut verbinden",
+    "toggleIosKeyboard": "iOS-Tastatur umschalten",
+    "customizeDock": "Dock anpassen",
+    "dockReset": "Dock zurücksetzen",
+    "keymapProfile": "Keymap-Profil",
+    "keymapNewProfile": "Neues Profil",
+    "keymapDeleteProfile": "Profil löschen",
+    "keymapBundleId": "Bundle-ID (optional)"
   },
   "appTitle": "MirrOS · iPhone-Spiegelung & USB-Steuerung",
   "yourSystem": "Ihr System",

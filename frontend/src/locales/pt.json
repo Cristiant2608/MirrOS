@@ -86,7 +86,17 @@
     "ocrCopy": "Copiar texto (OCR)",
     "ocrCopied": "Texto copiado da tela.",
     "ocrUnavailable": "OCR indisponível (instale tesseract ou rapidocr).",
-    "ocrEmpty": "Nenhum texto detectado na tela."
+    "ocrEmpty": "Nenhum texto detectado na tela.",
+    "cleanFeed": "Visualização limpa",
+    "cleanFeedExit": "Sair da visualização limpa",
+    "reconnect": "Reconectar",
+    "toggleIosKeyboard": "Alternar teclado do iOS",
+    "customizeDock": "Personalizar dock",
+    "dockReset": "Redefinir dock",
+    "keymapProfile": "Perfil de teclas",
+    "keymapNewProfile": "Novo perfil",
+    "keymapDeleteProfile": "Excluir perfil",
+    "keymapBundleId": "Bundle ID (opcional)"
   },
   "appTitle": "MirrOS · Espelhamento de iPhone e Controle USB",
   "yourSystem": "seu sistema",

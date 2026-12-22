@@ -86,7 +86,17 @@
     "ocrCopy": "Copiar texto (OCR)",
     "ocrCopied": "Texto copiado de la pantalla.",
     "ocrUnavailable": "OCR no disponible (instala tesseract o rapidocr).",
-    "ocrEmpty": "No se detectó texto en la pantalla."
+    "ocrEmpty": "No se detectó texto en la pantalla.",
+    "cleanFeed": "Vista limpia",
+    "cleanFeedExit": "Salir de vista limpia",
+    "reconnect": "Reconectar",
+    "toggleIosKeyboard": "Alternar teclado de iOS",
+    "customizeDock": "Personalizar dock",
+    "dockReset": "Restablecer dock",
+    "keymapProfile": "Perfil de teclas",
+    "keymapNewProfile": "Nuevo perfil",
+    "keymapDeleteProfile": "Eliminar perfil",
+    "keymapBundleId": "Bundle ID (opcional)"
   },
   "appTitle": "MirrOS · Tu iPhone, contigo",
   "yourSystem": "tu sistema",
