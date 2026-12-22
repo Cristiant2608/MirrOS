@@ -224,6 +224,42 @@ class QuickTimeUsbSession:
             and self._proc.returncode is None
         )
 
+    @property
+    def stdin(self) -> asyncio.StreamWriter | None:
+        return getattr(self._proc, 'stdin', None) if self.is_running else None
+
+    @property
+    def stdout(self) -> asyncio.StreamReader | None:
+        return getattr(self._proc, 'stdout', None) if self.is_running else None
+
+    @property
+    def stderr(self) -> asyncio.StreamReader | None:
+        return getattr(self._proc, 'stderr', None) if self.is_running else None
+
+    async def write_h264(self, data: bytes) -> None:
+        """Feed raw Annex-B H.264 bytes into the GStreamer ``fdsrc`` stdin pipe."""
+        if not self.is_running or self._proc is None or self._proc.stdin is None:
+            raise RuntimeError('QuickTime USB decoder session is not running.')
+        self._proc.stdin.write(data)
+        await self._proc.stdin.drain()
+
+    async def read_frame_bytes(self, size: int) -> bytes:
+        """Read up to ``size`` decoded raw video bytes from ``fdsink`` stdout."""
+        if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+            raise ValueError(f'size must be a positive integer, got {size!r}')
+        if not self.is_running or self._proc is None or self._proc.stdout is None:
+            raise RuntimeError('QuickTime USB decoder session is not running.')
+        return await self._proc.stdout.read(size)
+
+    async def finish_input(self) -> None:
+        """Close stdin to signal EOF to ``fdsrc`` without terminating early."""
+        proc = self._proc
+        if proc is not None and proc.stdin is not None:
+            with contextlib.suppress(Exception):
+                proc.stdin.close()
+                if hasattr(proc.stdin, 'wait_closed'):
+                    await proc.stdin.wait_closed()
+
     async def start(self) -> dict[str, Any]:
         """Detect GStreamer support and launch the H.264 decoder subprocess."""
         async with self._lock:

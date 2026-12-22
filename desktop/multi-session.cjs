@@ -55,6 +55,7 @@ function createMultiSessionManager({
 
   const slots = new Map();
   const pending = new Map();
+  let generation = 0;
 
   function list() {
     const items = [];
@@ -93,6 +94,7 @@ function createMultiSessionManager({
       throw new Error(`Maximum concurrent iPhone sessions (${maxSessions}) reached.`);
     }
 
+    const openGeneration = generation;
     const creation = (async () => {
       const normalizedDevice = device.udid === udid ? device : {...device, udid};
       const created = await createSlotSession(normalizedDevice, options);
@@ -118,8 +120,19 @@ function createMultiSessionManager({
         state: initialState,
       };
 
+      if (openGeneration !== generation) {
+        await stopSlotSession(session);
+        slot.state = 'closed';
+        return slot;
+      }
+
       if (typeof session.start === 'function' && options?.autoStart !== false) {
         await session.start(normalizedDevice, options);
+        if (openGeneration !== generation) {
+          await stopSlotSession(session);
+          slot.state = 'closed';
+          return slot;
+        }
         if (slot.state === 'starting') {
           slot.state = resolveSessionState(slot) === 'starting' ? 'active' : resolveSessionState(slot);
         }
@@ -170,8 +183,10 @@ function createMultiSessionManager({
   }
 
   async function stopAll() {
+    generation += 1;
+    const inFlightEntries = Array.from(pending.entries());
     const activeSlots = Array.from(slots.values());
-    if (activeSlots.length === 0) {
+    if (activeSlots.length === 0 && inFlightEntries.length === 0) {
       return {stopped: 0, failed: 0, results: []};
     }
 
@@ -179,6 +194,10 @@ function createMultiSessionManager({
     for (const slot of activeSlots) {
       slot.state = 'closing';
     }
+
+    const pendingSettled = inFlightEntries.length > 0
+      ? await Promise.allSettled(inFlightEntries.map(([, promise]) => promise))
+      : [];
 
     const settled = await Promise.allSettled(
       activeSlots.map(async slot => {
@@ -199,6 +218,17 @@ function createMultiSessionManager({
       failed += 1;
       return {udid, status: 'rejected', reason: outcome.reason};
     });
+
+    for (let i = 0; i < pendingSettled.length; i += 1) {
+      const udid = inFlightEntries[i][0];
+      if (pendingSettled[i].status === 'fulfilled') {
+        stopped += 1;
+        results.push({udid, status: 'fulfilled'});
+      } else {
+        failed += 1;
+        results.push({udid, status: 'rejected', reason: pendingSettled[i].reason});
+      }
+    }
 
     notify();
     return {stopped, failed, results};

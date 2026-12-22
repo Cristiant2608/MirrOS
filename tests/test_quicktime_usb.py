@@ -17,9 +17,20 @@ from mirros.quicktime_usb import (
 class _FakeStdin:
     def __init__(self) -> None:
         self.closed = False
+        self.written = bytearray()
+        self.drained = 0
+
+    def write(self, data: bytes) -> None:
+        self.written.extend(data)
+
+    async def drain(self) -> None:
+        self.drained += 1
 
     def close(self) -> None:
         self.closed = True
+
+    async def wait_closed(self) -> None:
+        pass
 
 
 class _FakeProcess:
@@ -320,6 +331,47 @@ class QuickTimeUsbSessionTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(session.is_running)
         self.assertEqual(fake_proc.terminate_calls, 1)
         self.assertEqual(fake_proc.kill_calls, 1)
+
+    async def test_pipe_io_write_read_and_finish_input(self):
+        fake_proc = _FakeProcess(pid=9999)
+
+        async def fake_spawn(*argv, **kwargs):
+            return fake_proc
+
+        session = QuickTimeUsbSession(
+            which_fn=_make_which({
+                'gst-launch-1.0': '/usr/bin/gst-launch-1.0',
+                'gst-inspect-1.0': '/usr/bin/gst-inspect-1.0',
+            }),
+            run_fn=_make_run({'avdec_h264'}),
+            spawn_fn=fake_spawn,
+        )
+
+        with self.assertRaises(RuntimeError):
+            await session.write_h264(b'\x00\x00\x00\x01')
+        with self.assertRaises(RuntimeError):
+            await session.read_frame_bytes(16)
+
+        await session.start()
+        self.assertIs(session.stdin, fake_proc.stdin)
+        self.assertIs(session.stdout, fake_proc.stdout)
+        self.assertIs(session.stderr, fake_proc.stderr)
+
+        await session.write_h264(b'\x00\x00\x00\x01\x67')
+        self.assertEqual(bytes(fake_proc.stdin.written), b'\x00\x00\x00\x01\x67')
+        self.assertEqual(fake_proc.stdin.drained, 1)
+
+        fake_proc.stdout.feed_data(b'FRAMEBYTES123456')
+        chunk = await session.read_frame_bytes(10)
+        self.assertEqual(chunk, b'FRAMEBYTES')
+
+        with self.assertRaises(ValueError):
+            await session.read_frame_bytes(0)
+
+        await session.finish_input()
+        self.assertTrue(fake_proc.stdin.closed)
+
+        await session.stop()
 
     async def test_start_when_gstreamer_unavailable(self):
         spawned = False

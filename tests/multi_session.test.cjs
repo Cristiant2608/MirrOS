@@ -320,3 +320,33 @@ test('supports MirrOS createSession-style getState().phase and close() interface
   assert.equal(closeCalls, 1);
   assert.equal(manager.size, 0);
 });
+
+test('stopAll waits for pending opens and stops them without leaving live slots', async () => {
+  let releaseCreate;
+  const createGate = new Promise(resolve => {
+    releaseCreate = resolve;
+  });
+  let createdSession = null;
+
+  const manager = createMultiSessionManager({
+    createSlotSession: async (device, options) => {
+      await createGate;
+      createdSession = createFakeSession(device.udid);
+      return {session: createdSession, windowId: options.windowId};
+    },
+  });
+
+  const openPromise = manager.openDevice({udid: 'pending-1'}, {windowId: 77});
+  const stopPromise = manager.stopAll();
+
+  releaseCreate();
+  const [slot, summary] = await Promise.all([openPromise, stopPromise]);
+
+  assert.equal(slot.state, 'closed');
+  assert.equal(summary.stopped, 1);
+  assert.equal(summary.failed, 0);
+  assert.equal(createdSession.startCalls.length, 0);
+  assert.equal(createdSession.stopCalls, 1);
+  assert.equal(manager.size, 0);
+  assert.deepEqual(manager.list(), []);
+});
