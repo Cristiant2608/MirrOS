@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages, Keyboard, MoreHorizontal, Scan, Gauge, Headphones, PanelLeft, ScanText, FolderOpen, Gamepad2, Eye, EyeOff} from 'lucide-react';
+import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, Wifi, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages, Keyboard, MoreHorizontal, Scan, Gauge, Headphones, PanelLeft, ScanText, FolderOpen, Gamepad2, Eye, EyeOff} from 'lucide-react';
 import {post} from './transport.js';
 import {bridge, native, setWindowOpacity} from './bridge.js';
 import {keyUsages} from './input.js';
@@ -424,6 +424,13 @@ export default function App() {
         <button className="controls-tab" aria-label={controlsVisible ? t.controls.collapse : t.controls.expand} aria-expanded={controlsVisible} title={controlsVisible ? t.controls.collapse : t.controls.expand} onClick={toggleControls}>{controlsVisible ? <ChevronLeft size={13}/> : <ChevronRight size={13}/>}</button>
         <div className="controls-drawer" ref={moreRef} inert={!controlsVisible} aria-hidden={!controlsVisible}>
           <div className="phone-controls" role="toolbar" aria-label={t.controls.toolbarAria} aria-orientation={dockPosition === 'bottom' ? 'horizontal' : 'vertical'}>
+            {floating && (bridge || toggleLang) && (
+              <>
+                {bridge && <button type="button" className={`icon-button controls-conn-btn ${connected ? 'is-connected' : ''} ${quality ? `is-${quality.tier}` : ''}`} title={`${connected ? (state.device?.connection || t.status.connected) : t.connections.title}${quality ? ` · ${quality.tier}` : ''}`} aria-label={t.connections.title} onClick={openConnections}>{connected && state.device?.connection === 'USB' ? <Cable size={15}/> : <Wifi size={15}/>}{quality && <span className={`controls-conn-dot is-${quality.tier}`} aria-hidden="true"/>}</button>}
+                {toggleLang && <button type="button" className="controls-lang-btn" title={`${t.controls.switchLang} (${String(lang || 'en').toUpperCase()})`} aria-label={t.controls.switchLang} onClick={toggleLang}>{String(lang || 'en').toUpperCase()}</button>}
+                <span className="control-separator"/>
+              </>
+            )}
             {floating && connected && battery && battery.capacity !== null && (
               <>
                 <div className={`controls-battery ${battery.charging ? 'is-charging' : ''} ${battery.capacity <= 20 ? 'is-low' : ''}`} title={t.preview.batteryTitle(battery.capacity, battery.charging)} aria-label={t.preview.batteryAria(battery.capacity, battery.charging)}>

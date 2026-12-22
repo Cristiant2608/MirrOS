@@ -92,7 +92,9 @@ function createWindow() {
   const floating = preferences.mode === 'phone';
   const workArea = screen.getPrimaryDisplay().workAreaSize;
   const saved = preferences.floatingBounds;
-  const [width, height] = floating ? (saved ? [Math.max(240, Math.min(saved.width, workArea.width - 16)), Math.max(360, Math.min(saved.height, workArea.height - 16))] : floatingControls.floatingSize(window, screen, preferences)) : [Math.min(1120, workArea.width - 32), Math.min(800, workArea.height - 32)];
+  const idealFloating = floating ? floatingControls.floatingSize(window, screen, preferences) : null;
+  const savedFitsPhone = floating && saved && idealFloating && Math.abs(saved.width - Math.round((saved.height - 28) * (idealFloating[0] - (preferences.controlsVisible ? 78 : 42)) / Math.max(1, idealFloating[1] - 28) + (preferences.controlsVisible ? 78 : 42))) <= 48;
+  const [width, height] = floating ? (savedFitsPhone ? [Math.max(240, Math.min(saved.width, workArea.width - 16)), Math.max(360, Math.min(saved.height, workArea.height - 16))] : idealFloating) : [Math.min(1120, workArea.width - 32), Math.min(800, workArea.height - 32)];
   const previous = window;
   switching = true;
   const win = new BrowserWindow({width, height, minWidth: floating ? 240 : 760, minHeight: floating ? 360 : 540,
