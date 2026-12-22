@@ -10,11 +10,17 @@ export function PasscodeOverlay({open, onClose, onDigit, onBackspace, t}) {
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose?.();
+      } else if (/^[0-9]$/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        onDigit?.(event.key);
+      } else if (event.key === 'Backspace') {
+        event.preventDefault();
+        onBackspace?.();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, onClose, onDigit, onBackspace]);
 
   if (!open) return null;
 

@@ -379,7 +379,7 @@ export default function App() {
             <button type="button" className="lock-passcode-btn" onClick={() => setPasscodeOpen(true)} title={t.shell?.passcodeKeypad || 'Passcode Keypad'}><Keyboard size={11}/><span>{t.shell?.passcodeKeypad || 'Keypad'}</span></button>
           </div>
         )}
-        {connected && <button type="button" className="phone-home-bar" onClick={() => button('home')} onDoubleClick={appSwitcher} title={t.shell?.homeBarTooltip || 'Click: Home · Double-click: App Switcher'} aria-label={t.shell?.homeBarTooltip || 'Click: Home · Double-click: App Switcher'}/>}
+        {connected && <button type="button" className="phone-home-bar" onClick={() => button('home')} onDoubleClick={appSwitcher} onContextMenu={e => { e.preventDefault(); appSwitcher(); }} title={t.shell?.homeBarTooltip || 'Click: Home · Right-click: App Switcher'} aria-label={t.shell?.homeBarTooltip || 'Click: Home · Right-click: App Switcher'}/>}
         <PasscodeOverlay open={passcodeOpen} onClose={() => setPasscodeOpen(false)} onDigit={d => sendHidKey(`Digit${d}`)} onBackspace={() => sendHidKey('Backspace')} t={t}/>
         {!isDisplaying && (
           <div className="phone-placeholder">

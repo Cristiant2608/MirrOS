@@ -166,6 +166,27 @@ async def orientation_connection(server, reader, writer, original):
         hid = len(request) == 2 and request[0] == b'POST' and request[1] in (b'/key', b'/touch', b'/button')
         route_key = tuple(request) if len(request) == 2 else ()
         if not hid and route_key not in MIRROS_ROUTES:
+            token_gate = _get_token_gate(server)
+            if token_gate is not None:
+                head = bytearray(line)
+                cookie_header = None
+                for _ in range(128):
+                    hline = await reader.readline()
+                    if not hline:
+                        break
+                    head.extend(hline)
+                    if hline in (b'\r\n', b'\n'):
+                        break
+                    if b':' in hline:
+                        k, v = hline.split(b':', 1)
+                        if k.strip().lower() == b'cookie':
+                            cookie_header = v.decode('latin-1').strip()
+                if not token_gate.is_authorized(cookie_header):
+                    write_json(writer, b'403 Forbidden', {'status': 'error', 'message': 'Unauthorized.'})
+                    await writer.drain()
+                    writer.close()
+                    return
+                return await original(server, PrefixedReader(bytes(head), reader), writer)
             return await original(server, PrefixedReader(line, reader), writer)
         payload = await read_payload(reader, writer, server._refuse_request, allow_body=request[0] == b'POST')
         if payload is None:

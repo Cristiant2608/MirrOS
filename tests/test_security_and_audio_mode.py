@@ -161,6 +161,36 @@ class HttpTokenGateIntegrationTests(unittest.TestCase):
 
         asyncio.run(run())
 
+    def test_upstream_passthrough_routes_require_session_cookie(self):
+        gate = BootstrapTokenGate(ttl_seconds=600.0)
+        server = _make_server(token_gate=gate)
+        forwarded = []
+
+        async def fake_original(srv, reader, writer):
+            first_line = await reader.readline()
+            forwarded.append(first_line)
+
+        async def run():
+            # Unauthorized GET /stream.bin and GET /audio.bin -> 403, never forwarded
+            for path in (b"/stream.bin", b"/audio.bin"):
+                writer = _FakeWriter()
+                req = b"GET " + path + b" HTTP/1.1\r\nHost: 127.0.0.1:8080\r\n\r\n"
+                await orientation_connection(server, _make_reader(req), writer, fake_original)
+                code, _, _ = _parse_http_response(bytes(writer.buffer))
+                self.assertEqual(code, 403)
+            self.assertEqual(forwarded, [])
+
+            # Authorized GET /stream.bin -> forwarded intact to upstream
+            writer = _FakeWriter()
+            authed = (
+                f"GET /stream.bin HTTP/1.1\r\nHost: 127.0.0.1:8080\r\n"
+                f"Cookie: mirros_session={gate.session_token}\r\n\r\n"
+            ).encode()
+            await orientation_connection(server, _make_reader(authed), writer, fake_original)
+            self.assertEqual(forwarded, [b"GET /stream.bin HTTP/1.1\r\n"])
+
+        asyncio.run(run())
+
     def test_no_token_gate_preserves_unauthenticated_behavior(self):
         server = _make_server(token_gate=None)
         original = AsyncMock()
