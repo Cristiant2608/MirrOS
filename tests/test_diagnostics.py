@@ -109,6 +109,7 @@ class DoctorCheckTests(unittest.TestCase):
              patch('mirros.diagnostics.sys.version_info', (3, 12, 3)), \
              patch('mirros.diagnostics.version', return_value=MOBILE_VERSION), \
              patch('mirros.diagnostics.os.path.exists', side_effect=lambda p: p == '/var/run/usbmuxd'), \
+             patch('mirros.diagnostics.socket.AF_UNIX', 1, create=True), \
              patch('mirros.diagnostics.socket.socket', return_value=fake_sock), \
              patch('mirros.diagnostics.shutil.which', return_value='/usr/bin/tool'), \
              patch.dict(os.environ, {'WAYLAND_DISPLAY': 'wayland-0'}, clear=False):
