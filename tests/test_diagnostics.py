@@ -112,6 +112,9 @@ class DoctorCheckTests(unittest.TestCase):
              patch('mirros.diagnostics.socket.AF_UNIX', 1, create=True), \
              patch('mirros.diagnostics.socket.socket', return_value=fake_sock), \
              patch('mirros.diagnostics.shutil.which', return_value='/usr/bin/tool'), \
+             patch('mirros.quicktime_usb.detect_gstreamer_h264_support', return_value={'available': True, 'decoder': 'vah264dec'}), \
+             patch('mirros.bluetooth_hid.detect_bluetooth_hid_backend', return_value={'available': True, 'backend': 'bluez', 'adapterPresent': True, 'reason': None}), \
+             patch('mirros.ocr.detect_tesseract', return_value='/usr/bin/tesseract'), \
              patch.dict(os.environ, {'WAYLAND_DISPLAY': 'wayland-0'}, clear=False):
             checks = run_doctor_checks()
 
@@ -119,11 +122,14 @@ class DoctorCheckTests(unittest.TestCase):
         by_id = {c['id']: c for c in checks}
         self.assertEqual(
             set(by_id.keys()),
-            {'python', 'pymobiledevice3', 'usbmuxd', 'gstreamer', 'uxplay', 'bluez', 'clipboard'},
+            {'python', 'pymobiledevice3', 'usbmuxd', 'gstreamer', 'uxplay', 'bluez', 'clipboard', 'ocr'},
         )
         for check in checks:
             self.assertEqual(check['status'], 'ok', msg=check)
             self.assertIsNone(check['fix'])
+        self.assertEqual(by_id['gstreamer']['summary'], 'GStreamer ready (H.264 decoder: vah264dec).')
+        self.assertEqual(by_id['bluez']['summary'], 'BlueZ CLI is installed (Bluetooth adapter ready).')
+        self.assertEqual(by_id['ocr']['summary'], 'Screen OCR (tesseract) is installed.')
         fake_sock.settimeout.assert_called_once_with(1.0)
         fake_sock.connect.assert_called_once_with('/var/run/usbmuxd')
 
@@ -220,9 +226,10 @@ class DoctorCheckTests(unittest.TestCase):
 
         self._assert_valid_schema(checks)
         by_id = {c['id']: c for c in checks}
-        for opt_id in ('gstreamer', 'uxplay', 'bluez', 'clipboard'):
+        for opt_id in ('gstreamer', 'uxplay', 'bluez', 'clipboard', 'ocr'):
             self.assertEqual(by_id[opt_id]['status'], 'warn', msg=by_id[opt_id])
             self.assertTrue(by_id[opt_id]['fix'])
+        self.assertEqual(by_id['ocr']['summary'], 'Install tesseract-ocr to enable optional Screen OCR.')
 
     def test_linux_clipboard_wayland_and_x11_modes(self):
         def which_only_xclip(name):
@@ -261,3 +268,42 @@ class DoctorCheckTests(unittest.TestCase):
         serialized = json.dumps(report)
         self.assertNotIn('private-user', serialized)
         self.assertNotIn('private-wayland', serialized)
+
+    def test_gstreamer_bluez_and_ocr_enriched_checks_and_fallbacks(self):
+        # GStreamer reports decoder when detected, falls back cleanly when missing or raising
+        with patch('mirros.diagnostics.sys.platform', 'linux'), \
+             patch('mirros.diagnostics.version', return_value=MOBILE_VERSION), \
+             patch('mirros.diagnostics._check_usbmuxd_available', return_value=True), \
+             patch('mirros.diagnostics.shutil.which', return_value='/usr/bin/tool'), \
+             patch('mirros.quicktime_usb.detect_gstreamer_h264_support', return_value={'available': False, 'decoder': None}), \
+             patch('mirros.bluetooth_hid.detect_bluetooth_hid_backend', return_value={'available': False, 'backend': 'bluez', 'adapterPresent': False, 'reason': 'no_bluetooth_adapter'}), \
+             patch('mirros.ocr.detect_tesseract', return_value=None):
+            checks = run_doctor_checks()
+
+        self._assert_valid_schema(checks)
+        by_id = {c['id']: c for c in checks}
+        self.assertEqual(by_id['gstreamer']['status'], 'ok')
+        self.assertEqual(by_id['gstreamer']['summary'], 'GStreamer (gst-launch-1.0) is installed.')
+        self.assertEqual(by_id['bluez']['status'], 'warn')
+        self.assertIn('no Bluetooth adapter', by_id['bluez']['summary'])
+        self.assertEqual(by_id['ocr']['status'], 'warn')
+        self.assertEqual(by_id['ocr']['summary'], 'Install tesseract-ocr to enable optional Screen OCR.')
+
+        # Exceptions from engine probes are safely contained
+        with patch('mirros.diagnostics.sys.platform', 'linux'), \
+             patch('mirros.diagnostics.version', return_value=MOBILE_VERSION), \
+             patch('mirros.diagnostics._check_usbmuxd_available', return_value=True), \
+             patch('mirros.diagnostics.shutil.which', return_value='/usr/bin/tool'), \
+             patch('mirros.quicktime_usb.detect_gstreamer_h264_support', side_effect=RuntimeError('AA:BB:CC:DD:EE:FF')), \
+             patch('mirros.bluetooth_hid.detect_bluetooth_hid_backend', side_effect=RuntimeError('AA:BB:CC:DD:EE:FF')), \
+             patch('mirros.ocr.detect_tesseract', side_effect=RuntimeError('tesseract boom')):
+            fallback_checks = run_doctor_checks()
+
+        self._assert_valid_schema(fallback_checks)
+        serialized = json.dumps(fallback_checks)
+        self.assertNotIn('AA:BB:CC:DD:EE:FF', serialized)
+        self.assertNotIn('tesseract boom', serialized)
+        fb_by_id = {c['id']: c for c in fallback_checks}
+        self.assertEqual(fb_by_id['gstreamer']['status'], 'ok')
+        self.assertEqual(fb_by_id['bluez']['status'], 'ok')
+        self.assertEqual(fb_by_id['ocr']['status'], 'warn')

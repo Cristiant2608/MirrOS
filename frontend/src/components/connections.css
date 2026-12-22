@@ -28,13 +28,16 @@
 .connection-metrics dd { margin:2px 0 0; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
 .connection-details { border-top:1px solid var(--line); }
 .connection-details summary { font-weight:600; padding:12px 0 4px; cursor:pointer; color:var(--accent); }
+.connection-details summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
 .connection-details[open] summary { margin-bottom:8px; }
 .connection-details select, .connection-details input {
   border-radius:7px; border:1px solid var(--line); font:inherit; background:var(--control); color:var(--text); padding:8px; min-width:0;
 }
+.connection-details select:focus-visible, .connection-details input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .connection-details input { display:block; width:100%; margin-top:4px; }
 .connection-policy { padding:9px 12px; font-size:11px; flex-wrap:wrap; }
 .connection-policy select { max-width:100%; }
+.connection-policy select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .connection-center .connection-device { justify-content:flex-start; }
 .connection-device span { text-align:left; flex:1; font-weight:600; }
 .connection-center .text-action { justify-self:start; }
@@ -63,6 +66,7 @@
 .floating-connection-wrap { position:relative; display:inline-flex; align-items:center; }
 .floating-connection-wrap.has-quality .connection-button { padding-left:20px; }
 .floating-quality-dot { position:absolute; left:8px; top:50%; transform:translateY(-50%); width:7px; height:7px; border-radius:50%; z-index:1; cursor:pointer; -webkit-app-region:no-drag; }
+.floating-quality-dot:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .floating-quality-dot.is-excellent, .floating-connection-wrap.is-excellent .connection-button i { background:#10b981; box-shadow:0 0 0 2px rgba(16,185,129,0.22); }
 .floating-quality-dot.is-good, .floating-connection-wrap.is-good .connection-button i { background:#3b82f6; box-shadow:0 0 0 2px rgba(59,130,246,0.22); }
 .floating-quality-dot.is-fair, .floating-connection-wrap.is-fair .connection-button i { background:#f59e0b; box-shadow:0 0 0 2px rgba(245,158,11,0.22); }

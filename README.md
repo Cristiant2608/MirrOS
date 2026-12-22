@@ -112,7 +112,10 @@ Powered by `pymobiledevice3` and Apple CoreDevice services, MirrOS provides a un
 | **Live Camera Viewfinder &amp; Mic Isolation** | Direct live camera feed on canvas via DVT Instruments (`GET /camera-frame`) with touch controls and automatic microphone isolation (avoiding Apple CoreDevice error 9022). |
 | **Screen &amp; Audio Recording** | Built-in 60 FPS WebM/MP4 screen + audio recorder (`Ctrl+Shift+R` or toolbar button) alongside instant PNG screenshots (`Ctrl+P`). |
 | **Real-Time AAC-ELD Audio** | Streams iPhone audio to your PC using an adaptive `AudioWorklet` jitter buffer (120–240 ms) with independent PC and iPhone volume controls. |
-| **Floating Phone, Side-Rail Battery &amp; Live Lock / AOD State** | Opens by default in a compact, borderless **Floating Phone** window (`mirros` CLI and Desktop) with live battery telemetry in the side control rail (no screen overlay), live **lock / AOD Standby state** detection (`Ctrl+L` / `Ctrl+U`), and 1-click switch to the full **Studio** workspace. |
+| **Floating Phone, Side-Rail Battery &amp; Live Lock / AOD State** | Opens by default in a compact, borderless **Floating Phone** window (`mirros` CLI and Desktop) with a dockable control rail (`right`/`left`/`bottom`), overflow `⋯` menu, interactive side bezel buttons (Volume +/−, Power), Home/App-Switcher bar, floating opacity slider, live battery telemetry, **lock / AOD Standby state** (`Ctrl+L` / `Ctrl+U`), `PasscodeOverlay`, Compact UI / Compact Text density, and 1-click switch to **Studio**. |
+| **Diagnostics, Telemetry &amp; Smart Recovery** | Interactive **System Doctor**, live connection quality badge with P95 latency &amp; VFR-accurate stall telemetry, smart Wi-Fi → USB recovery (`recommendConnectionMethod`), abandoned input watchdog, and opt-in localhost bootstrap token (`MIRROS_AUTH_TOKEN=1`). |
+| **Power Tools: Launcher, Pinch, Keymap, Files, OCR &amp; GPS** | `Ctrl+K` quick app launcher with favorites, `Ctrl+Wheel` multitouch **Pinch-to-Zoom**, customizable **Touch Keymap** (`WASD`/custom), safe **AFC file transfer** (`/Downloads` &amp; `/DCIM`), in-memory **Screen OCR** (`tesseract`), **GPS simulation** (`DvtProvider`/`LocationSimulation`), scroll-speed cycler, and PC-only audio mode. |
+| **Automation, MCP &amp; Optional Engines** | Built-in local **MCP stdio server** (`mirros --mcp`, 13 tools with fail-closed lock-state gate), optional external **AirPlay** runner (`uxplay`), QuickTime USB GStreamer module, Bluetooth HID abstraction, and multi-iPhone session manager. |
 | **Live iOS Performance &amp; Accessibility Toggles** | Toggle *Reduce Motion*, *Reduce Transparency*, and *Increase Contrast* live on the iPhone via CoreDevice to prevent hardware encoder resolution drops during animations. |
 | **Bilingual Interface (`EN` / `ES`)** | English by default with instant 1-click translation to Spanish in both the Floating Phone bar and Studio toolbar. |
 | **Standalone Android ARM64 Support (Direct USB-C)** | Mirror and control an iPhone directly from an Android phone or tablet (Android 8.0+ / ARM64, no root, no PC, no Wi-Fi) with embedded JNI `usbmuxd`, hardware `MediaCodec` HEVC decoding, native AAC-ELD USB audio, direct MP4 recording, and automatic edge-to-edge landscape fullscreen rotation. See [Android Port Guide](ANDROID_PORT.md). |
@@ -200,7 +203,7 @@ Install system packages according to your distribution:
 .\mirros.cmd
 ```
 
-Both setup scripts use [`uv`](https://docs.astral.sh/uv/) automatically when available (with `pip` fallback) to create `.venv` and validate package dependencies. The `ios-scrcpy` alias is installed alongside `mirros`.
+Or use the guided PowerShell installer `scripts/install.ps1`. Both setup scripts use [`uv`](https://docs.astral.sh/uv/) automatically when available (with `pip` fallback) to create `.venv` and validate package dependencies. The `ios-scrcpy` alias is installed alongside `mirros`.
 
 ### Running the Desktop Studio from Source
 
@@ -246,6 +249,7 @@ On Windows PowerShell use `.\gradlew.bat :app:assembleDebug --no-daemon`. Full a
 | `--list-apps` | Lists user-installed applications on the USB-connected iPhone in the terminal. |
 | `--floating` / `--studio` | Opens the compact floating phone view (default) or the full Studio panel (`--studio`). |
 | `--lang {en,es}` | Sets initial UI language (`en` English default, or `es` Spanish). |
+| `--mcp` | Starts the local MCP stdio server (13 tools with fail-closed lock-state gate) for automation and AI agents. |
 | `--no-userspace` | Uses an external tunnel instead of the built-in userspace tunnel. |
 
 ---
@@ -255,6 +259,8 @@ On Windows PowerShell use `.\gradlew.bat :app:assembleDebug --no-daemon`. Full a
 | Action | Shortcut |
 | --- | --- |
 | Home Screen | `Ctrl + H` or Right-Click |
+| Quick App Launcher (with Favorites) | `Ctrl + K` |
+| Multitouch Pinch-to-Zoom | `Ctrl + Wheel` |
 | App Switcher (Multitasking) | `Ctrl + M` or `Ctrl + Tab` |
 | Copy from iPhone to PC | `Ctrl + C` |
 | Cut / Select All / Undo in iOS | `Ctrl + X` / `Ctrl + A` / `Ctrl + Z` |
