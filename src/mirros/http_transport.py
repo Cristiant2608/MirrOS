@@ -17,9 +17,14 @@ class PrefixedReader:
         self.line, self.reader = line, reader
 
     async def readline(self):
-        if self.line is not None:
-            line, self.line = self.line, None
-            return line
+        if self.line:
+            nl = self.line.find(b'\n')
+            if nl >= 0:
+                out = self.line[:nl + 1]
+                self.line = self.line[nl + 1:] or None
+                return out
+            out, self.line = self.line, None
+            return out
         return await self.reader.readline()
 
     def __getattr__(self, name):

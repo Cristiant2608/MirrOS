@@ -1,10 +1,34 @@
-import {useEffect, useRef} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {createInput, coordinates, edgeStart, keyUsages} from '../input.js';
 import {devicePoint} from '../orientation.js';
 import {post} from '../transport.js';
 
+const SCROLL_SPEED_KEY = 'mirros.scrollSpeed';
+const SCROLL_SPEEDS = ['slow', 'normal', 'fast'];
+const SCROLL_MULTIPLIERS = {slow: 0.6, normal: 1.0, fast: 1.6};
+
 export function usePhoneInput({canvas, connected, sensitivity, rotation, floating, onError, button, capture, setKeyboard, clipboardShortcut, wake, appSwitcher, toggleRecording}) {
   const input = useRef(null), callbacks = useRef(null);
+  const [scrollSpeed, setScrollSpeed] = useState(() => {
+    try {
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(SCROLL_SPEED_KEY) : null;
+      return SCROLL_SPEEDS.includes(saved) ? saved : 'normal';
+    } catch {
+      return 'normal';
+    }
+  });
+  const scrollSpeedRef = useRef(scrollSpeed);
+  scrollSpeedRef.current = scrollSpeed;
+  const cycleScrollSpeed = useCallback(() => {
+    setScrollSpeed(prev => {
+      const idx = SCROLL_SPEEDS.indexOf(prev);
+      const next = SCROLL_SPEEDS[(idx === -1 ? 1 : idx + 1) % SCROLL_SPEEDS.length];
+      try {
+        localStorage.setItem(SCROLL_SPEED_KEY, next);
+      } catch {}
+      return next;
+    });
+  }, []);
   callbacks.current = {onError, button, capture, setKeyboard, clipboardShortcut, wake, appSwitcher, toggleRecording};
   useEffect(() => {
     if (!canvas.current || !connected) return;
@@ -15,7 +39,10 @@ export function usePhoneInput({canvas, connected, sensitivity, rotation, floatin
     const rectObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(invalidateRect) : null;
     rectObserver?.observe(node);
     const send = (path, data) => post(path, path === '/touch' ? {...data, ...devicePoint(data, rotation)} : data);
-    const controls = createInput(send, error => callbacks.current.onError(error.message), {getSize: getRect}); input.current = controls;
+    const controls = createInput(send, error => callbacks.current.onError(error.message), {
+      getSize: getRect,
+      getScrollMultiplier: () => SCROLL_MULTIPLIERS[scrollSpeedRef.current] ?? 1.0,
+    }); input.current = controls;
     const point = event => coordinates(event.clientX, event.clientY, getRect());
     let activeDrag = false;
     const down = event => {
@@ -82,5 +109,11 @@ export function usePhoneInput({canvas, connected, sensitivity, rotation, floatin
     window.addEventListener('pointerup', up); window.addEventListener('pointercancel', release); window.addEventListener('blur', blur); window.addEventListener('resize', invalidateRect); document.addEventListener('visibilitychange', visibility); window.addEventListener('keydown', keys); window.addEventListener('keyup', keys);
     return () => { rectObserver?.disconnect(); clearInterval(heartbeat); blur(); controls.dispose(); input.current = null; node.removeEventListener('pointerdown', down); node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', release); node.removeEventListener('lostpointercapture', release); node.removeEventListener('wheel', wheel); node.removeEventListener('contextmenu', context); node.removeEventListener('focus', focus); node.removeEventListener('blur', blur); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', release); window.removeEventListener('blur', blur); window.removeEventListener('resize', invalidateRect); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('keydown', keys); window.removeEventListener('keyup', keys); };
   }, [connected, sensitivity, rotation]);
-  return input;
+  return {
+    get current() { return input.current; },
+    set current(value) { input.current = value; },
+    input,
+    scrollSpeed,
+    cycleScrollSpeed,
+  };
 }

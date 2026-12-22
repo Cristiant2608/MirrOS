@@ -1,7 +1,8 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages, Keyboard, MoreHorizontal, Scan} from 'lucide-react';
+import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages, Keyboard, MoreHorizontal, Scan, Gauge, Headphones} from 'lucide-react';
 import {post} from './transport.js';
-import {bridge, native} from './bridge.js';
+import {bridge, native, setWindowOpacity} from './bridge.js';
+import {keyUsages} from './input.js';
 import {resolveBatteryIcon} from './battery.mjs';
 import {rotateDevice} from './orientation.js';
 import {useLanguage, translateBackendText} from './i18n.js';
@@ -17,6 +18,7 @@ import {IconButton, RecordButton, RecordingBadge} from './components/Controls.js
 import {AppsModal} from './components/AppsModal.jsx';
 import {FloatingShell} from './components/FloatingShell.jsx';
 import {StudioShell} from './components/StudioShell.jsx';
+import PasscodeOverlay from './components/PasscodeOverlay.jsx';
 import './style.css';
 import {ConnectionButton, ConnectionCenter} from './components/ConnectionCenter.jsx';
 import {connectionLabel, connectionQuality} from './connections.mjs';
@@ -33,19 +35,13 @@ export default function App() {
   const [state, setState] = useConnection();
   const [connectionsOpen, setConnectionsOpen] = useState(false);
   const openConnections = () => setConnectionsOpen(true);
-  useEffect(() => {
-    if ((state.phase === 'seleccion' && !state.transportPrompt) || state.connectionsRequest) setConnectionsOpen(true);
-  }, [state.phase, state.transportPrompt, state.connectionsRequest]);
+  useEffect(() => { if ((state.phase === 'seleccion' && !state.transportPrompt) || state.connectionsRequest) setConnectionsOpen(true); }, [state.phase, state.transportPrompt, state.connectionsRequest]);
   const [tab, setTab] = useState('phone'), [notice, setNotice] = useState('');
   const [keyboard, setKeyboard] = useState(false), [text, setText] = useState('');
   const [sendingText, setSendingText] = useState(false), [textError, setTextError] = useState('');
   const textDialog = useRef(null), textSendLock = useRef(false), composingText = useRef(false);
   const [sensitivity, setSensitivity] = useState(() => Number(localStorage.getItem('sensibilidad') || 1));
-  const [pointer, setPointer] = useState(() => ({
-    shape: localStorage.getItem('puntero-forma') || 'flecha',
-    color: localStorage.getItem('puntero-color') || '#ffffff',
-    size: Number(localStorage.getItem('puntero-tamano') || 100),
-  }));
+  const [pointer, setPointer] = useState(() => ({shape: localStorage.getItem('puntero-forma') || 'flecha', color: localStorage.getItem('puntero-color') || '#ffffff', size: Number(localStorage.getItem('puntero-tamano') || 100)}));
   const pointerNode = useRef(null), canvasRectRef = useRef(null), pointerRaf = useRef(null), pointerPending = useRef(null);
   const canvas = useRef(null), stage = useRef(null), clipboardLock = useRef(false);
   const [phoneSize, setPhoneSize] = useState({width: 280, height: 610});
@@ -53,35 +49,25 @@ export default function App() {
   const {videoQuality, setVideoQuality, forceSoftware, setForceSoftware} = useVideoPreferences();
   const [showApps, setShowApps] = useState(false), [deviceApps, setDeviceApps] = useState([]);
   const [loadingApps, setLoadingApps] = useState(false), [launchingApp, setLaunchingApp] = useState(null);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false), [passcodeOpen, setPasscodeOpen] = useState(false);
+  const [floatingOpacity, setFloatingOpacity] = useState(() => { const v = Number(localStorage.getItem('mirros.floatingOpacity')); return Number.isFinite(v) && v >= 0.35 && v <= 1 ? v : 1; });
   const moreRef = useRef(null);
 
   const floating = state.mode === 'phone', connected = state.phase === 'conectado', controlsVisible = state.controlsVisible !== false;
   useEffect(() => { if (!connected) setDropActive(false); }, [connected]);
+  useEffect(() => { localStorage.setItem('mirros.floatingOpacity', String(floatingOpacity)); setWindowOpacity(floating ? floatingOpacity : 1); }, [floating, floatingOpacity]);
 
   const sync = useDeviceSync({connected, canvas, state, videoQuality, bridge, native, setNotice, t});
   const {battery, lockState, mediaPaused, mediaPauseReason, mediaBusy, toggleMediaPause, screenDimActive, triggerScreenDim, cameraLive} = sync;
+  useEffect(() => { if (!connected || !lockState?.lockScreenVisible) setPasscodeOpen(false); }, [connected, lockState?.lockScreenVisible]);
   const {audioEnabled, audioStatus, volume, setVolume, toggleAudio, getAudioStream} = useAudio(connected && !mediaPaused);
   const {dimensions, frames, live, videoStatus, rotation, video, videoMode, videoMetrics} = usePhoneVideo(canvas, connected && !mediaPaused, floating, videoQuality, forceSoftware, state);
-  const {
-    recording, recordingDuration, recordingBytes,
-    recordingFormat, setRecordingFormat,
-    recordingQuality, setRecordingQuality,
-    recordingIncludeAudio, setRecordingIncludeAudio,
-    toggleRecording,
-  } = useRecording({canvas, connected, live, cameraLive, getAudioStream, bridge, native, setNotice, t});
+  const {recording, recordingDuration, recordingBytes, recordingFormat, setRecordingFormat, recordingQuality, setRecordingQuality, recordingIncludeAudio, setRecordingIncludeAudio, toggleRecording} = useRecording({canvas, connected, live, cameraLive, getAudioStream, bridge, native, setNotice, t});
 
-  useEffect(() => {
-    if (bridge) Promise.resolve(native('recordingActive', recording)).catch(() => {});
-  }, [recording]);
-
+  useEffect(() => { if (bridge) Promise.resolve(native('recordingActive', recording)).catch(() => {}); }, [recording]);
   const toggleFullscreen = () => (bridge ? native('fullscreen') : document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : document.documentElement.requestFullscreen().catch(() => {}));
   const shortcutRef = useRef({});
-  function openTextDialog() {
-    if (!connected || !textDialog.current || textDialog.current.open) return;
-    setTextError('');
-    textDialog.current.showModal();
-  }
+  function openTextDialog() { if (connected && textDialog.current && !textDialog.current.open) { setTextError(''); textDialog.current.showModal(); } }
   const shortcuts = {text: 'T', record: 'R', dim: 'D', ...state.shortcuts};
   shortcutRef.current = {connected, screenDimActive, triggerScreenDim, toggleRecording, openTextDialog, shortcuts};
   useEffect(() => {
@@ -89,22 +75,12 @@ export default function App() {
       if (event.key === 'F11') { event.preventDefault(); toggleFullscreen(); return; }
       if (event.isComposing) return;
       const tag = event.target?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || event.target?.isContentEditable) return;
-      if (!(event.ctrlKey || event.metaKey) || !event.shiftKey) return;
-      const key = event.key?.toLowerCase();
-      const sc = shortcutRef.current.shortcuts;
+      if (tag === 'input' || tag === 'textarea' || event.target?.isContentEditable || !(event.ctrlKey || event.metaKey) || !event.shiftKey) return;
+      const key = event.key?.toLowerCase(), sc = shortcutRef.current.shortcuts;
       const match = letter => key === letter.toLowerCase() || event.code === `Key${letter}`;
-      if (match(sc.text) && shortcutRef.current.connected) {
-        event.preventDefault();
-        shortcutRef.current.openTextDialog();
-      } else if (match(sc.record)) {
-        event.preventDefault();
-        shortcutRef.current.toggleRecording();
-      } else if (match(sc.dim) || (sc.dim === 'D' && event.code === 'KeyD')) {
-        if (!shortcutRef.current.connected) return;
-        event.preventDefault();
-        shortcutRef.current.triggerScreenDim(shortcutRef.current.screenDimActive ? 'restore' : 'dim');
-      }
+      if (match(sc.text) && shortcutRef.current.connected) { event.preventDefault(); shortcutRef.current.openTextDialog(); }
+      else if (match(sc.record)) { event.preventDefault(); shortcutRef.current.toggleRecording(); }
+      else if ((match(sc.dim) || (sc.dim === 'D' && event.code === 'KeyD')) && shortcutRef.current.connected) { event.preventDefault(); shortcutRef.current.triggerScreenDim(shortcutRef.current.screenDimActive ? 'restore' : 'dim'); }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -200,6 +176,16 @@ export default function App() {
     try { await post('/button', {name, state: 'press'}); setNotice(name === 'mute' ? t.notices.muteSent : t.notices.volumeAdjusted); }
     catch (error) { setNotice(error.message); }
   }
+  async function sendHidKey(code) {
+    const usage = keyUsages[code];
+    if (!connected || !usage) return;
+    try { await post('/key', {usages: [usage]}); } finally { await post('/key', {usages: []}).catch(() => {}); }
+  }
+  async function enablePcOnlyAudio() {
+    if (!connected) return;
+    try { const res = await fetch('/pc-only-audio', {method: 'POST'}); if (!res.ok) throw new Error(t.shell?.pcOnlyAudio || 'PC-Only Sound'); setNotice(t.shell?.pcOnlyAudio || 'PC-Only Sound'); }
+    catch (error) { setNotice(error.message); }
+  }
   async function capture() {
     if ((!live && !cameraLive) || !canvas.current) return;
     try {
@@ -256,10 +242,7 @@ export default function App() {
     setNotice(unsupported);
   }
 
-  useEffect(() => {
-    document.body.classList.toggle('floating', floating);
-    document.body.classList.toggle('is-browser', !bridge);
-  }, [floating]);
+  useEffect(() => { document.body.classList.toggle('floating', floating); document.body.classList.toggle('is-browser', !bridge); }, [floating]);
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)');
     const update = () => { document.documentElement.dataset.theme = state.theme === 'sistema' ? (media.matches ? 'oscuro' : 'claro') : state.theme || 'claro'; };
@@ -326,7 +309,9 @@ export default function App() {
     return () => { window.removeEventListener('pointerdown', onPointerDown); window.removeEventListener('keydown', onKey); };
   }, [moreOpen]);
 
-  const input = usePhoneInput({canvas, connected, sensitivity, rotation, floating, onError: setNotice, button, capture, setKeyboard, clipboardShortcut: runClipboardShortcut, wake: wakePhone, appSwitcher, toggleRecording});
+  const phoneInput = usePhoneInput({canvas, connected, sensitivity, rotation, floating, onError: setNotice, button, capture, setKeyboard, clipboardShortcut: runClipboardShortcut, wake: wakePhone, appSwitcher, toggleRecording});
+  const input = phoneInput?.input ?? phoneInput, scrollSpeed = phoneInput?.scrollSpeed || 'normal', cycleScrollSpeed = phoneInput?.cycleScrollSpeed;
+  const scrollLabel = {slow: t.shell?.scrollSlow || 'Scroll: Slow', normal: t.shell?.scrollNormal || 'Scroll: Normal', fast: t.shell?.scrollFast || 'Scroll: Fast'}[scrollSpeed] || 'Scroll: Normal';
   const isDisplaying = live || cameraLive;
   const microphonePaused = mediaPaused && mediaPauseReason === 'auto_mic';
   const statusLabel = connectionLabel(state, t);
@@ -341,6 +326,8 @@ export default function App() {
     [ArrowRight, t.controls.swipeRight, () => input.current?.swipe('right'), !connected],
     [SlidersHorizontal, t.controls.controlCenter, controlCenterSwipe, !connected],
     [Bell, t.controls.notifications, notificationsSwipe, !connected],
+    [Gauge, scrollLabel, () => cycleScrollSpeed?.(), false, scrollSpeed !== 'normal', true],
+    [Headphones, t.shell?.pcOnlyAudio || 'PC-Only Sound', enablePcOnlyAudio, !connected],
     [VolumeX, t.controls.toggleIphoneMute, () => phoneAudioButton('mute'), !connected],
     [mediaPaused ? Play : CameraOff, mediaPaused ? t.controls.resumeIphoneScreen : t.controls.releaseCamMic, () => toggleMediaPause(!mediaPaused), !connected || mediaBusy, mediaPaused],
     ...(bridge ? [
@@ -389,8 +376,11 @@ export default function App() {
           <div className={`lock-state-banner ${lockState.standByVisible ? 'is-aod' : ''}`} role="status" aria-live="polite">
             {lockState.standByVisible ? <Moon size={12}/> : <LockKeyhole size={12}/>}
             <span>{lockState.standByVisible ? t.preview.lockStateAod : t.preview.lockStateLocked}</span>
+            <button type="button" className="lock-passcode-btn" onClick={() => setPasscodeOpen(true)} title={t.shell?.passcodeKeypad || 'Passcode Keypad'}><Keyboard size={11}/><span>{t.shell?.passcodeKeypad || 'Keypad'}</span></button>
           </div>
         )}
+        {connected && <button type="button" className="phone-home-bar" onClick={() => button('home')} onDoubleClick={appSwitcher} onContextMenu={e => { e.preventDefault(); appSwitcher(); }} title={t.shell?.homeBarTooltip || 'Click: Home · Right-click: App Switcher'} aria-label={t.shell?.homeBarTooltip || 'Click: Home · Right-click: App Switcher'}/>}
+        <PasscodeOverlay open={passcodeOpen} onClose={() => setPasscodeOpen(false)} onDigit={d => sendHidKey(`Digit${d}`)} onBackspace={() => sendHidKey('Backspace')} t={t}/>
         {!isDisplaying && (
           <div className="phone-placeholder">
             <div className="placeholder-symbol">{connected && mediaPaused ? <CameraOff size={26}/> : connected && state.displayMode === 'aod' ? <Moon size={26}/> : connected || state.searching || state.reconnecting || ['preparando', 'conectando', 'cerrando'].includes(state.phase) ? <LoaderCircle size={26} className="spin"/> : <Cable size={28}/>}</div>
@@ -433,11 +423,14 @@ export default function App() {
           {floating && bridge && <span className="control-drag" title={t.controls.dragWindow}><GripHorizontal size={16}/></span>}
           {moreOpen && (
             <div className="controls-more-popover" role="menu" aria-label={t.shell?.moreActions || 'More'}>
-              {moreActions.map(([Icon, label, action, disabled, active], i) => (
-                <button key={i} type="button" role="menuitem" className={active ? 'is-active' : ''} disabled={disabled} onClick={() => { setMoreOpen(false); action(); }}>
+              {moreActions.map(([Icon, label, action, disabled, active, keepOpen], i) => (
+                <button key={i} type="button" role="menuitem" className={active ? 'is-active' : ''} disabled={disabled} onClick={() => { if (!keepOpen) setMoreOpen(false); action(); }}>
                   <Icon size={14}/><span>{label}</span>
                 </button>
               ))}
+              {floating && bridge && (
+                <label className="controls-opacity-row"><span>{t.shell?.opacity || 'Opacity'}</span><input type="range" min={35} max={100} step={1} value={Math.round(floatingOpacity * 100)} onChange={e => setFloatingOpacity(Number(e.target.value) / 100)}/><output>{Math.round(floatingOpacity * 100)}%</output></label>
+              )}
             </div>
           )}
         </div>

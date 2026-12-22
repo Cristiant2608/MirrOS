@@ -59,7 +59,15 @@
     "qualityExcellent": "Excelente",
     "qualityGood": "Boa",
     "qualityFair": "Regular",
-    "qualityPoor": "Fraca"
+    "qualityPoor": "Fraca",
+    "opacity": "Opacidade",
+    "pcOnlyAudio": "Áudio somente no PC",
+    "passcodeKeypad": "Teclado de código",
+    "passcodeHint": "Digite o código do iPhone pelo teclado",
+    "scrollSlow": "Lenta",
+    "scrollNormal": "Normal",
+    "scrollFast": "Rápida",
+    "homeBarTooltip": "Clique para Início · Botão direito para Seletor de apps"
   },
   "appTitle": "MirrOS · Espelhamento de iPhone e Controle USB",
   "yourSystem": "seu sistema",

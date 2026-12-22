@@ -59,7 +59,15 @@
     "qualityExcellent": "Excelente",
     "qualityGood": "Buena",
     "qualityFair": "Regular",
-    "qualityPoor": "Débil"
+    "qualityPoor": "Débil",
+    "opacity": "Opacidad",
+    "pcOnlyAudio": "Audio solo en PC",
+    "passcodeKeypad": "Teclado de código",
+    "passcodeHint": "Introduce el código del iPhone con el teclado",
+    "scrollSlow": "Lenta",
+    "scrollNormal": "Normal",
+    "scrollFast": "Rápida",
+    "homeBarTooltip": "Clic para Inicio · Clic derecho para Selector de apps"
   },
   "appTitle": "MirrOS · Tu iPhone, contigo",
   "yourSystem": "tu sistema",

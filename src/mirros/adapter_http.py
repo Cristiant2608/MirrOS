@@ -5,6 +5,7 @@ import contextlib
 from importlib.resources import files
 import json
 import logging
+import os
 import sys
 from urllib.parse import parse_qs, urlsplit
 
@@ -18,6 +19,7 @@ _ORIG_HANDLERS = {
     'set_display_mode': adapter_hid.set_display_mode,
     'wake_device': adapter_hid.wake_device,
     'trigger_app_switcher': adapter_hid.trigger_app_switcher,
+    'set_pc_only_audio': adapter_hid.set_pc_only_audio,
     'session_health': adapter_media.session_health,
     'get_media_state': adapter_media.get_media_state,
     'set_media_state': adapter_media.set_media_state,
@@ -73,6 +75,7 @@ def read_web_asset(asset_rel: str) -> bytes:
 
 MIRROS_ROUTES = frozenset({
     (b'GET', b'/'),
+    (b'GET', b'/bootstrap'),
     (b'GET', b'/index.html'),
     (b'GET', b'/viewer.js'),
     (b'GET', b'/viewer.css'),
@@ -98,12 +101,26 @@ MIRROS_ROUTES = frozenset({
     (b'POST', b'/style'),
     (b'POST', b'/wake'),
     (b'POST', b'/app-switcher'),
+    (b'POST', b'/pc-only-audio'),
     (b'GET', b'/apps'),
     (b'GET', b'/apps/icon'),
     (b'POST', b'/apps/launch'),
     (b'GET', b'/lock-state'),
     (b'GET', b'/diagnostics'),
 })
+
+
+def _get_token_gate(server):
+    gate = getattr(server, '_mirros_token_gate', None)
+    if gate is not None:
+        return gate
+    env_token = os.environ.get('MIRROS_BOOTSTRAP_TOKEN')
+    if env_token:
+        from mirros.security import BootstrapTokenGate
+        gate = BootstrapTokenGate(bootstrap_token=env_token)
+        server._mirros_token_gate = gate
+        return gate
+    return None
 
 
 def write_json(writer, status: bytes, payload):
@@ -127,7 +144,12 @@ async def orientation_connection(server, reader, writer, original):
         request = line.split()[:2]
         video_quality = 'balanced'
         icon_bundle_id = None
-        if len(request) == 2 and request[0] == b'GET' and request[1].startswith((b'/frames.bin?', b'/frames.yuv?')):
+        bootstrap_query = {}
+        if len(request) == 2 and request[0] == b'GET' and (request[1] == b'/bootstrap' or request[1].startswith(b'/bootstrap?')):
+            parsed = urlsplit(request[1].decode('utf-8', errors='ignore'))
+            bootstrap_query = parse_qs(parsed.query, keep_blank_values=True)
+            request[1] = b'/bootstrap'
+        elif len(request) == 2 and request[0] == b'GET' and request[1].startswith((b'/frames.bin?', b'/frames.yuv?')):
             parsed = urlsplit(request[1].decode('utf-8', errors='ignore'))
             query = parse_qs(parsed.query, keep_blank_values=True)
             video_quality = query.get('quality', ['balanced'])[0]
@@ -144,11 +166,39 @@ async def orientation_connection(server, reader, writer, original):
         hid = len(request) == 2 and request[0] == b'POST' and request[1] in (b'/key', b'/touch', b'/button')
         route_key = tuple(request) if len(request) == 2 else ()
         if not hid and route_key not in MIRROS_ROUTES:
+            token_gate = _get_token_gate(server)
+            if token_gate is not None:
+                head = bytearray(line)
+                cookie_header = None
+                for _ in range(128):
+                    hline = await reader.readline()
+                    if not hline:
+                        break
+                    head.extend(hline)
+                    if hline in (b'\r\n', b'\n'):
+                        break
+                    if b':' in hline:
+                        k, v = hline.split(b':', 1)
+                        if k.strip().lower() == b'cookie':
+                            cookie_header = v.decode('latin-1').strip()
+                if not token_gate.is_authorized(cookie_header):
+                    write_json(writer, b'403 Forbidden', {'status': 'error', 'message': 'Unauthorized.'})
+                    await writer.drain()
+                    writer.close()
+                    return
+                return await original(server, PrefixedReader(bytes(head), reader), writer)
             return await original(server, PrefixedReader(line, reader), writer)
         payload = await read_payload(reader, writer, server._refuse_request, allow_body=request[0] == b'POST')
         if payload is None:
             return
         headers, body = payload
+        token_gate = _get_token_gate(server)
+        if token_gate is not None and request != [b'GET', b'/bootstrap']:
+            if not token_gate.is_authorized(headers.get('cookie')):
+                write_json(writer, b'403 Forbidden', {'status': 'error', 'message': 'Unauthorized.'})
+                await writer.drain()
+                writer.close()
+                return
         code, response_body = 200, b'ok'
         if not hid:
             break
@@ -175,7 +225,28 @@ async def orientation_connection(server, reader, writer, original):
         if not keep_alive:
             writer.close()
             return
-    if request[0] == b'GET' and request[1] in WEB_ASSETS:
+    if request == [b'GET', b'/bootstrap']:
+        token_gate = _get_token_gate(server)
+        if token_gate is None:
+            write_json(writer, b'404 Not Found', {'status': 'error', 'message': 'Bootstrap authentication is disabled.'})
+        else:
+            raw_token = bootstrap_query.get('t', [None])[0] if bootstrap_query.get('t') else None
+            session_token = token_gate.consume_bootstrap(raw_token)
+            if session_token is None:
+                write_json(writer, b'403 Forbidden', {'status': 'error', 'message': 'Invalid or expired bootstrap token.'})
+            else:
+                from mirros.security import COOKIE_NAME, build_bootstrap_location
+                location = build_bootstrap_location(bootstrap_query)
+                writer.write(
+                    b'HTTP/1.1 302 Found\r\n'
+                    b'Location: ' + location.encode('ascii') + b'\r\n'
+                    b'Set-Cookie: ' + COOKIE_NAME.encode('ascii') + b'=' + session_token.encode('ascii') +
+                    b'; HttpOnly; SameSite=Strict; Path=/\r\n'
+                    b'Cache-Control: no-store\r\n'
+                    b'Content-Length: 0\r\n'
+                    b'Connection: close\r\n\r\n'
+                )
+    elif request[0] == b'GET' and request[1] in WEB_ASSETS:
         asset_rel, content_type = WEB_ASSETS[request[1]]
         body = read_web_asset(asset_rel)
         writer.write(
@@ -334,6 +405,9 @@ async def orientation_connection(server, reader, writer, original):
         write_json(writer, b'503 Service Unavailable' if result.get('status') == 'error' else b'200 OK', result)
     elif request == [b'POST', b'/app-switcher']:
         result = await _resolve(adapter_hid, 'trigger_app_switcher')(server)
+        write_json(writer, b'503 Service Unavailable' if result.get('status') == 'error' else b'200 OK', result)
+    elif request == [b'POST', b'/pc-only-audio']:
+        result = await _resolve(adapter_hid, 'set_pc_only_audio')(server)
         write_json(writer, b'503 Service Unavailable' if result.get('status') == 'error' else b'200 OK', result)
     elif request == [b'GET', b'/apps']:
         try:

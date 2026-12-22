@@ -59,7 +59,15 @@
     "qualityExcellent": "Excellente",
     "qualityGood": "Bonne",
     "qualityFair": "Moyenne",
-    "qualityPoor": "Faible"
+    "qualityPoor": "Faible",
+    "opacity": "Opacité",
+    "pcOnlyAudio": "Audio PC uniquement",
+    "passcodeKeypad": "Pavé de code",
+    "passcodeHint": "Saisissez le code de l’iPhone au clavier",
+    "scrollSlow": "Lente",
+    "scrollNormal": "Normale",
+    "scrollFast": "Rapide",
+    "homeBarTooltip": "Cliquer pour l’Accueil · Clic droit pour le Sélecteur d’apps"
   },
   "appTitle": "MirrOS · Recopie iPhone et contrôle USB",
   "yourSystem": "votre système",

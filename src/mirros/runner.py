@@ -146,6 +146,14 @@ def device_instructions() -> None:
     print("    Enable Developer Mode in Settings > Privacy & Security.")
 
 
+def build_launch_url(port: int, query_params: list[str], *, bootstrap_token: Optional[str] = None) -> str:
+    if bootstrap_token:
+        params = [f"t={bootstrap_token}", *query_params]
+        return f"http://127.0.0.1:{port}/bootstrap?{'&'.join(params)}"
+    query_str = f"?{'&'.join(query_params)}" if query_params else ""
+    return f"http://127.0.0.1:{port}/{query_str}"
+
+
 @shutdown_signals
 def run_mirros(port: Optional[int] = None, no_audio: bool = True,
                userspace: bool = True, udid: Optional[str] = None,
@@ -154,7 +162,8 @@ def run_mirros(port: Optional[int] = None, no_audio: bool = True,
                video_quality: Optional[str] = None,
                ui_mode: str = "phone",
                lang: Optional[str] = None,
-               include_wifi: bool = False) -> int:
+               include_wifi: bool = False,
+               secure_token: bool = False) -> int:
     if port is not None and not 1 <= port <= 65535:
         print("[!] Port must be between 1 and 65535.")
         return 1
@@ -233,8 +242,12 @@ def run_mirros(port: Optional[int] = None, no_audio: bool = True,
         resolved_lang = lang or os.environ.get("MIRROS_LANG")
         if resolved_lang in ("en", "es", "pt", "fr", "de"):
             query_params.append(f"lang={resolved_lang}")
-        query_str = f"?{'&'.join(query_params)}" if query_params else ""
-        url = f"http://127.0.0.1:{target_port}/{query_str}"
+        use_secure_token = secure_token or os.environ.get("MIRROS_AUTH_TOKEN") == "1"
+        bootstrap_token = None
+        if use_secure_token:
+            from mirros.security import BootstrapTokenGate
+            bootstrap_token = BootstrapTokenGate().bootstrap_token
+        url = build_launch_url(target_port, query_params, bootstrap_token=bootstrap_token)
         connection_type = connections.get(target, "USB")
         transport_name = "local Wi-Fi" if connection_type in ("Network", "Wi-Fi") else "USB"
         print(f"[+] iPhone detected via {transport_name}: {target}", flush=True)
@@ -247,6 +260,8 @@ def run_mirros(port: Optional[int] = None, no_audio: bool = True,
         with log_path.open("w", encoding="utf-8") as log:
             env = {**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1",
                    "PYMOBILEDEVICE3_UDID": target}
+            if bootstrap_token:
+                env["MIRROS_BOOTSTRAP_TOKEN"] = bootstrap_token
             server = start_process(build_server_command(target_port, no_audio, userspace, target, connection_type=connection_type),
                                       stdout=log, stderr=subprocess.STDOUT, env=env)
             if not wait_for_server(server, target_port):
