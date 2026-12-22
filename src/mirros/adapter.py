@@ -29,6 +29,7 @@ from mirros.device_monitors import (
     start_device_monitors,
     stop_device_monitors,
 )
+from mirros.location import close_location_simulation
 from mirros.adapter_hid import (
     controlled_keep_awake,
     get_display_mode,
@@ -179,6 +180,7 @@ def configure_viewer() -> None:
         await release_input(server)
         await close_orientation(server)
         await close_icon_service(server)
+        await close_location_simulation(server)
         await original_stop(server)
     screen_stream.ScreenStreamServer._stop_hid = safe_stop
 
@@ -224,6 +226,8 @@ def configure_viewer() -> None:
                 await stop_device_monitors(server)
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await close_icon_service(server)
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await close_location_simulation(server)
             sensor_task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await sensor_task

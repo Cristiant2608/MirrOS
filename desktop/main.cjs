@@ -17,6 +17,7 @@ const {createBrightness} = require('./brightness.cjs');
 const {CONNECTION_DEFAULTS, connectionPrefs, sanitizeDevicePrefs, sanitizeDevicePrefsMap, loadDevicePrefs, saveDevicePrefs, clearDevicePrefs, normalizeUdid} = require('./device-prefs.cjs');
 const {createTray, startup, shortcutKeys} = require('./integration.cjs');
 const {workerArgs: buildWorkerArgs} = require('./runtime.cjs');
+const {createAirPlayRunner} = require('./airplay-runner.cjs');
 
 const hevcFeatures = process.platform === 'linux'
   ? 'PlatformHEVCDecoderSupport,VaapiVideoDecoder,VaapiVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL'
@@ -32,7 +33,7 @@ if (process.env.MIRROS_TEST_PROFILE) app.setPath('userData', process.env.MIRROS_
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 else { app.whenReady().then(start).catch(error => { exitCode = 1; dialog.showErrorBox('Could not open MirrOS', error.message); app.quit(); }); }
 
-let window, proxyServer, guiPort, logStream, timer, session, tray, loginItem;
+let window, proxyServer, guiPort, logStream, timer, session, tray, loginItem, airplay;
 let quitting = false, switching = false;
 let exitCode = 0;
 let globalPreferences = {...CONNECTION_DEFAULTS, alwaysOnTop: false, mode: 'studio', size: 'mediano', theme: 'claro', floatingBounds: null, controlsVisible: true, displayMode: 'dual', autoDimOnConnect: false, dimShortcutName: 'MirrOS Dim', restoreShortcutName: 'MirrOS Restore', shortcuts: shortcutKeys(), setupComplete: false};
@@ -43,7 +44,7 @@ const floatingControls = createFloatingControls();
 const version = app.getVersion();
 let state = {phase: 'buscando', message: 'Connect your iPhone via USB', device: null, devices: [], hasDevicePreset: false, startAtLogin: false, startupSupported: false, version:app.getVersion(), update:{phase:'inactivo',message:'Updates from GitHub'}, ...preferences};
 const root = path.resolve(__dirname, '..');
-const routes = new Set(['/codec', '/stream.bin', '/frames.bin', '/frames.yuv', '/audio.bin', '/battery', '/info', '/lock-state', '/touch', '/key', '/button', '/rotate', '/orientation', '/restart', '/pli', '/clipboard', '/display-mode', '/screen-dim', '/media-state', '/style', '/accessibility', '/accessibility/set', '/accessibility/reset', '/wake', '/app-switcher', '/pc-only-audio', '/apps', '/apps/icon', '/apps/launch', '/diagnostics', '/camera-frame', '/camera-shutter']);
+const routes = new Set(['/codec', '/stream.bin', '/frames.bin', '/frames.yuv', '/audio.bin', '/battery', '/info', '/lock-state', '/touch', '/key', '/button', '/rotate', '/orientation', '/restart', '/pli', '/clipboard', '/display-mode', '/screen-dim', '/media-state', '/style', '/accessibility', '/accessibility/set', '/accessibility/reset', '/wake', '/app-switcher', '/pc-only-audio', '/apps', '/apps/icon', '/apps/launch', '/diagnostics', '/camera-frame', '/camera-shutter', '/location', '/text-size']);
 const assets = new Map([['/', ['index.html', 'text/html']], ['/viewer.js', ['viewer.js', 'application/javascript']], ['/viewer.css', ['viewer.css', 'text/css']], ['/audio-worklet.js', ['audio-worklet.js', 'application/javascript']]]);
 
 function applyActiveDevicePrefs(nextUdid) {
@@ -149,6 +150,7 @@ async function start() {
   logStream = fs.createWriteStream(path.join(app.getPath('userData'), 'mirros.log'), {flags: 'a'});
   const writeLog = data => logStream.write(data);
   const brightness = createBrightness({directory: app.getPath('userData'), publish, writeLog});
+  airplay = createAirPlayRunner();
   session = createSession({
     brightness,
     getDevicePrefs: udid => loadDevicePrefs(devicePreferences, udid, globalPreferences),
@@ -205,6 +207,9 @@ async function start() {
       case 'updatesDownload': return updater.download();
       case 'updatesInstall': return updater.install();
       case 'updatesReleases': return updater.releases();
+      case 'airplay-status': return airplay.getStatus();
+      case 'airplay-start': return airplay.start(value || {});
+      case 'airplay-stop': return airplay.stop();
       case 'pin': preferences.alwaysOnTop = value === true; window.setAlwaysOnTop(preferences.alwaysOnTop, 'floating'); break;
       case 'theme': if (['claro', 'oscuro', 'lavanda', 'oceano', 'sistema'].includes(value)) preferences.theme = value; break;
       case 'mode': preferences.mode = value === 'phone' ? 'phone' : 'studio'; createWindow(); break;
@@ -387,6 +392,7 @@ app.on('second-instance', () => { if (window) { if (window.isMinimized()) window
 app.on('before-quit', event => {
   if (quitting) return;
   event.preventDefault(); quitting = true; clearInterval(timer);
+  try { airplay?.stop(); } catch {}
   try { tray?.destroy(); } catch {}
   tray = null;
   Promise.resolve(session?.close()).finally(() => { proxyServer?.close(); logStream?.end(); app.exit(exitCode); });

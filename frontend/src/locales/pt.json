@@ -50,7 +50,11 @@
     "p95Latency": "Vídeo p95",
     "stalls": "Travamentos (>250 ms)",
     "droppedFrames": "Quadros perdidos",
-    "runDoctor": "Executar Doctor"
+    "runDoctor": "Executar Doctor",
+    "airplayTitle": "Receptor AirPlay",
+    "airplayStart": "Iniciar AirPlay",
+    "airplayStop": "Parar AirPlay",
+    "airplayViewOnly": "Somente visualização (AirPlay)"
   },
   "shell": {
     "moreActions": "Mais ações",
@@ -476,6 +480,11 @@
     "doctorRunning": "Verificando…",
     "doctorRerun": "Executar novamente",
     "copyFix": "Copiar solução",
-    "copied": "Copiado"
+    "copied": "Copiado",
+    "gpsTitle": "Simulação GPS",
+    "gpsApply": "Aplicar GPS",
+    "gpsReset": "Restaurar GPS real",
+    "gpsActive": "GPS simulado ativo",
+    "compactText": "Texto compacto (densidade desktop)"
   }
 }

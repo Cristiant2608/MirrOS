@@ -2,6 +2,7 @@ import React, {memo, useEffect, useState} from 'react';
 import {Bell, Camera, Check, ChevronRight, CircleHelp, Clipboard, Copy, Download, ExternalLink, Home, Layers, LockKeyhole, LogOut, Moon, Mouse, RefreshCw, RotateCw, Send, SlidersHorizontal, Smartphone, Sun, Volume1, Volume2, VolumeX} from 'lucide-react';
 import {UpdatePanel} from './UpdatePanel.jsx';
 import {Toggle} from './Controls.jsx';
+import {LocationCard} from './LocationCard.jsx';
 import {STRINGS, SUPPORTED_LANGS, translateBackendText} from '../i18n.js';
 
 const LANG_OPTIONS = Array.isArray(SUPPORTED_LANGS) && SUPPORTED_LANGS.length
@@ -44,8 +45,45 @@ export const InspectorContent = memo(function InspectorContent({
   const [doctorLoading, setDoctorLoading] = useState(false);
   const [doctorError, setDoctorError] = useState('');
   const [copiedFixId, setCopiedFixId] = useState(null);
+  const [compactText, setCompactText] = useState(false);
+  const [textSizeBusy, setTextSizeBusy] = useState(false);
   useEffect(() => { setDimNameInput(dimShortcutName); }, [dimShortcutName]);
   useEffect(() => { setRestoreNameInput(restoreShortcutName); }, [restoreShortcutName]);
+  useEffect(() => {
+    let cancelled = false;
+    if (!connected) {
+      setCompactText(false);
+      return () => { cancelled = true; };
+    }
+    fetch('/text-size', {cache: 'no-store'})
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!cancelled && data?.size) {
+          setCompactText(data.size === 'extraSmall');
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [connected]);
+  const toggleCompactText = async () => {
+    if (!connected || textSizeBusy) return;
+    const nextSize = compactText ? 'large' : 'extraSmall';
+    setTextSizeBusy(true);
+    try {
+      const res = await fetch('/text-size', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({size: nextSize}),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.status !== 'error') {
+        setCompactText((data?.size || nextSize) === 'extraSmall');
+      }
+    } catch {}
+    finally {
+      setTextSizeBusy(false);
+    }
+  };
   const runDoctor = async () => {
     if (doctorLoading) return;
     setDoctorLoading(true);
@@ -185,9 +223,17 @@ export const InspectorContent = memo(function InspectorContent({
               disabled={!connected || accessibilityBusy}
               onClick={() => toggleAccessibility?.('increase_contrast', !accessibility.increase_contrast)}
             />
+            <Toggle
+              label={s.compactText}
+              detail={compactText ? 'extraSmall' : 'large'}
+              value={compactText}
+              disabled={!connected || textSizeBusy}
+              onClick={toggleCompactText}
+            />
           </div>
           <p className="group-description">{s.iosPerfNote}</p>
         </details>
+        <LocationCard connected={connected} t={t}/>
         <details className="settings-group inspector-collapsible"><summary>{s.camMicGroup}</summary>
           <div className="settings-box">
             <Toggle

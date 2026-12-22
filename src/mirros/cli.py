@@ -148,6 +148,12 @@ def main() -> None:
         nargs="?", const=1, type=int, metavar="N",
         help="Experimental USB display inventory (1-120 samples, default 1). No capture or input.",
     )
+    diag_group.add_argument(
+        "--mcp",
+        action="store_true",
+        default=False,
+        help="Start optional local MCP stdio server for authorized automation against a running MirrOS session.",
+    )
 
     args = parser.parse_args()
 
@@ -155,10 +161,18 @@ def main() -> None:
         if not 1 <= args.probe_displays <= 120:
             parser.error("--probe-displays expects 1 to 120 samples.")
         if (args.wifi or args.enable_wifi or args.no_userspace or args.diagnose
-                or args.list_apps or args.app_switcher or args.launch_app is not None):
+                or args.list_apps or args.app_switcher or args.launch_app is not None
+                or args.mcp):
             parser.error("Run --probe-displays separately over USB, optionally with --udid.")
         from mirros.display_probe import run_probe
         sys.exit(run_probe(samples=args.probe_displays, udid=args.udid))
+        return
+
+    if args.mcp:
+        if args.port is not None and not 1 <= args.port <= 65535:
+            parser.error("Port must be between 1 and 65535.")
+        from mirros.mcp_server import run_mcp_stdio
+        sys.exit(run_mcp_stdio(port=args.port or 8080))
         return
 
     if args.enable_wifi:

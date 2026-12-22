@@ -137,11 +137,11 @@ test('required new UX keys exist in all 5 locales', () => {
       assert.equal(typeof loc.shell[key], 'string', `Missing shell.${key} in locales/${code}.json`);
       assert.ok(loc.shell[key].length > 0, `Empty shell.${key} in locales/${code}.json`);
     }
-    for (const key of ['recommended', 'p95Latency', 'stalls', 'droppedFrames', 'runDoctor']) {
+    for (const key of ['recommended', 'p95Latency', 'stalls', 'droppedFrames', 'runDoctor', 'airplayTitle', 'airplayStart', 'airplayStop', 'airplayViewOnly']) {
       assert.equal(typeof loc.connections[key], 'string', `Missing connections.${key} in locales/${code}.json`);
       assert.ok(loc.connections[key].length > 0, `Empty connections.${key} in locales/${code}.json`);
     }
-    for (const key of ['doctorTitle', 'doctorRunning', 'doctorRerun', 'copyFix', 'copied']) {
+    for (const key of ['doctorTitle', 'doctorRunning', 'doctorRerun', 'copyFix', 'copied', 'gpsTitle', 'gpsApply', 'gpsReset', 'gpsActive', 'compactText']) {
       assert.equal(typeof loc.inspector[key], 'string', `Missing inspector.${key} in locales/${code}.json`);
       assert.ok(loc.inspector[key].length > 0, `Empty inspector.${key} in locales/${code}.json`);
     }

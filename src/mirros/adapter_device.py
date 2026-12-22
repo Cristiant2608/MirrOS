@@ -10,6 +10,21 @@ from mirros.adapter_media import SENSOR_BUNDLE_IDS, set_media_state
 
 ICON_CACHE_MAX_SIZE = 128
 
+VALID_TEXT_SIZES = (
+    'extraSmall',
+    'small',
+    'medium',
+    'large',
+    'extraLarge',
+    'extraExtraLarge',
+    'extraExtraExtraLarge',
+    'accessibilityMedium',
+    'accessibilityLarge',
+    'accessibilityExtraLarge',
+    'accessibilityExtraExtraLarge',
+    'accessibilityExtraExtraExtraLarge',
+)
+
 
 async def read_device_clipboard(rsd):
     # Manual pulls may resolve an image inside a rich representation (e.g. Notes).
@@ -95,6 +110,28 @@ async def set_ios_style(server, style: str):
         record_diagnostic_error('style_failed')
         logging.getLogger(__name__).warning('Failed to set iOS appearance to %s: %s', style, error)
         return {'status': 'error', 'message': 'Could not change iOS appearance on the iPhone.'}
+
+
+async def get_device_text_size(server):
+    from pymobiledevice3.remote.core_device.configuration_service import ConfigurationService
+    async with ConfigurationService(server._rsd) as cfg:
+        size = await cfg.get_device_text_size()
+    return {'size': str(size), 'options': list(VALID_TEXT_SIZES)}
+
+
+async def set_device_text_size(server, size: str):
+    if not isinstance(size, str) or size not in VALID_TEXT_SIZES:
+        return {'status': 'error', 'message': 'Invalid iOS text size.'}
+    try:
+        from pymobiledevice3.remote.core_device.configuration_service import ConfigurationService
+        async with ConfigurationService(server._rsd) as cfg:
+            await cfg.set_device_text_size(size)
+        return {'status': 'ok', 'size': size}
+    except Exception as error:
+        from mirros.diagnostics import record_diagnostic_error
+        record_diagnostic_error('text_size_failed')
+        logging.getLogger(__name__).warning('Failed to set iOS text size to %s: %s', size, error)
+        return {'status': 'error', 'message': 'Could not change iOS text size on the iPhone.'}
 
 
 async def list_device_apps(server):

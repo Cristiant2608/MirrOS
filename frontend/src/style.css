@@ -189,3 +189,22 @@ html:has(body.floating),body.floating,body.floating #root{background:transparent
 .passcode-grid button{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--control);color:var(--text);font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 3px var(--shadow);-webkit-app-region:no-drag}
 .passcode-grid button:hover:not(:disabled){background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .passcode-grid button:active:not(:disabled){transform:scale(0.96)}
+
+/* GPS Simulation Card */
+.gps-card summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gps-status-badge{font-size:10px;font-weight:650;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,0.14);color:#10b981;border:1px solid rgba(16,185,129,0.28)}
+.gps-presets{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 4px}
+.gps-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:6px 12px}
+.gps-grid label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted)}
+.gps-grid input{width:100%;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--control);color:var(--text);font:inherit;font-variant-numeric:tabular-nums}
+.gps-actions{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px 10px}
+.gps-actions button{flex:1;min-width:110px;justify-content:center}
+.gps-live-status{display:flex;align-items:center;gap:6px;padding:6px 12px 10px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.gps-live-dot{width:7px;height:7px;border-radius:50%;background:#10b981;flex-shrink:0}
+
+/* Optional AirPlay (View-Only) Row in Connection Center */
+.airplay-card{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}
+.airplay-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.airplay-title{display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.airplay-badge{font-size:10px;font-weight:650;padding:2px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.airplay-hint{margin:0;font-size:11px;color:var(--muted)}

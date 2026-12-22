@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Check, Cable, ChevronDown, LoaderCircle, RefreshCw, Sun, Wifi, Wrench, X} from 'lucide-react';
+import {Airplay, Check, Cable, ChevronDown, LoaderCircle, RefreshCw, Sun, Wifi, Wrench, X} from 'lucide-react';
 import {IconButton, Toggle} from './Controls.jsx';
-import {native} from '../bridge.js';
+import {getAirPlayStatus, native, startAirPlay, stopAirPlay} from '../bridge.js';
 import {translateBackendText} from '../i18n.js';
 import {controlStats} from '../transport.js';
 import {formatDuration} from '../recorder.mjs';
@@ -180,7 +180,32 @@ export function ConnectionCenter({state, open, onClose, t, lang, recording, fram
   const advice = connectionAdvice(state, s);
   const [doctorBusy, setDoctorBusy] = useState(false);
   const [inlineDoctor, setInlineDoctor] = useState(null);
+  const [airplay, setAirplay] = useState(null);
+  const [airplayBusy, setAirplayBusy] = useState(false);
   useEffect(() => { setInlineDoctor(null); }, [visible]);
+  useEffect(() => {
+    if (!visible) return;
+    let cancelled = false;
+    Promise.resolve(getAirPlayStatus())
+      .then(status => {
+        if (!cancelled && status && typeof status === 'object') {
+          setAirplay(status);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [visible]);
+  async function handleToggleAirPlay() {
+    if (airplayBusy || !airplay) return;
+    setAirplayBusy(true);
+    try {
+      const next = airplay.running ? await stopAirPlay() : await startAirPlay();
+      if (next && typeof next === 'object') setAirplay(next);
+    } catch {}
+    finally {
+      setAirplayBusy(false);
+    }
+  }
   async function handleRunDoctor() {
     if (onOpenDoctor) {
       onOpenDoctor();
@@ -323,6 +348,32 @@ export function ConnectionCenter({state, open, onClose, t, lang, recording, fram
         </>}
         {!guide && !prompt && <button className="text-action" onClick={() => setGuide(true)}>{s.guide}</button>}
         <ConnectionPreferences videoQuality={videoQuality} setVideoQuality={setVideoQuality} audioEnabled={audioEnabled} toggleAudio={toggleAudio} recording={recording} state={state} run={run} t={t} toggleAutoDimOnConnect={toggleAutoDimOnConnect}/>
+        {airplay && (
+          <section className="airplay-card" aria-label={s.airplayTitle}>
+            <div className="airplay-head">
+              <div className="airplay-title">
+                <Airplay size={14}/>
+                <strong>{s.airplayTitle}</strong>
+                <span className="airplay-badge">{s.airplayViewOnly}</span>
+              </div>
+              <button
+                type="button"
+                className="small-button"
+                disabled={airplayBusy || (!airplay.available && !airplay.running)}
+                onClick={handleToggleAirPlay}
+              >
+                {airplay.running ? s.airplayStop : s.airplayStart}
+              </button>
+            </div>
+            <p className="airplay-hint">
+              {airplay.available
+                ? (airplay.running
+                  ? `${airplay.name || 'MirrOS AirPlay'} · uxplay`
+                  : 'uxplay detected')
+                : (airplay.error || 'Install uxplay (e.g. sudo apt install uxplay / brew install uxplay) for View-Only AirPlay.')}
+            </p>
+          </section>
+        )}
         {device?.udid && !busy && (confirm ? <>
           <p>{s.confirm}</p>
           <div className="connection-actions">
