@@ -29,6 +29,8 @@
 
 **MirrOS** permite ver la pantalla, escuchar el audio en tiempo real, grabar vídeo a 60 FPS y **controlar tu iPhone desde PC por Wi-Fi local (sin cable) o por USB en Windows, Linux y Android (ARM64)** con baja latencia (alternativa de código abierto estilo `scrcpy` para **iOS 17.4–27 — iOS 17.4 / 18 / 26 / 27**, sin jailbreak, sin root y sin Mac). Incluye aplicación de escritorio (**React + Electron**), herramienta CLI (`mirros` / `ios-scrcpy`) y **app nativa autónoma para Android ARM64** (`android/`) con `usbmuxd` nativo integrado (`libusb` + `libplist`), decodificación HEVC por hardware (`MediaCodec`), audio AAC-ELD por USB y rotación automática a pantalla completa en horizontal mediante un cable directo USB-C.
 
+> **Aclaración de plataformas y protocolo:** MirrOS funciona de forma **nativa en Linux (`.AppImage` y `.deb`, tanto en Wayland como en X11 con VA-API)**, **Windows 10/11 x64** y **Android ARM64**. Usa **Apple CoreDevice por USB y Wi-Fi local (RemotePairing)** para vídeo a 60 FPS, audio y control HID: **no** es exclusivo de Windows, **no** depende de AirPlay ni de Bluetooth HID/AssistiveTouch.
+
 ![Demo interactiva de MirrOS mostrando la pantalla simulada del iPhone, escritura en Notas, audio, portapapeles, cambio de idioma EN/ES y temas](docs/screenshots/mirros-demo.gif)
 
 Todas las capturas y vistas animadas del repositorio muestran una pantalla simulada sin datos personales. Las pruebas automáticas y las pruebas con un teléfono físico se registran por separado en [Compatibilidad](docs/COMPATIBILIDAD.md) ([English](docs/COMPATIBILITY.md)).

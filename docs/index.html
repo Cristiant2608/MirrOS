@@ -47,7 +47,7 @@
         "@type": "SoftwareApplication",
         "name": "MirrOS",
         "alternateName": ["ios-scrcpy", "MirrOS iPhone Mirroring"],
-        "operatingSystem": "Windows 10, Windows 11, Linux (Ubuntu, Debian, Arch, Fedora), Android 8.0+ (ARM64)",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Ubuntu, Debian, Arch, CachyOS, Fedora, Wayland, X11), Android 8.0+ (ARM64)",
         "applicationCategory": "UtilitiesApplication",
         "softwareVersion": "1.6.4",
         "inLanguage": "en",
@@ -118,6 +118,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "MirrOS sends standard HID Consumer brightness keys to dim the physical iPhone OLED screen in under 0.6 seconds without opening Spotlight or leaving your app, and restores the exact previous hardware brightness level on disconnect—while keeping your PC stream at 100% brightness."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does MirrOS run natively on Linux (Wayland and X11)?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. MirrOS ships native Linux x64 .AppImage and .deb packages tested on Wayland and X11 (including Arch/CachyOS, Ubuntu, Debian, and Fedora) with usbmuxd, optional VA-API hardware decoding, and PyAV fallback. It uses Apple CoreDevice over USB and local Wi-Fi (RemotePairing) for video, audio, and HID control—it is not Windows-only, not AirPlay-only, and does not require Bluetooth HID or AssistiveTouch."
             }
           }
         ]
@@ -923,6 +931,10 @@ mirros --app-switcher</code></pre>
         <div class="faq-item">
           <h3>How does Silent HID Dimming work?</h3>
           <p>MirrOS sends standard HID Consumer brightness keys to dim the physical iPhone OLED display in under 0.6 seconds without opening Spotlight or leaving your current app, and automatically restores the exact previous hardware brightness level when you disconnect—while keeping your PC stream at 100% brightness.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does MirrOS run natively on Linux (Wayland and X11)?</h3>
+          <p>Yes. MirrOS ships native Linux x64 <code>.AppImage</code> and <code>.deb</code> packages tested on Wayland and X11 (including Arch/CachyOS, Ubuntu, Debian, and Fedora) with <code>usbmuxd</code>, optional VA-API hardware decoding, and PyAV fallback. It uses Apple CoreDevice over USB and local Wi-Fi (RemotePairing) for video, audio, and HID control—it is not Windows-only, not AirPlay-only, and does not require Bluetooth HID or AssistiveTouch.</p>
         </div>
       </div>
     </section>

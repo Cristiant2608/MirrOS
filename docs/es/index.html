@@ -47,7 +47,7 @@
         "@type": "SoftwareApplication",
         "name": "MirrOS",
         "alternateName": ["ios-scrcpy", "MirrOS iPhone Mirroring"],
-        "operatingSystem": "Windows 10, Windows 11, Linux (Ubuntu, Debian, Arch, Fedora), Android 8.0+ (ARM64)",
+        "operatingSystem": "Windows 10, Windows 11, Linux (Ubuntu, Debian, Arch, CachyOS, Fedora, Wayland, X11), Android 8.0+ (ARM64)",
         "applicationCategory": "UtilitiesApplication",
         "softwareVersion": "1.6.4",
         "inLanguage": "es",
@@ -118,6 +118,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "MirrOS envía teclas estándar HID Consumer de brillo para atenuar la pantalla física OLED del iPhone en menos de 0,6 segundos sin abrir Spotlight ni salir de tu app actual, y restaura automáticamente el nivel exacto de brillo por hardware al desconectar, manteniendo el flujo del PC al 100 % de brillo."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿MirrOS funciona de forma nativa en Linux (Wayland y X11)?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sí. MirrOS ofrece paquetes nativos Linux x64 .AppImage y .deb probados en Wayland y X11 (incluyendo Arch/CachyOS, Ubuntu, Debian y Fedora) con usbmuxd, decodificación opcional por hardware VA-API y respaldo PyAV. Usa Apple CoreDevice por USB y Wi-Fi local (RemotePairing) para vídeo, audio y control HID: no es exclusivo de Windows, no depende de AirPlay ni requiere Bluetooth HID o AssistiveTouch."
             }
           }
         ]
@@ -923,6 +931,10 @@ mirros --app-switcher</code></pre>
         <div class="faq-item">
           <h3>¿Cómo funciona la atenuación silenciosa por HID?</h3>
           <p>MirrOS envía teclas estándar HID Consumer de brillo para atenuar la pantalla física OLED del iPhone en menos de 0,6 segundos sin abrir Spotlight ni salir de tu app actual, y restaura automáticamente el nivel exacto de brillo por hardware al desconectar, manteniendo el flujo del PC al 100 % de brillo.</p>
+        </div>
+        <div class="faq-item">
+          <h3>¿MirrOS funciona de forma nativa en Linux (Wayland y X11)?</h3>
+          <p>Sí. MirrOS ofrece paquetes nativos Linux x64 <code>.AppImage</code> y <code>.deb</code> probados en Wayland y X11 (incluyendo Arch/CachyOS, Ubuntu, Debian y Fedora) con <code>usbmuxd</code>, decodificación opcional por hardware VA-API y respaldo PyAV. Usa Apple CoreDevice por USB y Wi-Fi local (RemotePairing) para vídeo, audio y control HID: no es exclusivo de Windows, no depende de AirPlay ni requiere Bluetooth HID o AssistiveTouch.</p>
         </div>
       </div>
     </section>
