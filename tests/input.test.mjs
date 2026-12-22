@@ -254,3 +254,42 @@ test('transport disconnect mid-gesture cleans up active touch and attempts best-
   assert.equal(sent.length, countBefore);
   input.dispose();
 });
+
+test('getScrollMultiplier scales wheel distance proportionally and clamps to [0.4, 2.5]', async () => {
+  async function measureWheelDistance(multiplierValue) {
+    const sent = [];
+    const input = createInput(
+      async (_path, data) => sent.push(data),
+      () => {},
+      {getScrollMultiplier: () => multiplierValue},
+    );
+    input.wheel({x: 32000, y: 32000}, 60, 0, 650, 1);
+    await new Promise(r => setTimeout(r, 150));
+    await input.idle();
+    input.dispose();
+    const first = sent.find(e => e.type === 'contact');
+    const last = sent.findLast(e => e.type === 'release');
+    assert.ok(first && last, `expected contact and release events for multiplier=${multiplierValue}`);
+    return first.y - last.y;
+  }
+
+  const [slowDist, normalDist, fastDist, belowMinDist, minBoundDist, aboveMaxDist, maxBoundDist, invalidDist] =
+    await Promise.all([
+      measureWheelDistance(0.6),
+      measureWheelDistance(1.0),
+      measureWheelDistance(1.6),
+      measureWheelDistance(0.05),
+      measureWheelDistance(0.4),
+      measureWheelDistance(10),
+      measureWheelDistance(2.5),
+      measureWheelDistance(Number.NaN),
+    ]);
+
+  assert.ok(slowDist > 0 && slowDist < normalDist && normalDist < fastDist,
+    `expected slow (${slowDist}) < normal (${normalDist}) < fast (${fastDist})`);
+  assert.ok(Math.abs(slowDist / normalDist - 0.6) < 0.02, `expected slow/normal ≈ 0.6, got ${slowDist / normalDist}`);
+  assert.ok(Math.abs(fastDist / normalDist - 1.6) < 0.02, `expected fast/normal ≈ 1.6, got ${fastDist / normalDist}`);
+  assert.equal(belowMinDist, minBoundDist, 'multipliers below 0.4 must clamp to 0.4');
+  assert.equal(aboveMaxDist, maxBoundDist, 'multipliers above 2.5 must clamp to 2.5');
+  assert.equal(invalidDist, normalDist, 'non-finite multiplier must fall back to 1.0');
+});

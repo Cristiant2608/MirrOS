@@ -59,7 +59,15 @@
     "qualityExcellent": "Hervorragend",
     "qualityGood": "Gut",
     "qualityFair": "Mittel",
-    "qualityPoor": "Schwach"
+    "qualityPoor": "Schwach",
+    "opacity": "Deckkraft",
+    "pcOnlyAudio": "Audio nur auf PC",
+    "passcodeKeypad": "Code-Tastenfeld",
+    "passcodeHint": "iPhone-Code über die Tastatur eingeben",
+    "scrollSlow": "Langsam",
+    "scrollNormal": "Normal",
+    "scrollFast": "Schnell",
+    "homeBarTooltip": "Klick für Home · Rechtsklick für App-Umschalter"
   },
   "appTitle": "MirrOS · iPhone-Spiegelung & USB-Steuerung",
   "yourSystem": "Ihr System",

@@ -59,7 +59,15 @@
     "qualityExcellent": "Excellent",
     "qualityGood": "Good",
     "qualityFair": "Fair",
-    "qualityPoor": "Poor"
+    "qualityPoor": "Poor",
+    "opacity": "Opacity",
+    "pcOnlyAudio": "PC-only audio",
+    "passcodeKeypad": "Passcode keypad",
+    "passcodeHint": "Enter iPhone passcode via keyboard",
+    "scrollSlow": "Slow",
+    "scrollNormal": "Normal",
+    "scrollFast": "Fast",
+    "homeBarTooltip": "Click for Home · Right-click for App Switcher"
   },
   "appTitle": "MirrOS · iPhone Mirroring & USB Control",
   "yourSystem": "your system",

@@ -128,7 +128,12 @@ test('required new UX keys exist in all 5 locales', () => {
     assert.equal(typeof loc.inspector.restoreShortcutLabel, 'string');
     assert.equal(typeof loc.inspector.saveShortcutsBtn, 'string');
     assert.equal(typeof loc.preview.dropHint, 'string');
-    for (const key of ['moreActions', 'scrollSpeed', 'homeBarHint', 'qualityExcellent', 'qualityGood', 'qualityFair', 'qualityPoor']) {
+    for (const key of [
+      'moreActions', 'scrollSpeed', 'homeBarHint',
+      'qualityExcellent', 'qualityGood', 'qualityFair', 'qualityPoor',
+      'opacity', 'pcOnlyAudio', 'passcodeKeypad', 'passcodeHint',
+      'scrollSlow', 'scrollNormal', 'scrollFast', 'homeBarTooltip',
+    ]) {
       assert.equal(typeof loc.shell[key], 'string', `Missing shell.${key} in locales/${code}.json`);
       assert.ok(loc.shell[key].length > 0, `Empty shell.${key} in locales/${code}.json`);
     }

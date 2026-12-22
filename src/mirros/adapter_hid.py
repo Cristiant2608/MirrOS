@@ -268,6 +268,51 @@ async def press_home_indigo(server) -> bool:
     return await press_button_indigo(server, 'home')
 
 
+HID_CONSUMER_PAGE = 0x0C
+HID_USAGE_VOLUME_UP = 0x00E9
+HID_USAGE_VOLUME_DOWN = 0x00EA
+
+
+async def _send_pc_only_audio_steps(indigo, *, down_steps: int = 16, up_steps: int = 1, step_delay: float = 0.025) -> None:
+    from pymobiledevice3.remote.core_device.hid_service import HID_BUTTON_STATE_DOWN, HID_BUTTON_STATE_UP
+
+    for _ in range(down_steps):
+        await indigo.send_button(HID_CONSUMER_PAGE, HID_USAGE_VOLUME_DOWN, HID_BUTTON_STATE_DOWN)
+        await asyncio.sleep(step_delay)
+        await indigo.send_button(HID_CONSUMER_PAGE, HID_USAGE_VOLUME_DOWN, HID_BUTTON_STATE_UP)
+        await asyncio.sleep(step_delay)
+    for _ in range(up_steps):
+        await indigo.send_button(HID_CONSUMER_PAGE, HID_USAGE_VOLUME_UP, HID_BUTTON_STATE_DOWN)
+        await asyncio.sleep(step_delay)
+        await indigo.send_button(HID_CONSUMER_PAGE, HID_USAGE_VOLUME_UP, HID_BUTTON_STATE_UP)
+        await asyncio.sleep(step_delay)
+
+
+async def set_pc_only_audio(server):
+    """Lower iPhone speaker to step 1 (16x Volume Down, 1x Volume Up) without muting PC audio."""
+    from pymobiledevice3.remote.core_device.hid_service import IndigoHIDService
+
+    indigo = getattr(server, '_indigo', None)
+    hid_lock = getattr(server, '_hid_lock', None)
+    if indigo is not None:
+        try:
+            if hid_lock is not None:
+                async with hid_lock:
+                    await _send_pc_only_audio_steps(indigo)
+            else:
+                await _send_pc_only_audio_steps(indigo)
+            return {'status': 'ok'}
+        except Exception:
+            logging.getLogger(__name__).debug('Retrying PC-only audio with dedicated IndigoHID session', exc_info=True)
+    try:
+        async with IndigoHIDService(server._rsd) as temp_indigo:
+            await _send_pc_only_audio_steps(temp_indigo)
+        return {'status': 'ok'}
+    except Exception as error:
+        logging.getLogger(__name__).warning('Failed to set PC-only audio via IndigoHID: %s', error)
+        return {'status': 'error', 'message': 'Could not adjust iPhone volume for PC-only audio.'}
+
+
 async def trigger_app_switcher(server):
     """Abre el selector de aplicaciones de iOS (multitarea / apps en segundo plano)."""
     try:

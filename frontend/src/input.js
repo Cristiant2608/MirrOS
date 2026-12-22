@@ -22,9 +22,20 @@ export function wheelPath(point, delta, sensitivity = 1, viewSize = 650, horizon
 const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 export function createInput(send, onError = () => {}, {
   getSize = () => ({width: 300, height: 650}),
+  getScrollMultiplier = () => 1,
   targetDocument = typeof document !== 'undefined' ? document : null,
   targetWindow = typeof window !== 'undefined' ? window : null,
 } = {}) {
+  const resolveScrollMultiplier = () => {
+    try {
+      const raw = getScrollMultiplier?.();
+      if (raw == null || raw === '') return 1;
+      const num = Number(raw);
+      return Number.isFinite(num) ? Math.max(0.4, Math.min(2.5, num)) : 1;
+    } catch {
+      return 1;
+    }
+  };
   let chain = Promise.resolve(), active = null, scheduled = null, disposed = false;
   let wheelDelta = 0, wheelPoint = {x: 32768, y: 32768}, wheelTimer = null, wheelBusy = false, wheelSize = 650, sensitivity = 1, horizontal = false, gestureToken = 0;
   const enqueue = task => { chain = chain.then(task).catch(onError); return chain; };
@@ -171,7 +182,7 @@ export function createInput(send, onError = () => {}, {
       horizontal = Math.abs(deltaX) > Math.abs(deltaY);
       const delta = horizontal ? deltaX : deltaY;
       wheelPoint = point; sensitivity = speed; wheelSize = horizontal ? viewWidth : viewHeight;
-      const pixels = delta * (mode === 1 ? 16 : mode === 2 ? wheelSize : 1);
+      const pixels = delta * (mode === 1 ? 16 : mode === 2 ? wheelSize : 1) * resolveScrollMultiplier();
       wheelDelta = Math.max(-360, Math.min(360, wheelDelta + pixels));
       if (!wheelTimer && !wheelBusy) wheelTimer = setTimeout(drainWheel, 12);
     },
