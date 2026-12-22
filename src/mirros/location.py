@@ -72,9 +72,9 @@ async def _open_location_sim(server, current_rsd):
     try:
         dvt = await stack.enter_async_context(DvtProvider(current_rsd))
         sim = await stack.enter_async_context(LocationSimulation(dvt))
-    except Exception:
+    except BaseException:
         with contextlib.suppress(Exception):
-            await stack.aclose()
+            await asyncio.shield(stack.aclose())
         raise
     server._mirros_location_stack = stack
     server._mirros_location_sim = sim

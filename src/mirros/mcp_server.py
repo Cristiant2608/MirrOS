@@ -223,6 +223,8 @@ def _check_lock_state_gate(base_url: str, http_call: HttpCallFn) -> str | None:
         return LOCK_STATE_UNAVAILABLE_MESSAGE
     if payload.get("lockScreenVisible") is True:
         return LOCKED_REFUSAL_MESSAGE
+    if payload.get("lockScreenVisible") is not False:
+        return LOCK_STATE_UNAVAILABLE_MESSAGE
     return None
 
 
