@@ -106,14 +106,14 @@ try {
   await attach(pageId, 'phone');
   await checkConnections('floating');
   const floatingClear = await evaluate(`(() => {
-    const lang = document.querySelector('.floating-lang-badge')?.getBoundingClientRect();
-    const firstControl = document.querySelector('.phone-controls .icon-button')?.getBoundingClientRect();
-    if (!lang || !firstControl) return 'missing';
-    const overlapX = Math.min(lang.right, firstControl.right) - Math.max(lang.left, firstControl.left);
-    const overlapY = Math.min(lang.bottom, firstControl.bottom) - Math.max(lang.top, firstControl.top);
-    return overlapX > 0 && overlapY > 0 ? 'overlap' : 'ok';
+    const lang = document.querySelector('.phone-controls .controls-lang-btn')?.getBoundingClientRect();
+    const conn = document.querySelector('.phone-controls .controls-conn-btn')?.getBoundingClientRect();
+    const phone = document.querySelector('.phone-shell')?.getBoundingClientRect();
+    if (!lang || !conn || !phone) return 'missing';
+    const overlaps = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    return overlaps(lang, phone) || overlaps(conn, phone) ? 'overlap' : 'ok';
   })()`);
-  assert.equal(floatingClear, 'ok', 'Floating language badge must not overlap the controls rail');
+  assert.equal(floatingClear, 'ok', 'Floating language and connection controls must live in the rail without overlapping the phone');
   await screenshot('floating');
   assert(await evaluate("document.querySelector('.floating-app') !== null && document.querySelector('.control-drag') !== null"));
   await evaluate("window.mirros.action('mode','studio')");
