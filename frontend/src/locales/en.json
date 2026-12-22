@@ -86,7 +86,17 @@
     "ocrCopy": "Copy text (OCR)",
     "ocrCopied": "Text copied from screen.",
     "ocrUnavailable": "OCR unavailable (install tesseract or rapidocr).",
-    "ocrEmpty": "No text detected on screen."
+    "ocrEmpty": "No text detected on screen.",
+    "cleanFeed": "Clean feed",
+    "cleanFeedExit": "Exit clean feed",
+    "reconnect": "Reconnect",
+    "toggleIosKeyboard": "Toggle iOS keyboard",
+    "customizeDock": "Customize dock",
+    "dockReset": "Reset dock",
+    "keymapProfile": "Keymap profile",
+    "keymapNewProfile": "New profile",
+    "keymapDeleteProfile": "Delete profile",
+    "keymapBundleId": "Bundle ID (optional)"
   },
   "appTitle": "MirrOS · iPhone Mirroring & USB Control",
   "yourSystem": "your system",
