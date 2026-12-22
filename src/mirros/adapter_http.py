@@ -20,6 +20,18 @@ from mirros import (
 )
 from mirros.http_transport import PrefixedReader, _error as _http_error, _headers as _read_http_headers, read_payload
 
+async def _capture_png_screenshot(server) -> bytes:
+    """Capture a PNG screenshot of the iPhone display in memory via ScreenCaptureService."""
+    from pymobiledevice3.remote.core_device.screen_capture_service import ScreenCaptureService
+
+    async with ScreenCaptureService(server._rsd) as capture:
+        result = await asyncio.wait_for(capture.capture_screenshot(requested_format='png'), timeout=8.0)
+    image_bytes = result.get('image') if isinstance(result, dict) else result
+    if not isinstance(image_bytes, (bytes, bytearray)) or not image_bytes:
+        raise RuntimeError('Device returned an empty screenshot.')
+    return bytes(image_bytes)
+
+
 _ORIG_HANDLERS = {
     'press_button_indigo': adapter_hid.press_button_indigo,
     'release_input': adapter_hid.release_input,
@@ -52,6 +64,7 @@ _ORIG_HANDLERS = {
     'read_afc_file': mirros_files.read_afc_file,
     'write_afc_file': mirros_files.write_afc_file,
     'capture_screen_ocr': mirros_ocr.capture_screen_ocr,
+    '_capture_png_screenshot': _capture_png_screenshot,
 }
 
 
@@ -135,6 +148,7 @@ MIRROS_ROUTES = frozenset({
     (b'GET', b'/files/download'),
     (b'POST', b'/files/upload'),
     (b'POST', b'/ocr'),
+    (b'GET', b'/screenshot'),
 })
 
 
@@ -699,6 +713,23 @@ async def orientation_connection(server, reader, writer, original):
             record_diagnostic_error('ocr_failed')
             logging.getLogger(__name__).warning('Screen OCR failed: %s', error)
             write_json(writer, b'503 Service Unavailable', {'status': 'error', 'reason': 'ocr_failed', 'message': 'Could not run Screen OCR.'})
+    elif request == [b'GET', b'/screenshot']:
+        try:
+            png_data = await asyncio.wait_for(
+                _resolve(sys.modules[__name__], '_capture_png_screenshot')(server),
+                10,
+            )
+            if not isinstance(png_data, (bytes, bytearray)) or not png_data:
+                raise RuntimeError('Device returned an empty screenshot.')
+            png_bytes = bytes(png_data)
+            writer.write(
+                b'HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nCache-Control: no-store\r\nContent-Length: ' +
+                str(len(png_bytes)).encode() + b'\r\nConnection: close\r\n\r\n' + png_bytes
+            )
+        except Exception as error:
+            record_diagnostic_error('screenshot_failed')
+            logging.getLogger(__name__).warning('Failed to capture PNG screenshot: %s', type(error).__name__)
+            write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': 'Could not capture device screenshot.'})
     elif request == [b'GET', b'/diagnostics']:
         from mirros.diagnostics import collect_report
         from mirros.input_health import input_status

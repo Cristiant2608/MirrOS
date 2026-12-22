@@ -7,6 +7,7 @@ safety gate before any mutating or interactive automation tool.
 
 from __future__ import annotations
 
+import base64
 import json
 import math
 import os
@@ -16,6 +17,7 @@ import urllib.error
 import urllib.request
 
 from mirros import __version__
+from mirros.screen_dim import HID_KEY_RETURN, HID_MOD_LSHIFT, char_to_hid_usages
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "mirros"
@@ -36,6 +38,42 @@ SWIPE_DEFAULT_STEPS = 6
 PINCH_MIN_SCALE = 0.25
 PINCH_MAX_SCALE = 4.0
 CLIPBOARD_MAX_CHARS = 4000
+TYPE_TEXT_MAX_CHARS = 500
+
+_EXTRA_ASCII_HID_USAGES: dict[str, list[int]] = {
+    "\n": [HID_KEY_RETURN],
+    "\t": [0x2B],
+    "=": [0x2E],
+    "[": [0x2F],
+    "]": [0x30],
+    "\\": [0x31],
+    ";": [0x33],
+    "'": [0x34],
+    "`": [0x35],
+    ",": [0x36],
+    ".": [0x37],
+    "/": [0x38],
+    "!": [HID_MOD_LSHIFT, 0x1E],
+    "@": [HID_MOD_LSHIFT, 0x1F],
+    "#": [HID_MOD_LSHIFT, 0x20],
+    "$": [HID_MOD_LSHIFT, 0x21],
+    "%": [HID_MOD_LSHIFT, 0x22],
+    "^": [HID_MOD_LSHIFT, 0x23],
+    "&": [HID_MOD_LSHIFT, 0x24],
+    "*": [HID_MOD_LSHIFT, 0x25],
+    "(": [HID_MOD_LSHIFT, 0x26],
+    ")": [HID_MOD_LSHIFT, 0x27],
+    "+": [HID_MOD_LSHIFT, 0x2E],
+    "{": [HID_MOD_LSHIFT, 0x2F],
+    "}": [HID_MOD_LSHIFT, 0x30],
+    "|": [HID_MOD_LSHIFT, 0x31],
+    ":": [HID_MOD_LSHIFT, 0x33],
+    '"': [HID_MOD_LSHIFT, 0x34],
+    "~": [HID_MOD_LSHIFT, 0x35],
+    "<": [HID_MOD_LSHIFT, 0x36],
+    ">": [HID_MOD_LSHIFT, 0x37],
+    "?": [HID_MOD_LSHIFT, 0x38],
+}
 
 LOCK_GATED_TOOLS = frozenset({
     "mirros_launch_app",
@@ -46,6 +84,8 @@ LOCK_GATED_TOOLS = frozenset({
     "mirros_swipe",
     "mirros_pinch",
     "mirros_set_clipboard",
+    "mirros_screenshot",
+    "mirros_type_text",
 })
 
 # Standard JSON-RPC 2.0 error codes
@@ -259,6 +299,32 @@ TOOLS: tuple[dict[str, Any], ...] = (
             "additionalProperties": False,
         },
     },
+    {
+        "name": "mirros_screenshot",
+        "description": "Capture a PNG screenshot of the iPhone display and return it as a base64 image block (requires unlocked iPhone).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "mirros_type_text",
+        "description": "Type printable ASCII text (plus newline/tab) on the iPhone via USB HID keyboard events (requires unlocked iPhone).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": TYPE_TEXT_MAX_CHARS,
+                    "description": "Printable ASCII text (including newline and tab) to type (1 to 500 characters).",
+                },
+            },
+            "required": ["text"],
+            "additionalProperties": False,
+        },
+    },
 )
 
 _TOOL_NAMES = frozenset(tool["name"] for tool in TOOLS)
@@ -292,7 +358,7 @@ def default_http_call(
     timeout: float = 10.0,
 ) -> tuple[int, Any]:
     """Perform an HTTP request against the local MirrOS server using stdlib urllib."""
-    headers: dict[str, str] = {"Accept": "application/json"}
+    headers: dict[str, str] = {"Accept": "application/json, image/png;q=0.9"}
     cookie = _build_cookie_header()
     if cookie:
         headers["Cookie"] = cookie
@@ -305,7 +371,11 @@ def default_http_call(
     req = urllib.request.Request(url, data=data, headers=headers, method=method.upper())
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return int(resp.status), _decode_response_body(resp.read())
+            raw = resp.read()
+            content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            if content_type == "image/png":
+                return int(resp.status), raw
+            return int(resp.status), _decode_response_body(raw)
     except urllib.error.HTTPError as err:
         raw = err.read() if err.fp is not None else b""
         return int(err.code), _decode_response_body(raw)
@@ -349,6 +419,15 @@ def _is_unit_coord(value: Any) -> bool:
 
 def _norm_to_hid(value: float) -> int:
     return max(0, min(HID_MAX_COORD, round(float(value) * HID_MAX_COORD)))
+
+
+def _char_to_hid_usages(ch: str) -> list[int] | None:
+    """Map printable ASCII characters plus newline and tab to USB HID keyboard usages."""
+    usages = char_to_hid_usages(ch)
+    if usages is not None:
+        return usages
+    extra = _EXTRA_ASCII_HID_USAGES.get(ch)
+    return list(extra) if extra is not None else None
 
 
 def _check_lock_state_gate(base_url: str, http_call: HttpCallFn) -> str | None:
@@ -551,6 +630,47 @@ def _execute_tool(
             )
         return _tool_result({"status": "ok", "length": len(text), "result": payload})
 
+    if name == "mirros_screenshot":
+        status, payload = http_call("GET", f"{base}/screenshot", None)
+        if status >= 400:
+            return _tool_result(
+                {"status": "error", "http_status": status, "detail": payload},
+                is_error=True,
+            )
+        if not isinstance(payload, (bytes, bytearray)) or not payload:
+            return _tool_result(
+                {"status": "error", "message": "Empty or non-binary screenshot response."},
+                is_error=True,
+            )
+        encoded = base64.b64encode(bytes(payload)).decode("ascii")
+        return {
+            "content": [{"type": "image", "data": encoded, "mimeType": "image/png"}],
+            "isError": False,
+        }
+
+    if name == "mirros_type_text":
+        text = arguments["text"]
+        for ch in text:
+            usages = _char_to_hid_usages(ch)
+            assert usages is not None
+            status, payload = http_call("POST", f"{base}/key", {"usages": usages})
+            if status >= 400:
+                try:
+                    http_call("POST", f"{base}/key", {"usages": []})
+                except Exception:
+                    pass
+                return _tool_result(
+                    {"status": "error", "http_status": status, "detail": payload},
+                    is_error=True,
+                )
+            status, payload = http_call("POST", f"{base}/key", {"usages": []})
+            if status >= 400:
+                return _tool_result(
+                    {"status": "error", "http_status": status, "detail": payload},
+                    is_error=True,
+                )
+        return _tool_result({"status": "ok", "length": len(text), "keys_sent": len(text)})
+
     return _tool_result(f"Unknown tool: {name}", is_error=True)
 
 
@@ -614,6 +734,15 @@ def _validate_tool_arguments(name: str, arguments: dict[str, Any]) -> str | None
         text = arguments.get("text")
         if not isinstance(text, str) or not (1 <= len(text) <= CLIPBOARD_MAX_CHARS):
             return f"Invalid 'text': expected a string between 1 and {CLIPBOARD_MAX_CHARS} characters."
+        return None
+
+    if name == "mirros_type_text":
+        text = arguments.get("text")
+        if not isinstance(text, str) or not (1 <= len(text) <= TYPE_TEXT_MAX_CHARS):
+            return f"Invalid 'text': expected a string between 1 and {TYPE_TEXT_MAX_CHARS} characters."
+        for ch in text:
+            if _char_to_hid_usages(ch) is None:
+                return "Invalid 'text': only printable ASCII characters, newline, and tab are supported."
         return None
 
     return None
