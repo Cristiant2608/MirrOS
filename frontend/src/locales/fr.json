@@ -86,7 +86,17 @@
     "ocrCopy": "Copier le texte (OCR)",
     "ocrCopied": "Texte copié depuis l’écran.",
     "ocrUnavailable": "OCR indisponible (installez tesseract ou rapidocr).",
-    "ocrEmpty": "Aucun texte détecté à l’écran."
+    "ocrEmpty": "Aucun texte détecté à l’écran.",
+    "cleanFeed": "Vue épurée",
+    "cleanFeedExit": "Quitter la vue épurée",
+    "reconnect": "Reconnecter",
+    "toggleIosKeyboard": "Afficher/masquer le clavier iOS",
+    "customizeDock": "Personnaliser le dock",
+    "dockReset": "Réinitialiser le dock",
+    "keymapProfile": "Profil de touches",
+    "keymapNewProfile": "Nouveau profil",
+    "keymapDeleteProfile": "Supprimer le profil",
+    "keymapBundleId": "Bundle ID (facultatif)"
   },
   "appTitle": "MirrOS · Recopie iPhone et contrôle USB",
   "yourSystem": "votre système",
