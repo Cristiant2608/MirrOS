@@ -167,14 +167,13 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
     try {
       draw(frame);
       const renderedAt = nowMs();
-      if (enqueuedAt != null) recordLatency(renderedAt - enqueuedAt);
-      if (isMinimized()) {
-        lastRenderedAt = null;
-      } else {
-        if (lastRenderedAt !== null && renderedAt - lastRenderedAt > STALL_THRESHOLD_MS) {
-          stalls250ms++;
-        }
-        lastRenderedAt = renderedAt;
+      const frameLatency = enqueuedAt != null ? Math.max(0, renderedAt - enqueuedAt) : null;
+      if (frameLatency != null) recordLatency(frameLatency);
+      // iOS CoreDevice HEVC is event-driven (VFR): idle gaps between static
+      // screen updates are normal and must not be counted as connection stalls.
+      // Only count actual decode-to-render stalls (> 250ms) while active.
+      if (!isMinimized() && frameLatency != null && frameLatency > STALL_THRESHOLD_MS) {
+        stalls250ms++;
       }
       errors = 0;
       frames++; onFrame(frames);
