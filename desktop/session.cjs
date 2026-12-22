@@ -241,8 +241,14 @@ function createSession({workerArgs, publish, getState, writeLog, getDevicePrefs 
     if (lost) {
       // Reconnect only the same phone and transport. A new transport needs a decision.
       const {device} = lost;
-      const candidate = devices.find(item => item.udid === device.udid);
-      switch (recoveryAction(lost, candidate, prefs(device), now() < reconnectAfter)) {
+      const waiting = now() < reconnectAfter;
+      const samePhone = devices.filter(item => item.udid === device.udid);
+      const sameTransport = samePhone.find(item => item.connection === device.connection);
+      const altTransport = samePhone.find(item => item.connection !== device.connection);
+      const candidate = (device.connection === 'Wi-Fi' && waiting && altTransport)
+        ? altTransport
+        : (sameTransport || altTransport);
+      switch (recoveryAction(lost, candidate, prefs(device), waiting)) {
         case 'wait': return publish({devices});
         case 'switch': return start(candidate, {skipDim:true});
         case 'disconnect': return disconnect();

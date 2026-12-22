@@ -20,13 +20,26 @@ export function wheelPath(point, delta, sensitivity = 1, viewSize = 650, horizon
   return horizontal ? {start: {x: first, y: fixed}, end: {x: last, y: fixed}} : {start: {x: fixed, y: first}, end: {x: fixed, y: last}};
 }
 const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
-export function createInput(send, onError = () => {}, {getSize = () => ({width: 300, height: 650})} = {}) {
+export function createInput(send, onError = () => {}, {
+  getSize = () => ({width: 300, height: 650}),
+  targetDocument = typeof document !== 'undefined' ? document : null,
+  targetWindow = typeof window !== 'undefined' ? window : null,
+} = {}) {
   let chain = Promise.resolve(), active = null, scheduled = null, disposed = false;
   let wheelDelta = 0, wheelPoint = {x: 32768, y: 32768}, wheelTimer = null, wheelBusy = false, wheelSize = 650, sensitivity = 1, horizontal = false, gestureToken = 0;
   const enqueue = task => { chain = chain.then(task).catch(onError); return chain; };
   const contact = point => disposed ? Promise.resolve() : send('/touch', {type: 'contact', x: point.x, y: point.y});
   const lift = point => send('/touch', {type: 'release', x: point.x, y: point.y});
   const distance = (session, point) => Math.hypot((point.x - session.start.x) / 65535 * session.size.width, (point.y - session.start.y) / 65535 * session.size.height);
+  const abortSessionOnTransportError = async session => {
+    if (active !== session) return;
+    if (scheduled != null) { cancelAnimationFrame(scheduled); scheduled = null; }
+    session.cancelled = true;
+    session.pending = null;
+    session.samples.length = 0;
+    active = null;
+    try { await lift(session.dragged ? session.last : session.start); } catch {}
+  };
   function flushMove(session = active) {
     scheduled = null;
     if (!session?.pending) return;
@@ -52,6 +65,9 @@ export function createInput(send, onError = () => {}, {getSize = () => ({width: 
             await contact(point);
           }
         }
+      } catch (error) {
+        await abortSessionOnTransportError(session);
+        throw error;
       } finally {
         session.moveQueued = false;
       }
@@ -106,6 +122,23 @@ export function createInput(send, onError = () => {}, {getSize = () => ({width: 
       }
     } finally { wheelBusy = false; }
   }
+  function cancelActive() {
+    ++gestureToken;
+    wheelDelta = 0;
+    clearTimeout(wheelTimer);
+    wheelTimer = null;
+    return release(null);
+  }
+  const onVisibilityChange = () => {
+    if (targetDocument?.hidden || targetDocument?.visibilityState === 'hidden') {
+      cancelActive();
+    }
+  };
+  const onWindowLoss = () => { cancelActive(); };
+  targetDocument?.addEventListener?.('visibilitychange', onVisibilityChange);
+  targetWindow?.addEventListener?.('blur', onWindowLoss);
+  targetWindow?.addEventListener?.('pagehide', onWindowLoss);
+  targetWindow?.addEventListener?.('offline', onWindowLoss);
   return {
     down(id, point) {
       if (disposed || !point) return false;
@@ -115,7 +148,15 @@ export function createInput(send, onError = () => {}, {getSize = () => ({width: 
       const now = performance.now();
       const session = {id, start: point, last: point, pending: null, samples: [], pendingAt: 0, lastSampleAt: now, moveQueued: false, dragged: false, sentAt: 0, startedAt: now, size: getSize()};
       active = session;
-      enqueue(async () => { await contact(point); session.sentAt = performance.now(); });
+      enqueue(async () => {
+        try {
+          await contact(point);
+          session.sentAt = performance.now();
+        } catch (error) {
+          await abortSessionOnTransportError(session);
+          throw error;
+        }
+      });
       return true;
     },
     move(id, point) {
@@ -154,8 +195,16 @@ export function createInput(send, onError = () => {}, {getSize = () => ({width: 
       return chain;
     },
     enqueueAction: task => enqueue(task),
+    cancel: cancelActive,
     idle: () => chain,
-    dispose() { disposed = true; ++gestureToken; clearTimeout(wheelTimer); release(null); },
+    dispose() {
+      disposed = true;
+      targetDocument?.removeEventListener?.('visibilitychange', onVisibilityChange);
+      targetWindow?.removeEventListener?.('blur', onWindowLoss);
+      targetWindow?.removeEventListener?.('pagehide', onWindowLoss);
+      targetWindow?.removeEventListener?.('offline', onWindowLoss);
+      cancelActive();
+    },
   };
 }
 

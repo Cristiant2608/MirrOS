@@ -57,3 +57,22 @@ export function controlQuality(initial, current) {
   if (!Number.isFinite(latency)) return 'unmeasured';
   return latency < 80 ? 'fast' : latency < 180 ? 'moderate' : 'slow';
 }
+
+export function connectionQuality({latency = null, failures = 0, stalls250ms = 0, transport = 'USB'} = {}) {
+  const wireless = String(transport || 'USB').toLowerCase().includes('wi');
+  let score = 100;
+  if (Number.isFinite(latency) && latency >= 0) {
+    const baseline = wireless ? 35 : 15;
+    const span = wireless ? 265 : 185;
+    if (latency > baseline) {
+      score -= Math.min(65, ((latency - baseline) / span) * 65);
+    }
+  }
+  const safeFailures = Number.isFinite(failures) ? Math.max(0, failures) : 0;
+  const safeStalls = Number.isFinite(stalls250ms) ? Math.max(0, stalls250ms) : 0;
+  score -= Math.min(60, safeFailures * 20);
+  score -= Math.min(45, safeStalls * 10);
+  const clamped = Math.max(0, Math.min(100, Math.round(score)));
+  const tier = clamped >= 85 ? 'excellent' : clamped >= 65 ? 'good' : clamped >= 40 ? 'fair' : 'poor';
+  return {tier, score: clamped};
+}

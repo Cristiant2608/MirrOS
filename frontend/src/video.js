@@ -69,6 +69,11 @@ export function detectContentCrop(frame, fw, fh, scratch) {
   return {srcW: fw, srcH: fh};
 }
 const CROP_RECHECK_MS = 750;
+const LATENCY_SAMPLE_CAPACITY = 60;
+const STALL_THRESHOLD_MS = 250;
+const STALE_QUEUE_WIFI_MS = 250;
+const STALE_QUEUE_USB_MS = 500;
+const PLI_COOLDOWN_MS = 800;
 export function decodeYuvFramePacket(packet, VideoFrameCtor = globalThis.VideoFrame) {
   if (!(packet instanceof Uint8Array) || packet.byteLength < 12 || typeof VideoFrameCtor !== 'function') return null;
   const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
@@ -87,12 +92,33 @@ export function decodeYuvFramePacket(packet, VideoFrameCtor = globalThis.VideoFr
     timestamp: timestampUs,
   });
 }
-export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation = () => {}, onMode = () => {}, quality = 'balanced', forceSoftware = false, wireless = false, isMinimized = () => false}) {
+export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation = () => {}, onMode = () => {}, onMetrics = null, quality = 'balanced', forceSoftware = false, wireless = false, isMinimized = () => false}) {
   const abort = new AbortController();
-  let decoder, pending, lastFrame, raf, renderTimer = null, disposed = false, frames = 0, errors = 0, software = forceSoftware, yuvAvailable = true, orientation = 'portrait', rotation = 0, manualAngle = null, lockW = 0, lockH = 0;
+  let decoder, pending, pendingEnqueuedAt = null, lastFrame, raf, renderTimer = null, disposed = false, frames = 0, errors = 0, software = forceSoftware, yuvAvailable = true, orientation = 'portrait', rotation = 0, manualAngle = null, lockW = 0, lockH = 0;
   let cropCache = {fw: 0, fh: 0, srcW: 0, srcH: 0, checkedAt: -Infinity};
   const cropScratch = {canvas: null, ctx: null};
+  const latencySamples = new Array(LATENCY_SAMPLE_CAPACITY);
+  let latencyCount = 0, latencyCursor = 0, stalls250ms = 0, droppedFrames = 0, lastRenderedAt = null;
+  const decodeSubmittedAt = new Map();
+  let queueNonEmptySince = null;
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const recordLatency = ms => {
+    latencySamples[latencyCursor] = Math.max(0, ms);
+    latencyCursor = (latencyCursor + 1) % LATENCY_SAMPLE_CAPACITY;
+    if (latencyCount < LATENCY_SAMPLE_CAPACITY) latencyCount++;
+  };
+  const getMetrics = () => {
+    let p95LatencyMs = null;
+    if (latencyCount > 0) {
+      const sorted = latencySamples.slice(0, latencyCount).sort((a, b) => a - b);
+      const idx = Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1);
+      p95LatencyMs = Math.round(sorted[idx]);
+    }
+    return {p95LatencyMs, stalls250ms, droppedFrames};
+  };
+  const emitMetrics = () => {
+    if (typeof onMetrics === 'function') onMetrics(getMetrics());
+  };
   const context = canvas.getContext('2d', {alpha: false});
   const draw = frame => {
     const fw = frame.displayWidth, fh = frame.displayHeight;
@@ -136,19 +162,45 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
     }
     if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
     const frame = pending; pending = null;
+    const enqueuedAt = pendingEnqueuedAt; pendingEnqueuedAt = null;
     if (!frame || disposed) { frame?.close(); return; }
     try {
       draw(frame);
+      const renderedAt = nowMs();
+      if (enqueuedAt != null) recordLatency(renderedAt - enqueuedAt);
+      if (isMinimized()) {
+        lastRenderedAt = null;
+      } else {
+        if (lastRenderedAt !== null && renderedAt - lastRenderedAt > STALL_THRESHOLD_MS) {
+          stalls250ms++;
+        }
+        lastRenderedAt = renderedAt;
+      }
       errors = 0;
       frames++; onFrame(frames);
+      emitMetrics();
     } finally { lastFrame?.close(); lastFrame = frame; }
   };
   // HEVC deltas depend on earlier frames. Keep decoding, but coalesce
   // canvas work while hidden and flush the most recent image on restore.
-  const output = frame => {
+  const output = (frame, submittedAt = null) => {
     if (disposed) { frame.close(); return; }
-    pending?.close();
+    const now = nowMs();
+    let enqueuedAt = submittedAt;
+    if (enqueuedAt == null && frame?.timestamp != null && decodeSubmittedAt.has(frame.timestamp)) {
+      enqueuedAt = decodeSubmittedAt.get(frame.timestamp);
+      for (const ts of decodeSubmittedAt.keys()) {
+        decodeSubmittedAt.delete(ts);
+        if (ts === frame.timestamp) break;
+      }
+    }
+    if (!decoder || decoder.decodeQueueSize === 0) queueNonEmptySince = null;
+    if (pending) {
+      droppedFrames++;
+      pending.close();
+    }
     pending = frame;
+    pendingEnqueuedAt = enqueuedAt ?? now;
     if (isMinimized()) {
       if (!raf && !renderTimer) renderTimer = setTimeout(render, 500);
       return;
@@ -191,6 +243,7 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
             // when a congested connection delivers a burst in a single read.
             const batch = packets.push(value);
             for (const packet of wireless || isMinimized() ? latestPacket(batch) : batch) {
+              const packetAt = nowMs();
               if (usingYuv) {
                 let frame;
                 try {
@@ -199,10 +252,10 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
                   yuvAvailable = false;
                   throw new Error('Cambiando a video compatible…');
                 }
-                if (frame) output(frame);
+                if (frame) output(frame, packetAt);
               } else {
                 const bitmap = await createImageBitmap(new Blob([packet], {type:'image/jpeg'}));
-                output({bitmap,displayWidth:bitmap.width,displayHeight:bitmap.height,close:()=>bitmap.close()});
+                output({bitmap,displayWidth:bitmap.width,displayHeight:bitmap.height,close:()=>bitmap.close()}, packetAt);
               }
             }
           }
@@ -236,8 +289,10 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
             const type = packet[0], data = packet.subarray(1);
             if (type === 0 || type === 2) {
               key = true;
+              queueNonEmptySince = null;
               if (type === 2 || decoder.state === 'closed') {
                 try { decoder.close(); } catch {}
+                decodeSubmittedAt.clear();
                 cropCache.checkedAt = -Infinity;
                 // A restart/rotation can change the SPS; use its new dimensions.
                 try {
@@ -250,8 +305,8 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
             }
             if (errors >= 2) { software = true; throw new Error('Cambiando a video compatible…'); }
             if (!key) {
-              const now = performance.now();
-              if (now - lastPliAt > 800) {
+              const now = nowMs();
+              if (now - lastPliAt > PLI_COOLDOWN_MS) {
                 lastPliAt = now;
                 fetch('/pli', {method: 'POST'}).catch(() => {});
               }
@@ -260,15 +315,32 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
             if (decoder.state !== 'configured') continue;
             // Recover at a keyframe rather than carrying half a second of
             // decoder backlog through every subsequent gesture over Wi-Fi.
+            const now = nowMs();
+            const queueSize = decoder.decodeQueueSize || 0;
+            if (queueSize > 0) {
+              if (queueNonEmptySince === null) queueNonEmptySince = now;
+            } else {
+              queueNonEmptySince = null;
+            }
+            const oldestQueuedAt = decodeSubmittedAt.size > 0
+              ? decodeSubmittedAt.values().next().value
+              : queueNonEmptySince;
+            const queueAgeMs = queueSize > 0 && oldestQueuedAt != null ? now - oldestQueuedAt : 0;
             const queueLimit = !wireless ? 32 : quality === 'economy' ? 8 : quality === 'detail' ? 24 : 16;
-            if (decoder.decodeQueueSize > queueLimit && type === 1) {
-              const now = performance.now();
-              if (now - lastPliAt > 800) {
+            const staleThresholdMs = wireless ? STALE_QUEUE_WIFI_MS : STALE_QUEUE_USB_MS;
+            if (type === 1 && (queueSize > queueLimit || (queueSize > 0 && queueAgeMs > staleThresholdMs))) {
+              if (now - lastPliAt > PLI_COOLDOWN_MS) {
                 lastPliAt = now;
                 fetch('/pli', {method: 'POST'}).catch(() => {});
               }
+              droppedFrames++;
+              emitMetrics();
               key = false;
               continue;
+            }
+            decodeSubmittedAt.set(timestamp, now);
+            if (decodeSubmittedAt.size > 120) {
+              decodeSubmittedAt.delete(decodeSubmittedAt.keys().next().value);
             }
             decoder.decode(new EncodedVideoChunk({type: type === 0 || type === 2 ? 'key' : 'delta', timestamp, data}));
             timestamp += 16666;
@@ -277,6 +349,9 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
       } catch (error) {
         if (!disposed) onStatus(error.message || 'Recuperando la conexión…');
       } finally {
+        lastRenderedAt = null;
+        decodeSubmittedAt.clear();
+        queueNonEmptySince = null;
         try { await reader?.cancel(); } catch {}
         try { reader?.releaseLock(); } catch {}
         try { decoder?.close(); } catch {}
@@ -285,8 +360,9 @@ export function startVideo(canvas, {onFrame, onStatus, onDimensions, onRotation 
     }
   }
   run();
-  const stop = () => { if (disposed) return; disposed = true; abort.abort(); if (raf) cancelAnimationFrame(raf); if (renderTimer) clearTimeout(renderTimer); pending?.close(); pending = null; lastFrame?.close(); lastFrame = null; try { decoder?.close(); } catch {} };
+  const stop = () => { if (disposed) return; disposed = true; abort.abort(); if (raf) cancelAnimationFrame(raf); if (renderTimer) clearTimeout(renderTimer); pending?.close(); pending = null; pendingEnqueuedAt = null; lastFrame?.close(); lastFrame = null; decodeSubmittedAt.clear(); queueNonEmptySince = null; try { decoder?.close(); } catch {} };
   stop.flushPending = () => { if (!disposed && pending) render(); };
+  stop.getMetrics = () => getMetrics();
   stop.setOrientation = value => { manualAngle = null; orientation = value; cropCache.checkedAt = -Infinity; if (lastFrame && !disposed) draw(lastFrame); };
   stop.rotateView = () => { manualAngle = (rotation + 90) % 360; cropCache.checkedAt = -Infinity; if (lastFrame && !disposed) draw(lastFrame); };
   return stop;

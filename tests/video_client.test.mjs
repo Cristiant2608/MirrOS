@@ -381,3 +381,285 @@ test('Wi-Fi renders only newest complete software frame after restore and releas
     Object.assign(globalThis, original);
   }
 });
+
+test('tracks P95 decode-to-render latency in a bounded 60-frame window and counts active stalls > 250ms', async () => {
+  const original = {
+    fetch: globalThis.fetch,
+    VideoDecoder: globalThis.VideoDecoder,
+    EncodedVideoChunk: globalThis.EncodedVideoChunk,
+    performance: globalThis.performance,
+    requestAnimationFrame: globalThis.requestAnimationFrame,
+    cancelAnimationFrame: globalThis.cancelAnimationFrame,
+  };
+  let now = 1000;
+  const mockPerf = Object.create(performance);
+  mockPerf.now = () => now;
+  globalThis.performance = mockPerf;
+
+  let rafCb = null;
+  globalThis.requestAnimationFrame = cb => { rafCb = cb; return 1; };
+  globalThis.cancelAnimationFrame = () => { rafCb = null; };
+
+  let decoderInstance = null;
+  class MockDecoder {
+    static async isConfigSupported() { return {supported: true}; }
+    constructor(init) {
+      this.init = init;
+      this.state = 'unconfigured';
+      this.decodeQueueSize = 0;
+      decoderInstance = this;
+    }
+    configure() { this.state = 'configured'; }
+    decode(chunk) {
+      // Emit a decoded frame with the same timestamp for latency tracking.
+      this.init.output({
+        displayWidth: 16,
+        displayHeight: 16,
+        timestamp: chunk.timestamp,
+        close() {},
+      });
+    }
+    close() { this.state = 'closed'; }
+  }
+  globalThis.VideoDecoder = MockDecoder;
+  globalThis.EncodedVideoChunk = class {
+    constructor(init) { Object.assign(this, init); }
+  };
+
+  let nextPacket = null;
+  let releaseRead = null;
+  const pushPacket = packet => new Promise(resolve => {
+    nextPacket = packet;
+    if (releaseRead) {
+      const fn = releaseRead;
+      releaseRead = null;
+      fn();
+    }
+    resolve();
+  });
+  let streamEnded = false;
+
+  globalThis.fetch = async url => {
+    if (url === '/codec') return {ok: true, json: async () => ({codec: 'hev1.1.6.L150.B0', description: 'AA=='})};
+    if (url === '/stream.bin') {
+      return {
+        ok: true,
+        body: {
+          getReader: () => ({
+            read: async () => {
+              while (!nextPacket && !streamEnded) {
+                await new Promise(r => { releaseRead = r; });
+              }
+              if (streamEnded) return {done: true};
+              const value = nextPacket;
+              nextPacket = null;
+              return {done: false, value};
+            },
+            cancel: async () => { streamEnded = true; releaseRead?.(); },
+            releaseLock: () => {},
+          }),
+        },
+      };
+    }
+    return {ok: false};
+  };
+
+  let minimized = false;
+  const metricsHistory = [];
+  const canvas = {
+    getContext: () => ({setTransform: () => {}, translate: () => {}, rotate: () => {}, drawImage: () => {}}),
+    width: 0,
+    height: 0,
+  };
+  let stop;
+  try {
+    stop = startVideo(canvas, {
+      onFrame: () => {},
+      onStatus: () => {},
+      onDimensions: () => {},
+      onMetrics: m => metricsHistory.push(m),
+      isMinimized: () => minimized,
+    });
+    for (let i = 0; i < 20 && !decoderInstance; i++) await tick();
+    assert.ok(decoderInstance, 'decoder should be initialized');
+
+    // Initial snapshot before any frame renders.
+    assert.deepEqual(stop.getMetrics(), {p95LatencyMs: null, stalls250ms: 0, droppedFrames: 0});
+
+    // Frame 1 (keyframe): decode-to-render latency = 20ms.
+    await pushPacket(Uint8Array.from([0, 0, 0, 2, 0, 0xAA]));
+    for (let i = 0; i < 20 && !rafCb; i++) await tick();
+    now += 20;
+    rafCb();
+
+    // Frame 2: rendered 300ms after frame 1 -> triggers 1 active stall (> 250ms), latency = 50ms.
+    now += 250;
+    await pushPacket(Uint8Array.from([0, 0, 0, 2, 1, 0xBB]));
+    for (let i = 0; i < 20 && !rafCb; i++) await tick();
+    now += 50;
+    rafCb();
+
+    assert.equal(stop.getMetrics().stalls250ms, 1);
+    assert.equal(stop.getMetrics().p95LatencyMs, 50);
+
+    // Frame 3 while minimized after 600ms gap -> must NOT count as an active stall.
+    minimized = true;
+    now += 600;
+    await pushPacket(Uint8Array.from([0, 0, 0, 2, 1, 0xCC]));
+    for (let i = 0; i < 20; i++) await tick();
+    stop.flushPending();
+    assert.equal(stop.getMetrics().stalls250ms, 1);
+    minimized = false;
+
+    // Push 65 fast frames (latency 10ms each) to verify ring buffer evicts old 50ms outlier.
+    for (let n = 0; n < 65; n++) {
+      now += 16;
+      await pushPacket(Uint8Array.from([0, 0, 0, 2, 1, 0xDD]));
+      for (let i = 0; i < 20 && !rafCb; i++) await tick();
+      now += 10;
+      rafCb();
+    }
+    const finalMetrics = stop.getMetrics();
+    assert.equal(finalMetrics.p95LatencyMs, 10, 'old 50ms sample should be evicted from 60-frame ring buffer');
+    assert.equal(finalMetrics.stalls250ms, 1);
+    assert.equal(finalMetrics.droppedFrames, 0);
+    assert.ok(metricsHistory.length >= 65);
+    assert.deepEqual(metricsHistory.at(-1), finalMetrics);
+  } finally {
+    streamEnded = true;
+    releaseRead?.();
+    stop?.();
+    Object.assign(globalThis, original);
+  }
+});
+
+test('requests PLI with 800ms cooldown when Wi-Fi decode queue stays stale > 250ms even below queueLimit', async () => {
+  const original = {
+    fetch: globalThis.fetch,
+    VideoDecoder: globalThis.VideoDecoder,
+    EncodedVideoChunk: globalThis.EncodedVideoChunk,
+    performance: globalThis.performance,
+  };
+  let now = 1000;
+  const mockPerf = Object.create(performance);
+  mockPerf.now = () => now;
+  globalThis.performance = mockPerf;
+
+  const decoded = [];
+  const pliCalls = [];
+  let decoderInstance = null;
+  class MockDecoder {
+    static async isConfigSupported() { return {supported: true}; }
+    constructor(init) {
+      this.init = init;
+      this.state = 'unconfigured';
+      this.decodeQueueSize = 0;
+      decoderInstance = this;
+    }
+    configure() { this.state = 'configured'; }
+    decode(chunk) {
+      decoded.push(chunk);
+      this.decodeQueueSize++;
+    }
+    close() { this.state = 'closed'; }
+  }
+  globalThis.VideoDecoder = MockDecoder;
+  globalThis.EncodedVideoChunk = class {
+    constructor(init) { Object.assign(this, init); }
+  };
+
+  let nextPacket = null;
+  let releaseRead = null;
+  let streamEnded = false;
+  const sendPacket = packet => {
+    nextPacket = packet;
+    if (releaseRead) {
+      const fn = releaseRead;
+      releaseRead = null;
+      fn();
+    }
+  };
+
+  globalThis.fetch = async (url, opts) => {
+    if (url === '/codec') return {ok: true, json: async () => ({codec: 'hev1.1.6.L150.B0', description: 'AA=='})};
+    if (url === '/stream.bin') {
+      return {
+        ok: true,
+        body: {
+          getReader: () => ({
+            read: async () => {
+              while (!nextPacket && !streamEnded) {
+                await new Promise(r => { releaseRead = r; });
+              }
+              if (streamEnded) return {done: true};
+              const value = nextPacket;
+              nextPacket = null;
+              return {done: false, value};
+            },
+            cancel: async () => { streamEnded = true; releaseRead?.(); },
+            releaseLock: () => {},
+          }),
+        },
+      };
+    }
+    if (url === '/pli') {
+      pliCalls.push({at: now, opts});
+      return {ok: true};
+    }
+    return {ok: false};
+  };
+
+  const canvas = {
+    getContext: () => ({setTransform: () => {}, translate: () => {}, rotate: () => {}, drawImage: () => {}}),
+    width: 0,
+    height: 0,
+  };
+  let stop;
+  try {
+    stop = startVideo(canvas, {
+      wireless: true,
+      quality: 'balanced',
+      onFrame: () => {},
+      onStatus: () => {},
+      onDimensions: () => {},
+    });
+    for (let i = 0; i < 20 && !decoderInstance; i++) await tick();
+
+    // Keyframe arrives at t=1000; decodeQueueSize becomes 1 (well below queueLimit=16).
+    sendPacket(Uint8Array.from([0, 0, 0, 2, 0, 0xAA]));
+    for (let i = 0; i < 20 && decoded.length < 1; i++) await tick();
+    assert.equal(decoded.length, 1);
+
+    // Delta at t=1100 (queue age 100ms <= 250ms) -> should still decode normally.
+    now = 1100;
+    sendPacket(Uint8Array.from([0, 0, 0, 2, 1, 0xBB]));
+    for (let i = 0; i < 20 && decoded.length < 2; i++) await tick();
+    assert.equal(decoded.length, 2);
+    assert.equal(pliCalls.length, 0);
+
+    // Delta at t=1300 (oldest queued frame at t=1000 => 300ms > 250ms) -> triggers PLI & drops frame.
+    now = 1300;
+    sendPacket(Uint8Array.from([0, 0, 0, 2, 1, 0xCC]));
+    for (let i = 0; i < 20 && pliCalls.length < 1; i++) await tick();
+    assert.equal(decoded.length, 2, 'stale delta must not be decoded');
+    assert.equal(pliCalls.length, 1);
+    assert.equal(stop.getMetrics().droppedFrames, 1);
+
+    // Another delta at t=1600 (only 300ms since last PLI) -> must respect 800ms cooldown.
+    now = 1600;
+    sendPacket(Uint8Array.from([0, 0, 0, 2, 1, 0xDD]));
+    for (let i = 0; i < 10; i++) await tick();
+    assert.equal(pliCalls.length, 1);
+
+    // Another delta at t=2200 (> 800ms since last PLI) -> retries PLI.
+    now = 2200;
+    sendPacket(Uint8Array.from([0, 0, 0, 2, 1, 0xEE]));
+    for (let i = 0; i < 20 && pliCalls.length < 2; i++) await tick();
+    assert.equal(pliCalls.length, 2);
+  } finally {
+    streamEnded = true;
+    releaseRead?.();
+    stop?.();
+    Object.assign(globalThis, original);
+  }
+});
