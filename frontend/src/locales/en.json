@@ -45,7 +45,21 @@
     "dimPromptGuideToggle": "Optional: extra OLED dim with iOS Shortcuts",
     "dimPromptGuideStep1": "1. Open Apple Shortcuts and create \"MirrOS Dim\": Set Brightness → 0% + Set White Point → On.",
     "dimPromptGuideStep2": "2. Create \"MirrOS Restore\": Set White Point → Off + Set Brightness → your usual level.",
-    "dimPromptGuideNote": "Without shortcuts, MirrOS still dims and restores brightness silently via HID."
+    "dimPromptGuideNote": "Without shortcuts, MirrOS still dims and restores brightness silently via HID.",
+    "recommended": "Recommended",
+    "p95Latency": "Video p95",
+    "stalls": "Stalls (>250 ms)",
+    "droppedFrames": "Dropped frames",
+    "runDoctor": "Run Doctor"
+  },
+  "shell": {
+    "moreActions": "More actions",
+    "scrollSpeed": "Scroll speed",
+    "homeBarHint": "Click to go Home · Right-click for App Switcher",
+    "qualityExcellent": "Excellent",
+    "qualityGood": "Good",
+    "qualityFair": "Fair",
+    "qualityPoor": "Poor"
   },
   "appTitle": "MirrOS · iPhone Mirroring & USB Control",
   "yourSystem": "your system",
@@ -449,6 +463,11 @@
     "diagnosticsGroup": "Diagnostics",
     "exportDiagnostics": "Export redacted diagnostics",
     "openLogs": "Open connection log",
-    "diagnosticsNote": "Exported JSON includes software versions and USB availability without UDIDs, device names, or clipboard contents."
+    "diagnosticsNote": "Exported JSON includes software versions and USB availability without UDIDs, device names, or clipboard contents.",
+    "doctorTitle": "System Doctor",
+    "doctorRunning": "Running checks…",
+    "doctorRerun": "Re-run Checks",
+    "copyFix": "Copy fix",
+    "copied": "Copied"
   }
 }

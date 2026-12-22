@@ -128,6 +128,18 @@ test('required new UX keys exist in all 5 locales', () => {
     assert.equal(typeof loc.inspector.restoreShortcutLabel, 'string');
     assert.equal(typeof loc.inspector.saveShortcutsBtn, 'string');
     assert.equal(typeof loc.preview.dropHint, 'string');
+    for (const key of ['moreActions', 'scrollSpeed', 'homeBarHint', 'qualityExcellent', 'qualityGood', 'qualityFair', 'qualityPoor']) {
+      assert.equal(typeof loc.shell[key], 'string', `Missing shell.${key} in locales/${code}.json`);
+      assert.ok(loc.shell[key].length > 0, `Empty shell.${key} in locales/${code}.json`);
+    }
+    for (const key of ['recommended', 'p95Latency', 'stalls', 'droppedFrames', 'runDoctor']) {
+      assert.equal(typeof loc.connections[key], 'string', `Missing connections.${key} in locales/${code}.json`);
+      assert.ok(loc.connections[key].length > 0, `Empty connections.${key} in locales/${code}.json`);
+    }
+    for (const key of ['doctorTitle', 'doctorRunning', 'doctorRerun', 'copyFix', 'copied']) {
+      assert.equal(typeof loc.inspector[key], 'string', `Missing inspector.${key} in locales/${code}.json`);
+      assert.ok(loc.inspector[key].length > 0, `Empty inspector.${key} in locales/${code}.json`);
+    }
     assert.ok(
       loc.inspector.shortcutsHelpRows.some(([, keys]) => keys === 'Ctrl + Shift + D'),
       `Missing Ctrl + Shift + D shortcut row in locales/${code}.json`,

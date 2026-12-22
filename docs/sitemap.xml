@@ -2,12 +2,21 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://cristiant2608.github.io/mirros/</loc>
-    <lastmod>2026-11-13</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://cristiant2608.github.io/mirros/" />
-    <xhtml:link rel="alternate" hreflang="es" href="https://cristiant2608.github.io/mirros/?lang=es" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://cristiant2608.github.io/mirros/" />
+    <loc>https://cristiant2608.github.io/MirrOS/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cristiant2608.github.io/MirrOS/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://cristiant2608.github.io/MirrOS/es/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cristiant2608.github.io/MirrOS/" />
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://cristiant2608.github.io/MirrOS/es/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cristiant2608.github.io/MirrOS/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://cristiant2608.github.io/MirrOS/es/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cristiant2608.github.io/MirrOS/" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
   </url>
 </urlset>

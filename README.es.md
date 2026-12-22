@@ -6,14 +6,14 @@
 
 <p align="center">
   <strong>Duplicación de pantalla, audio, grabación a 60 FPS y control HID para iPhone por Wi-Fi inalámbrico y USB</strong><br />
-  <em>El <code>scrcpy</code> de código abierto para iOS 17.4+ en Windows, Linux y Android — sin Mac, sin root y sin jailbreak.</em>
+  <em>El <code>scrcpy</code> de código abierto para iOS 17.4–27 para duplicar y controlar tu iPhone desde PC (Windows, Linux y Android) — sin Mac, sin root y sin jailbreak.</em>
 </p>
 
 <p align="center">
   <strong><a href="README.md">🇺🇸 English</a></strong> ·
   <strong>🇪🇸 Español</strong> ·
   <strong><a href="ANDROID_PORT.md">🤖 Port Android</a></strong> ·
-  <strong><a href="https://cristiant2608.github.io/MirrOS/">🌐 Sitio Web</a></strong> ·
+  <strong><a href="https://cristiant2608.github.io/MirrOS/es/">🌐 Sitio Web</a></strong> ·
   <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Descargar v1.6.4</a></strong> ·
   <strong><a href="https://github.com/Cristiant2608/MirrOS/discussions">💬 Discussions</a></strong>
 </p>
@@ -27,7 +27,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-lightgrey" alt="Licencia MIT" /></a>
 </p>
 
-**MirrOS** permite ver la pantalla, escuchar el audio en tiempo real, grabar vídeo a 60 FPS y controlar tu **iPhone por Wi-Fi local (sin cable) o por USB desde Windows, Linux y Android (ARM64)** con baja latencia (alternativa de código abierto estilo `scrcpy` para iOS 17.4+, sin jailbreak, sin root y sin Mac). Incluye aplicación de escritorio (**React + Electron**), herramienta CLI (`mirros` / `ios-scrcpy`) y **app nativa autónoma para Android ARM64** (`android/`) con `usbmuxd` nativo integrado (`libusb` + `libplist`), decodificación HEVC por hardware (`MediaCodec`), audio AAC-ELD por USB y rotación automática a pantalla completa en horizontal mediante un cable directo USB-C.
+**MirrOS** permite ver la pantalla, escuchar el audio en tiempo real, grabar vídeo a 60 FPS y **controlar tu iPhone desde PC por Wi-Fi local (sin cable) o por USB en Windows, Linux y Android (ARM64)** con baja latencia (alternativa de código abierto estilo `scrcpy` para **iOS 17.4–27 — iOS 17.4 / 18 / 26 / 27**, sin jailbreak, sin root y sin Mac). Incluye aplicación de escritorio (**React + Electron**), herramienta CLI (`mirros` / `ios-scrcpy`) y **app nativa autónoma para Android ARM64** (`android/`) con `usbmuxd` nativo integrado (`libusb` + `libplist`), decodificación HEVC por hardware (`MediaCodec`), audio AAC-ELD por USB y rotación automática a pantalla completa en horizontal mediante un cable directo USB-C.
 
 ![Demo interactiva de MirrOS mostrando la pantalla simulada del iPhone, escritura en Notas, audio, portapapeles, cambio de idioma EN/ES y temas](docs/screenshots/mirros-demo.gif)
 
@@ -100,23 +100,40 @@ Todas las capturas y vistas animadas del repositorio muestran una pantalla simul
 
 ## Características principales
 
-- **Vídeo fluido por USB a 60 FPS (sin caídas de resolución RVRA):** Decodificación HEVC nativa vía WebCodecs con compensación automática de escalones RVRA en Linux/VAAPI y alternativa automática por software (PyAV/MJPEG con perfiles `economy`, `balanced` y `detail`).
-- **Control total (ratón, gestos rápidos y teclado):** Toques, arrastres, rueda proporcional, gestos directos para **Centro de Control**, **Centro de Notificaciones** y **Selector de apps (Multitarea)** (`Ctrl+M` / `Ctrl+Tab`), clic derecho para volver a Inicio, puntero personalizable y escritura directa con el teclado del PC (`Ctrl+A`, `Ctrl+C`, `Ctrl+X`, `Ctrl+V` y `Ctrl+Z`).
-- **Visor de Cámara en vivo y aislamiento de micrófono:** Al abrir la app Cámara de iOS, MirrOS conmuta automáticamente al visor en directo vía DVT Instruments sin bloqueos por el error CoreDevice 9022.
-- **Grabación de pantalla y audio (`Ctrl+Shift+R`):** Exporta grabaciones WebM/MP4 a 60 FPS y capturas PNG (`Ctrl+P`).
-- **Ajustes de Rendimiento / Accesibilidad de iOS en vivo:** Conmuta *Reducir movimiento*, *Reducir transparencia* y *Aumentar contraste* directamente desde MirrOS para maximizar la nitidez HEVC.
-- **Audio en tiempo real y telemetría de batería en barra lateral:** Reproducción PCM mediante `AudioWorklet` con reserva adaptable, controles de volumen independientes e indicador de batería y modelo del iPhone en vivo integrado limpiamente en la barra de controles flotante (sin superponerse sobre la pantalla).
-- **Auto-atenuación OLED (0% de brillo + Reducir punto blanco):** Integración opcional con Atajos de iOS (`MirrOS Dim` / `MirrOS Restore`) que atenúa la pantalla física del iPhone al conectar manteniendo el espejo en el PC al 100% de brillo, y restaura automáticamente el brillo al desconectar.
-- **Selector visual multi-iPhone y ajustes por dispositivo:** Cambia en vivo entre varios iPhones conectados por USB desde Desktop Studio sin usar `--udid`, con preferencias locales guardadas por UDID (tema, tamaño/posición flotante, modo de pantalla, auto-atenuación y siempre encima).
-- **Modo AOD / Reposo y vista de Solo Teléfono flotante:** Permite dejar descansar la pantalla física del iPhone mientras sigues interactuando desde el PC, con vista compacta de solo celular tanto en escritorio como al ejecutar `mirros` por consola.
-- **Interfaz bilingüe (`EN` / `ES`):** Inglés por defecto con cambio instantáneo a Español en un clic desde la barra superior, los controles flotantes o la pestaña Apariencia.
-- **Soporte nativo autónomo para Android ARM64 (USB-C directo):** Duplica y controla un iPhone directamente desde una tablet o móvil Android (Android 8.0+ / ARM64, sin root, sin PC y sin Wi-Fi) con `usbmuxd` JNI integrado, decodificación HEVC por hardware (`MediaCodec`), audio USB AAC-ELD nativo, grabación directa a MP4 y rotación automática a pantalla completa en landscape. Ver [Guía del port Android](ANDROID_PORT.md).
+| Característica | Descripción |
+| --- | --- |
+| **Wi-Fi inalámbrico y vídeo USB a 60 FPS** | Duplica por **Wi-Fi local** (RemotePairing Bonjour + QUIC) o USB en **iOS 17.4–27** con decodificación HEVC nativa por hardware vía WebCodecs, detección automática de escalones RVRA en Linux/VAAPI y alternativa automática por software PyAV (`economy`, `balanced` y `detail`). |
+| **Centro de Conexiones y perfiles por dispositivo** | Selector unificado multi-iPhone **USB y Wi-Fi** en Desktop Studio: habilita Wi-Fi en 1 clic, alterna entre varios iPhones o entre USB/Wi-Fi sin `--udid` y conserva preferencias guardadas por UDID (tema, tamaño/posición flotante, modo de pantalla, auto-atenuación y siempre encima). |
+| **Atenuación silenciosa OLED por HID (&lt;0,6 s)** | Atenúa la pantalla física OLED del iPhone en **menos de 0,6 segundos** mediante teclas estándar HID Consumer de brillo sin abrir Spotlight ni salir de tu app actual, y restaura automáticamente el nivel exacto de brillo por hardware al desconectar (más Reducir punto blanco opcional), manteniendo el espejo en el PC al 100 % de brillo. |
+| **Control táctil HID, gestos e iconos reales de apps** | Toques normalizados, pulsación larga sostenida, rueda proporcional, gestos directos para **Centro de Control**, **Notificaciones** y **Selector de apps** (`Ctrl+M` / `Ctrl+Tab`), lanzador de apps instaladas con **iconos reales de iOS**, clic derecho para Inicio y puntero personalizable. |
+| **Teclado del PC y portapapeles bidireccional** | Escritura directa con el teclado del PC y atajos nativos de iOS (`Ctrl+A`, `Ctrl+C`, `Ctrl+X`, `Ctrl+V` y `Ctrl+Z`) más sincronización bidireccional de texto Unicode e imágenes PNG. |
+| **Visor de Cámara en vivo y aislamiento de micrófono** | Al abrir la app Cámara de iOS, MirrOS conmuta automáticamente al visor en directo vía DVT Instruments sin bloqueos por el error CoreDevice `9022`. |
+| **Grabación de pantalla y audio (`Ctrl+Shift+R`)** | Exporta grabaciones WebM/MP4 a 60 FPS con audio y capturas PNG (`Ctrl+P`). |
+| **Audio AAC-ELD en tiempo real** | Reproducción PCM mediante `AudioWorklet` con búfer adaptable (120–240 ms) y controles de volumen independientes. |
+| **Teléfono flotante, batería en barra lateral y estado Lock / AOD en vivo** | Abre por defecto en una vista compacta sin bordes con telemetría de batería en la barra lateral (sin superponerse al vídeo), detección en vivo de **bloqueo / modo AOD** (`Ctrl+L` / `Ctrl+U`) y cambio en 1 clic al panel **Studio**. |
+| **Ajustes de Rendimiento / Accesibilidad en vivo** | Conmuta *Reducir movimiento*, *Reducir transparencia* y *Aumentar contraste* directamente desde MirrOS para maximizar la nitidez HEVC. |
+| **Interfaz bilingüe (`EN` / `ES`)** | Inglés por defecto con cambio instantáneo a Español en un clic desde la barra superior, los controles flotantes o la pestaña Apariencia. |
+| **Soporte nativo autónomo para Android ARM64 (USB-C directo)** | Duplica y controla un iPhone directamente desde una tablet o móvil Android (Android 8.0+ / ARM64, sin root, sin PC y sin Wi-Fi) con `usbmuxd` JNI integrado, decodificación HEVC por hardware (`MediaCodec`), audio USB AAC-ELD nativo, grabación directa a MP4 y rotación automática a pantalla completa en landscape. Ver [Guía del port Android](ANDROID_PORT.md). |
+
+---
+
+## Comparativa de MirrOS
+
+| Capacidad | **MirrOS** | **macOS iPhone Mirroring** | **AirPlay / UxPlay** | **Herramientas GPL solo Windows** |
+| --- | --- | --- | --- | --- |
+| **Plataformas anfitrionas** | **Windows, Linux y Android ARM64** | Solo macOS Sequoia+ | Windows, Linux, macOS | Solo Windows |
+| **Licencia** | **MIT (Gratis y Código Abierto)** | Propietaria (Apple) | GPL / Propietaria | GPL / Cerrada |
+| **Control táctil HID y teclado** | **Sí** (táctil, gestos, atajos, portapapeles) | Sí | No (solo visualización) | Limitado / solo USB |
+| **Wi-Fi inalámbrico + USB** | **Ambos** (RemotePairing Wi-Fi + USB) | Wi-Fi / Continuidad | Solo Wi-Fi | Solo USB (habitualmente) |
+| **Vídeo, audio y grabación** | **HEVC 60 FPS + audio AAC-ELD + grabación integrada** | Vídeo + audio (sin grabadora integrada) | Vídeo + audio (según receptor) | Varía según herramienta |
+| **Sin Mac y sin Jailbreak** | **Sin Mac, sin jailbreak y sin app en iOS** | Requiere Mac Apple Silicon / T2 | Sin jailbreak | Sin jailbreak |
+| **Versiones de iOS** | **iOS 17.4 / 18 / 26 / 27** | iOS 18+ | iOS 9+ | iOS 17+ |
 
 ---
 
 ## Descargar los portátiles
 
-Descarga los archivos desde [GitHub Releases](https://github.com/Cristiant2608/mirros/releases/latest):
+Descarga los archivos desde [GitHub Releases](https://github.com/Cristiant2608/MirrOS/releases/latest):
 
 | Archivo | Uso |
 | --- | --- |
@@ -147,7 +164,7 @@ MirrOS reutiliza la dirección de red autenticada para iniciar el video. En Andr
 
 - iPhone desbloqueado, cable USB de datos y confianza concedida al ordenador.
 - Modo Desarrollador activado en *Ajustes → Privacidad y seguridad*.
-- iOS 17.4+ para el túnel USB en espacio de usuario; las versiones anteriores requieren un túnel externo.
+- **iOS 17.4–27** (incluyendo iOS 17.4, iOS 18, iOS 26 y iOS 27) para el túnel USB y Wi-Fi local en espacio de usuario; las versiones anteriores (iOS 17.0–17.3) requieren un túnel externo.
 - Linux: servicio `usbmuxd`. Windows: *Apple Mobile Device Service* (instalado mediante Dispositivos Apple o iTunes).
 - Android (ARM64): Android 8.0+ (API 26+) con soporte **USB Host / OTG** y cable **USB-C a USB-C de datos** (sin root; `usbmuxd` viene integrado dentro del APK). En la notificación USB de Android selecciona **«USB controlado por: Este dispositivo»** si es necesario.
 
@@ -158,8 +175,8 @@ MirrOS reutiliza la dirección de red autenticada para iniciar el video. En Andr
 ### Linux
 
 ```bash
-git clone https://github.com/Cristiant2608/mirros.git
-cd mirros
+git clone https://github.com/Cristiant2608/MirrOS.git
+cd MirrOS
 ./setup.sh
 mirros --diagnose
 mirros
@@ -214,6 +231,20 @@ En Windows PowerShell usa `.\gradlew.bat :app:assembleDebug --no-daemon`. Consul
 | `--floating` / `--studio` | Abre la vista compacta de solo teléfono flotante (por defecto) o el panel completo Studio (`--studio`). |
 | `--lang {en,es}` | Define el idioma inicial de la interfaz (`en` para inglés, `es` para español; también conmutable en la ventana). |
 | `--no-userspace` | Usa un túnel externo para el dispositivo. |
+
+---
+
+## Solución de problemas (Síntoma → Solución)
+
+| Síntoma | Solución |
+| --- | --- |
+| **Persiste «Conecta tu iPhone por USB»** | Usa un cable USB de datos (no solo de carga). En Windows comprueba que *Apple Mobile Device Service* (Dispositivos Apple o iTunes) esté activo. En Linux ejecuta `sudo systemctl enable --now usbmuxd`. |
+| **«Desbloquea tu iPhone y pulsa Confiar»** | Mantén el iPhone desbloqueado al conectarlo, pulsa **Confiar en este ordenador** e introduce tu código. |
+| **No aparece Modo Desarrollador en Ajustes** | Ejecuta `mirros` una vez con el cable USB conectado para activar la opción y abre *Ajustes → Privacidad y seguridad → Modo Desarrollador*. |
+| **El iPhone por Wi-Fi no aparece al desconectar el cable** | Comprueba que ambos equipos estén en la misma red local (no de invitados), abre **Centro de Conexiones → Buscar de nuevo** o introduce la IP local del iPhone enlazado. |
+| **Error CoreDevice `9022` (Cámara o micrófono en uso)** | Restricción normal de iOS mientras la cámara o el micrófono están activos; MirrOS cambia automáticamente al **visor DVT en directo** y reanuda los 60 FPS al salir de la cámara. |
+| **Pantalla negra en AOD / Reposo o bajos FPS en Linux** | Pulsa **Despertar (`Ctrl + U`)** para salir de Reposo. En GPUs Linux sin decodificación HEVC VA-API, ejecuta `mirros --force-software --video-quality balanced`. |
+| **Android USB-C no detecta el iPhone** | Usa un cable USB-C a USB-C de datos y cambia la notificación USB de Android a **«USB controlado por: Este dispositivo»** (`data_role=host`). |
 
 ---
 

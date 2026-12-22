@@ -1,5 +1,5 @@
 import React, {memo, useEffect, useState} from 'react';
-import {Bell, Camera, Check, ChevronRight, CircleHelp, Clipboard, Download, ExternalLink, Home, Layers, LockKeyhole, LogOut, Moon, Mouse, RefreshCw, RotateCw, Send, SlidersHorizontal, Smartphone, Sun, Volume1, Volume2, VolumeX} from 'lucide-react';
+import {Bell, Camera, Check, ChevronRight, CircleHelp, Clipboard, Copy, Download, ExternalLink, Home, Layers, LockKeyhole, LogOut, Moon, Mouse, RefreshCw, RotateCw, Send, SlidersHorizontal, Smartphone, Sun, Volume1, Volume2, VolumeX} from 'lucide-react';
 import {UpdatePanel} from './UpdatePanel.jsx';
 import {Toggle} from './Controls.jsx';
 import {STRINGS, SUPPORTED_LANGS, translateBackendText} from '../i18n.js';
@@ -40,8 +40,35 @@ export const InspectorContent = memo(function InspectorContent({
   const [restoreNameInput, setRestoreNameInput] = useState(restoreShortcutName);
   const [wifiBusy, setWifiBusy] = useState(false);
   const [wifiNote, setWifiNote] = useState('');
+  const [doctorChecks, setDoctorChecks] = useState(null);
+  const [doctorLoading, setDoctorLoading] = useState(false);
+  const [doctorError, setDoctorError] = useState('');
+  const [copiedFixId, setCopiedFixId] = useState(null);
   useEffect(() => { setDimNameInput(dimShortcutName); }, [dimShortcutName]);
   useEffect(() => { setRestoreNameInput(restoreShortcutName); }, [restoreShortcutName]);
+  const runDoctor = async () => {
+    if (doctorLoading) return;
+    setDoctorLoading(true);
+    setDoctorError('');
+    try {
+      const res = await fetch('/diagnostics', {cache: 'no-store'});
+      if (!res.ok) throw new Error(t.notices.diagnosticsFailed);
+      const data = await res.json();
+      setDoctorChecks(Array.isArray(data?.doctor) ? data.doctor : []);
+    } catch {
+      setDoctorError(t.notices.diagnosticsFailed);
+    } finally {
+      setDoctorLoading(false);
+    }
+  };
+  const copyFix = async (id, fixText) => {
+    if (!fixText) return;
+    try {
+      await navigator.clipboard?.writeText(fixText);
+      setCopiedFixId(id);
+      setTimeout(() => setCopiedFixId(prev => (prev === id ? null : prev)), 1800);
+    } catch {}
+  };
   const handleEnableWifi = async () => {
     if (wifiBusy || !window.mirros?.action) return;
     setWifiBusy(true);
@@ -123,7 +150,7 @@ export const InspectorContent = memo(function InspectorContent({
             <button className="row-button" disabled={recording} title={recording ? t.connections.recording : undefined} onClick={() => native('retry')}><RefreshCw size={15}/>{s.reconnect}<ChevronRight size={14}/></button>
           </div>
         </section>
-        <section className="settings-group"><h2>{s.videoGroup}</h2>
+        <details className="settings-group inspector-collapsible"><summary>{s.videoGroup}</summary>
           <div className="settings-box">
             <Toggle label={s.forceCompatibleVideo} detail={videoMode === 'software' ? s.softwareActive : videoMode === 'native' ? s.nativeActive : s.detectOnConnect} value={forceSoftware} onClick={() => setForceSoftware(value => !value)}/>
             <div className="stacked-row"><span>{s.compatibleQuality}</span>
@@ -134,8 +161,8 @@ export const InspectorContent = memo(function InspectorContent({
           </div>
           <p className="group-description">{s.qualityDesc[videoQuality]} {s.videoGroupNote}</p>
           {videoMode === 'software' && videoQuality === 'detail' && <div className="note" style={{marginTop: 8}}><CircleHelp size={13}/><span>{s.cpuWarning}</span></div>}
-        </section>
-        <section className="settings-group"><h2>{s.iosPerfGroup}</h2>
+        </details>
+        <details className="settings-group inspector-collapsible"><summary>{s.iosPerfGroup}</summary>
           <div className="settings-box">
             <Toggle
               label={s.reduceMotion}
@@ -160,8 +187,8 @@ export const InspectorContent = memo(function InspectorContent({
             />
           </div>
           <p className="group-description">{s.iosPerfNote}</p>
-        </section>
-        <section className="settings-group"><h2>{s.camMicGroup}</h2>
+        </details>
+        <details className="settings-group inspector-collapsible"><summary>{s.camMicGroup}</summary>
           <div className="settings-box">
             <Toggle
               label={s.releaseCamMic}
@@ -175,8 +202,8 @@ export const InspectorContent = memo(function InspectorContent({
             </button>}
           </div>
           <p className="group-description">{s.camMicNote}</p>
-        </section>
-        <section className="settings-group"><h2>{s.physicalDisplayGroup}</h2>
+        </details>
+        <details className="settings-group inspector-collapsible"><summary>{s.physicalDisplayGroup}</summary>
           <div className="settings-box">
             <div className="stacked-row">
               <span>{s.modeLabel}</span>
@@ -254,7 +281,7 @@ export const InspectorContent = memo(function InspectorContent({
           <p className="group-description">
             {state.displayMode === 'aod' ? s.aodDesc : s.dualDesc}
           </p>
-        </section>
+        </details>
         <section className="settings-group"><h2>{s.windowGroup}</h2><div className="settings-box">{bridge && <Toggle label={s.alwaysOnTop} detail={s.alwaysOnTopDetail} value={state.alwaysOnTop} onClick={() => native('pin', !state.alwaysOnTop)}/>}<button className="row-button" onClick={() => switchMode ? switchMode('phone') : native('mode', 'phone')}><ExternalLink size={15}/>{s.switchToPhoneView}<ChevronRight size={14}/></button></div></section>
         <section className="settings-group"><h2>{s.sessionGroup}</h2><div className="settings-box"><button className="row-button" disabled={!connected} onClick={() => disconnectSession ? disconnectSession() : native('disconnect')}><LogOut size={16}/>{s.safeDisconnect}<ChevronRight size={14}/></button></div><p className="group-description">{s.sessionNote}</p></section>
         <section className="settings-group"><h2>{s.orientationGroup}</h2><div className="settings-box"><button className="row-button" disabled={!connected || rotating} onClick={rotatePhone}><RotateCw size={16}/>{s.rotate90}<ChevronRight size={14}/></button></div><p className="group-description">{s.orientationNote}</p></section>
@@ -341,15 +368,10 @@ export const InspectorContent = memo(function InspectorContent({
                   <kbd>Ctrl + Shift +</kbd>
                   <select
                     aria-label={label}
+                    className="inspector-select"
                     value={shortcuts[field]}
                     disabled={!bridge}
                     onChange={event => updateShortcut(field, event.target.value)}
-                    style={{
-                      font: 'inherit', fontSize: 11, fontWeight: 600,
-                      padding: '3px 6px', borderRadius: 6,
-                      border: '1px solid var(--line)', background: 'var(--control)', color: 'var(--text)',
-                      cursor: bridge ? 'pointer' : 'default',
-                    }}
                   >
                     {SHORTCUT_LETTERS.map(letter => <option key={letter} value={letter}>{letter}</option>)}
                   </select>
@@ -366,6 +388,47 @@ export const InspectorContent = memo(function InspectorContent({
         <section className="settings-group"><h2>{s.connectStepsGroup}</h2><ol className="steps"><li><span>1</span><p>{s.step1}</p></li><li><span>2</span><p>{s.step2}</p></li><li><span>3</span><p>{s.step3}</p></li></ol></section>
         <section className="settings-group"><h2>{s.controlsHelpGroup}</h2><div className="settings-box">{s.controlsHelpRows.map(([a, b]) => <div className="info-row" key={a}><span>{a}</span><strong>{b}</strong></div>)}</div></section>
         <section className="settings-group"><h2>{s.shortcutsHelpGroup}</h2><div className="settings-box">{s.shortcutsHelpRows.map(([a, b]) => <div className="info-row" key={a}><span>{a}</span><kbd>{b}</kbd></div>)}</div></section>
+        <section className="settings-group system-doctor">
+          <div className="doctor-header">
+            <h2>{s.doctorTitle}</h2>
+            <button type="button" className="small-button" disabled={doctorLoading} onClick={runDoctor}>
+              <RefreshCw size={13} className={doctorLoading ? 'spin' : ''}/>
+              {doctorLoading ? s.doctorRunning : (doctorChecks ? s.doctorRerun : t.connections.runDoctor)}
+            </button>
+          </div>
+          <div className="settings-box">
+            {doctorError && <p className="doctor-error" role="alert">{doctorError}</p>}
+            {doctorChecks && doctorChecks.length > 0 && (
+              <ul className="doctor-list">
+                {doctorChecks.map((item, idx) => {
+                  const key = item.id || String(idx);
+                  const status = item.status || 'ok';
+                  return (
+                    <li key={key} className={`doctor-item doctor-${status}`} data-status={status}>
+                      <div className="doctor-item-head">
+                        <span className={`doctor-badge doctor-badge-${status}`}>{status.toUpperCase()}</span>
+                        <span className="doctor-summary">{item.summary}</span>
+                      </div>
+                      {item.fix && (
+                        <div className="doctor-fix">
+                          <code>{item.fix}</code>
+                          <button
+                            type="button"
+                            className="small-button doctor-copy"
+                            onClick={() => copyFix(key, item.fix)}
+                          >
+                            {copiedFixId === key ? <Check size={12}/> : <Copy size={12}/>}
+                            {copiedFixId === key ? s.copied : s.copyFix}
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </section>
         <section className="settings-group"><h2>{s.diagnosticsGroup}</h2><div className="settings-box"><button className="row-button" onClick={exportDiagnostics}><Download size={15}/>{s.exportDiagnostics}<ChevronRight size={14}/></button>{bridge && <button className="row-button" onClick={() => native('logs')}><ExternalLink size={15}/>{s.openLogs}<ChevronRight size={14}/></button>}</div><p className="group-description">{s.diagnosticsNote}</p></section>
       </>}
     </div>

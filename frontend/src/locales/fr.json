@@ -45,7 +45,21 @@
     "dimPromptGuideToggle": "Optionnel : créer les raccourcis iOS (Point blanc)",
     "dimPromptGuideStep1": "1. Ouvrez Raccourcis sur iPhone et créez « MirrOS Dim » : Régler la luminosité → 0 % + Point blanc → Activé.",
     "dimPromptGuideStep2": "2. Créez « MirrOS Restore » : Point blanc → Désactivé + Régler la luminosité → niveau habituel.",
-    "dimPromptGuideNote": "Sans raccourcis, MirrOS baisse et restaure déjà la luminosité silencieusement via HID."
+    "dimPromptGuideNote": "Sans raccourcis, MirrOS baisse et restaure déjà la luminosité silencieusement via HID.",
+    "recommended": "Recommandé",
+    "p95Latency": "Vidéo p95",
+    "stalls": "Blocages (>250 ms)",
+    "droppedFrames": "Images ignorées",
+    "runDoctor": "Lancer Doctor"
+  },
+  "shell": {
+    "moreActions": "Plus d’actions",
+    "scrollSpeed": "Vitesse de défilement",
+    "homeBarHint": "Cliquer pour l’Accueil · Clic droit pour le Sélecteur d’apps",
+    "qualityExcellent": "Excellente",
+    "qualityGood": "Bonne",
+    "qualityFair": "Moyenne",
+    "qualityPoor": "Faible"
   },
   "appTitle": "MirrOS · Recopie iPhone et contrôle USB",
   "yourSystem": "votre système",
@@ -449,6 +463,11 @@
     "diagnosticsGroup": "Diagnostic",
     "exportDiagnostics": "Exporter le diagnostic anonymisé",
     "openLogs": "Ouvrir le journal de connexion",
-    "diagnosticsNote": "Le JSON exporté inclut les versions logicielles et la disponibilité USB sans UDID, noms d’appareils ni contenu du presse-papiers."
+    "diagnosticsNote": "Le JSON exporté inclut les versions logicielles et la disponibilité USB sans UDID, noms d’appareils ni contenu du presse-papiers.",
+    "doctorTitle": "Diagnostic système",
+    "doctorRunning": "Vérification…",
+    "doctorRerun": "Relancer les vérifications",
+    "copyFix": "Copier le correctif",
+    "copied": "Copié"
   }
 }

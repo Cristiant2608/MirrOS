@@ -45,7 +45,21 @@
     "dimPromptGuideToggle": "Opcional: cómo crear los atajos de iOS (Punto Blanco)",
     "dimPromptGuideStep1": "1. Abre la app Atajos en tu iPhone y crea «MirrOS Dim»: Definir brillo → 0 % + Definir punto blanco → Activar.",
     "dimPromptGuideStep2": "2. Crea «MirrOS Restore»: Definir punto blanco → Desactivar + Definir brillo → tu nivel habitual.",
-    "dimPromptGuideNote": "Sin atajos, MirrOS igual atenúa y restaura el brillo silenciosamente por HID."
+    "dimPromptGuideNote": "Sin atajos, MirrOS igual atenúa y restaura el brillo silenciosamente por HID.",
+    "recommended": "Recomendado",
+    "p95Latency": "Video p95",
+    "stalls": "Pausas (>250 ms)",
+    "droppedFrames": "Cuadros omitidos",
+    "runDoctor": "Ejecutar Doctor"
+  },
+  "shell": {
+    "moreActions": "Más acciones",
+    "scrollSpeed": "Velocidad de desplazamiento",
+    "homeBarHint": "Clic para Inicio · Clic derecho para Selector de apps",
+    "qualityExcellent": "Excelente",
+    "qualityGood": "Buena",
+    "qualityFair": "Regular",
+    "qualityPoor": "Débil"
   },
   "appTitle": "MirrOS · Tu iPhone, contigo",
   "yourSystem": "tu sistema",
@@ -449,6 +463,11 @@
     "diagnosticsGroup": "Diagnóstico",
     "exportDiagnostics": "Exportar diagnóstico privado",
     "openLogs": "Abrir registro de conexión",
-    "diagnosticsNote": "El informe exportado incluye versiones y disponibilidad USB sin UDID, nombre del teléfono ni contenido del portapapeles."
+    "diagnosticsNote": "El informe exportado incluye versiones y disponibilidad USB sin UDID, nombre del teléfono ni contenido del portapapeles.",
+    "doctorTitle": "Doctor del sistema",
+    "doctorRunning": "Comprobando…",
+    "doctorRerun": "Volver a comprobar",
+    "copyFix": "Copiar solución",
+    "copied": "Copiado"
   }
 }
