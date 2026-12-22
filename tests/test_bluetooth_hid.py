@@ -8,10 +8,16 @@ from types import SimpleNamespace
 
 from mirros.bluetooth_hid import (
     BluetoothHidController,
+    BluetoothHidSession,
+    BluezL2capTransport,
+    HID_PSM_CONTROL,
+    HID_PSM_INTERRUPT,
     clamp_relative_delta,
     detect_bluetooth_hid_backend,
     encode_hid_keyboard_report,
     encode_hid_mouse_report,
+    frame_hid_input_report,
+    list_paired_bluetooth_devices,
 )
 
 
@@ -310,6 +316,126 @@ class BluetoothHidControllerTests(unittest.TestCase):
         self.assertFalse(ctrl.status()["available"])
         with self.assertRaises(RuntimeError):
             ctrl.connect("iPhone")
+
+
+class BluetoothTransportAndSessionTests(unittest.TestCase):
+    def test_frame_hid_input_report(self):
+        self.assertEqual(frame_hid_input_report(0x01, b"\x01\x02\x03\x04"), b"\xa1\x01\x01\x02\x03\x04")
+        self.assertEqual(frame_hid_input_report(0x02, b"\x00" * 8), b"\xa1\x02" + b"\x00" * 8)
+        with self.assertRaises(ValueError):
+            frame_hid_input_report(256, b"\x00")
+
+    def test_list_paired_devices_redacts_mac_addresses(self):
+        stdout = "Device AA:BB:CC:DD:EE:FF Test iPhone\nDevice 11:22:33:44:55:66 iPad\n"
+        devices = list_paired_bluetooth_devices(
+            platform="linux",
+            which_fn=lambda name: "/usr/bin/bluetoothctl" if name == "bluetoothctl" else None,
+            run_fn=lambda *a, **kw: SimpleNamespace(returncode=0, stdout=stdout),
+        )
+        self.assertEqual(len(devices), 2)
+        self.assertEqual(devices[0]["name"], "Test iPhone")
+        self.assertTrue(devices[0]["id"].startswith("dev-"))
+        self.assertNotIn("AA:BB:CC:DD:EE:FF", str(devices))
+        self.assertNotIn("11:22:33:44:55:66", str(devices))
+
+    def test_bluez_l2cap_transport_opens_frames_and_closes(self):
+        created = []
+
+        class FakeSock:
+            def __init__(self):
+                self.connected_to = None
+                self.sent = []
+                self.closed = False
+                self.timeout = None
+                created.append(self)
+
+            def settimeout(self, t):
+                self.timeout = t
+
+            def connect(self, addr):
+                self.connected_to = addr
+
+            def send(self, data):
+                self.sent.append(data)
+
+            def close(self):
+                self.closed = True
+
+        transport = BluezL2capTransport(socket_factory=FakeSock)
+        transport.open("AA:BB:CC:DD:EE:FF")
+        self.assertTrue(transport.is_open)
+        self.assertEqual(created[0].connected_to, ("AA:BB:CC:DD:EE:FF", HID_PSM_CONTROL))
+        self.assertEqual(created[1].connected_to, ("AA:BB:CC:DD:EE:FF", HID_PSM_INTERRUPT))
+
+        transport.send_mouse(b"\x01\x05\xfb\x00")
+        transport.send_keyboard(b"\x02\x00\x04\x00\x00\x00\x00\x00")
+        self.assertEqual(created[1].sent[0], b"\xa1\x01\x01\x05\xfb\x00")
+        self.assertEqual(created[1].sent[1], b"\xa1\x02\x02\x00\x04\x00\x00\x00\x00\x00")
+
+        transport.close()
+        self.assertFalse(transport.is_open)
+        self.assertTrue(created[0].closed)
+        self.assertTrue(created[1].closed)
+
+    def test_session_connect_send_and_guaranteed_release_on_disconnect(self):
+        sent_mouse = []
+        sent_kbd = []
+
+        class FakeTransport:
+            def __init__(self):
+                self._open = False
+
+            @property
+            def is_open(self):
+                return self._open
+
+            def open(self, addr=None):
+                self._open = True
+
+            def send_mouse(self, report):
+                sent_mouse.append(report)
+
+            def send_keyboard(self, report):
+                sent_kbd.append(report)
+
+            def close(self):
+                self._open = False
+
+        stdout_ctrl = "Controller AA:BB:CC:DD:EE:FF Host [default]\n"
+        stdout_dev = "Device 11:22:33:44:55:66 Test iPhone\n"
+
+        def fake_run(cmd, **kw):
+            if cmd[1] == "list":
+                return SimpleNamespace(returncode=0, stdout=stdout_ctrl)
+            return SimpleNamespace(returncode=0, stdout=stdout_dev)
+
+        transport = FakeTransport()
+        session = BluetoothHidSession(
+            transport=transport,
+            platform="linux",
+            which_fn=lambda name: "/usr/bin/bluetoothctl" if name == "bluetoothctl" else None,
+            run_fn=fake_run,
+        )
+        snap = session.status(include_devices=True)
+        self.assertEqual(snap["mode"], "coredevice")
+        self.assertEqual(len(snap["pairedDevices"]), 1)
+
+        dev_id = snap["pairedDevices"][0]["id"]
+        connected_snap = session.connect("Test iPhone", device_id=dev_id, assistive_touch_calibrated=True)
+        self.assertEqual(connected_snap["mode"], "bluetooth")
+        self.assertTrue(connected_snap["transportReady"])
+        self.assertTrue(connected_snap["assistiveTouchCalibrated"])
+
+        session.send_mouse(1, 200, -200, 0)
+        session.send_keyboard(2, [4])
+        self.assertEqual(sent_mouse[-1], encode_hid_mouse_report(1, 127, -127, 0))
+        self.assertEqual(sent_kbd[-1], encode_hid_keyboard_report(2, [4]))
+
+        after = session.disconnect()
+        self.assertEqual(after["mode"], "coredevice")
+        self.assertFalse(after["transportReady"])
+        self.assertEqual(sent_mouse[-1], b"\x00" * 4)
+        self.assertEqual(sent_kbd[-1], b"\x00" * 8)
 
 
 if __name__ == "__main__":
