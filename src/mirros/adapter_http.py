@@ -9,7 +9,7 @@ import os
 import sys
 from urllib.parse import parse_qs, urlsplit
 
-from mirros import adapter_device, adapter_hid, adapter_media, device_monitors
+from mirros import adapter_device, adapter_hid, adapter_media, device_monitors, location as mirros_location
 from mirros.http_transport import PrefixedReader, read_payload
 
 _ORIG_HANDLERS = {
@@ -28,6 +28,11 @@ _ORIG_HANDLERS = {
     'read_orientation': adapter_device.read_orientation,
     'get_ios_style': adapter_device.get_ios_style,
     'set_ios_style': adapter_device.set_ios_style,
+    'get_device_text_size': adapter_device.get_device_text_size,
+    'set_device_text_size': adapter_device.set_device_text_size,
+    'get_simulated_location': mirros_location.get_simulated_location,
+    'set_simulated_location': mirros_location.set_simulated_location,
+    'clear_simulated_location': mirros_location.clear_simulated_location,
     'list_device_apps': adapter_device.list_device_apps,
     'launch_device_app': adapter_device.launch_device_app,
     'fetch_device_app_icon': adapter_device.fetch_device_app_icon,
@@ -99,6 +104,11 @@ MIRROS_ROUTES = frozenset({
     (b'POST', b'/media-state'),
     (b'GET', b'/style'),
     (b'POST', b'/style'),
+    (b'GET', b'/text-size'),
+    (b'POST', b'/text-size'),
+    (b'GET', b'/location'),
+    (b'POST', b'/location'),
+    (b'DELETE', b'/location'),
     (b'POST', b'/wake'),
     (b'POST', b'/app-switcher'),
     (b'POST', b'/pc-only-audio'),
@@ -188,7 +198,7 @@ async def orientation_connection(server, reader, writer, original):
                     return
                 return await original(server, PrefixedReader(bytes(head), reader), writer)
             return await original(server, PrefixedReader(line, reader), writer)
-        payload = await read_payload(reader, writer, server._refuse_request, allow_body=request[0] == b'POST')
+        payload = await read_payload(reader, writer, server._refuse_request, allow_body=request[0] in (b'POST', b'DELETE'))
         if payload is None:
             return
         headers, body = payload
@@ -400,6 +410,52 @@ async def orientation_connection(server, reader, writer, original):
         else:
             result = await asyncio.wait_for(_resolve(adapter_device, 'set_ios_style')(server, style), 5)
             write_json(writer, b'503 Service Unavailable' if result.get('status') == 'error' else b'200 OK', result)
+    elif request == [b'GET', b'/text-size']:
+        try:
+            result = await asyncio.wait_for(_resolve(adapter_device, 'get_device_text_size')(server), 5)
+            write_json(writer, b'200 OK', result)
+        except Exception:
+            record_diagnostic_error('text_size_failed')
+            write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': 'Could not query iOS text size.'})
+    elif request == [b'POST', b'/text-size']:
+        try:
+            data = json.loads(body.decode('utf-8'))
+            size = data.get('size') if isinstance(data, dict) else None
+        except Exception:
+            size = None
+        if not isinstance(size, str) or size not in adapter_device.VALID_TEXT_SIZES:
+            write_json(writer, b'400 Bad Request', {'status': 'error', 'message': 'Invalid iOS text size.'})
+        else:
+            result = await asyncio.wait_for(_resolve(adapter_device, 'set_device_text_size')(server, size), 5)
+            write_json(writer, b'503 Service Unavailable' if result.get('status') == 'error' else b'200 OK', result)
+    elif request == [b'GET', b'/location']:
+        write_json(writer, b'200 OK', _resolve(mirros_location, 'get_simulated_location')(server))
+    elif request == [b'POST', b'/location']:
+        try:
+            data = json.loads(body.decode('utf-8'))
+            if not isinstance(data, dict):
+                raise ValueError('Request body must be a JSON object.')
+            lat, lon = mirros_location.validate_coordinates(data.get('latitude'), data.get('longitude'))
+        except Exception as error:
+            write_json(writer, b'400 Bad Request', {'status': 'error', 'message': str(error) or 'Invalid coordinates.'})
+        else:
+            try:
+                result = await asyncio.wait_for(_resolve(mirros_location, 'set_simulated_location')(server, lat, lon), 10)
+                write_json(writer, b'503 Service Unavailable' if result.get('status') == 'error' else b'200 OK', result)
+            except ValueError as error:
+                write_json(writer, b'400 Bad Request', {'status': 'error', 'message': str(error)})
+            except Exception as error:
+                record_diagnostic_error('location_failed')
+                logging.getLogger(__name__).warning('Failed to simulate GPS location: %s', error)
+                write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': 'Could not simulate GPS location on the iPhone.'})
+    elif request == [b'DELETE', b'/location']:
+        try:
+            result = await asyncio.wait_for(_resolve(mirros_location, 'clear_simulated_location')(server), 10)
+            write_json(writer, b'503 Service Unavailable' if result.get('status') == 'error' else b'200 OK', result)
+        except Exception as error:
+            record_diagnostic_error('location_failed')
+            logging.getLogger(__name__).warning('Failed to clear simulated GPS location: %s', error)
+            write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': 'Could not clear simulated GPS location on the iPhone.'})
     elif request == [b'POST', b'/wake']:
         result = await _resolve(adapter_hid, 'wake_device')(server)
         write_json(writer, b'503 Service Unavailable' if result.get('status') == 'error' else b'200 OK', result)

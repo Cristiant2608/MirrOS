@@ -378,11 +378,68 @@
       color: #fff;
       box-shadow: 0 6px 18px rgba(88, 112, 236, 0.38);
     }
+    .ps-oneliner {
+      max-width: 780px;
+      margin: 0 auto 20px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #0b0f17;
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+    .ps-oneliner-body {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ps-oneliner-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .ps-oneliner code {
+      display: block;
+      overflow-x: auto;
+      white-space: nowrap;
+      font-family: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: #d6e2ff;
+      scrollbar-width: thin;
+    }
+    .ps-copy-btn {
+      flex-shrink: 0;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .ps-copy-btn:hover {
+      background: #253047;
+      border-color: rgba(125, 146, 255, 0.45);
+    }
+    .ps-copy-btn.is-copied {
+      background: rgba(88, 211, 164, 0.16);
+      border-color: rgba(88, 211, 164, 0.48);
+      color: var(--success);
+    }
     @media (max-width: 960px) {
       .download-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 540px) {
       .download-grid { grid-template-columns: 1fr; }
+      .ps-oneliner { flex-direction: column; align-items: stretch; }
+      .ps-copy-btn { width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) {
       .btn, .download-card { transition: none; }
@@ -487,6 +544,10 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+    }
+    .gallery picture {
+      display: block;
+      width: 100%;
     }
     .gallery img {
       width: 100%;
@@ -610,6 +671,14 @@
             </div>
             <span class="download-cta">Descargar .apk</span>
           </a>
+        </div>
+
+        <div class="ps-oneliner" aria-label="Instalador rápido de Windows PowerShell">
+          <div class="ps-oneliner-body">
+            <span class="ps-oneliner-label">Instalador rápido en Windows PowerShell (sin admin, verificado por SHA-256):</span>
+            <code id="ps-install-cmd">irm https://raw.githubusercontent.com/Cristiant2608/MirrOS/main/scripts/install.ps1 | iex</code>
+          </div>
+          <button type="button" class="ps-copy-btn" id="ps-copy-btn" aria-label="Copiar comando de instalación de Windows PowerShell">Copiar</button>
         </div>
 
         <div class="cta-group">
@@ -739,31 +808,52 @@
           <figcaption>Modo flotante sobre editor de código y terminal con giro a 90°</figcaption>
         </figure>
         <figure>
-          <img src="../screenshots/desktop-workflow.png" alt="Teléfono flotante de MirrOS fijado junto al editor de código y la terminal" width="1220" height="760" loading="lazy" decoding="async" />
+          <picture>
+            <source srcset="../screenshots/desktop-workflow.webp" type="image/webp" />
+            <img src="../screenshots/desktop-workflow.png" alt="Teléfono flotante de MirrOS fijado junto al editor de código y la terminal" width="1220" height="760" loading="lazy" decoding="async" />
+          </picture>
           <figcaption>Teléfono sin bordes fijado junto a tu editor de código</figcaption>
         </figure>
         <figure>
-          <img src="../screenshots/oscuro.png" alt="MirrOS Studio en tema Oscuro" width="1980" height="1350" loading="lazy" decoding="async" />
+          <picture>
+            <source srcset="../screenshots/oscuro.webp" type="image/webp" />
+            <img src="../screenshots/oscuro.png" alt="MirrOS Studio en tema Oscuro" width="1980" height="1350" loading="lazy" decoding="async" />
+          </picture>
           <figcaption>Estudio completo en tema Oscuro</figcaption>
         </figure>
         <figure>
-          <img src="../screenshots/apariencia.png" alt="Personalización de temas, idioma y puntero en MirrOS" width="1980" height="1350" loading="lazy" decoding="async" />
+          <picture>
+            <source srcset="../screenshots/apariencia.webp" type="image/webp" />
+            <img src="../screenshots/apariencia.png" alt="Personalización de temas, idioma y puntero en MirrOS" width="1980" height="1350" loading="lazy" decoding="async" />
+          </picture>
           <figcaption>Temas, selector de idioma EN/ES, escala y puntero configurable</figcaption>
         </figure>
         <figure>
-          <img src="../screenshots/audio.png" alt="Panel de audio AAC-ELD por USB en tiempo real de MirrOS" width="1980" height="1350" loading="lazy" decoding="async" />
+          <picture>
+            <source srcset="../screenshots/audio.webp" type="image/webp" />
+            <img src="../screenshots/audio.png" alt="Panel de audio AAC-ELD por USB en tiempo real de MirrOS" width="1980" height="1350" loading="lazy" decoding="async" />
+          </picture>
           <figcaption>Audio AAC-ELD PCM por USB en tiempo real y controles de silencio</figcaption>
         </figure>
         <figure>
-          <img src="../screenshots/portapapeles.png" alt="Panel de portapapeles bidireccional entre PC y iPhone en MirrOS" width="1980" height="1350" loading="lazy" decoding="async" />
+          <picture>
+            <source srcset="../screenshots/portapapeles.webp" type="image/webp" />
+            <img src="../screenshots/portapapeles.png" alt="Panel de portapapeles bidireccional entre PC y iPhone en MirrOS" width="1980" height="1350" loading="lazy" decoding="async" />
+          </picture>
           <figcaption>Portapapeles bidireccional para texto e imágenes PNG</figcaption>
         </figure>
         <figure>
-          <img src="../screenshots/telefono-horizontal.png" alt="Modo flotante horizontal de MirrOS girado 90 grados" width="1500" height="750" loading="lazy" decoding="async" />
+          <picture>
+            <source srcset="../screenshots/telefono-horizontal.webp" type="image/webp" />
+            <img src="../screenshots/telefono-horizontal.png" alt="Modo flotante horizontal de MirrOS girado 90 grados" width="1500" height="750" loading="lazy" decoding="async" />
+          </picture>
           <figcaption>Modo apaisado horizontal con giro de marco y coordenadas</figcaption>
         </figure>
         <figure>
-          <img src="../screenshots/telefono-flotante.png" alt="Modo teléfono flotante sin bordes de MirrOS" width="735" height="1320" loading="lazy" decoding="async" />
+          <picture>
+            <source srcset="../screenshots/telefono-flotante.webp" type="image/webp" />
+            <img src="../screenshots/telefono-flotante.png" alt="Modo teléfono flotante sin bordes de MirrOS" width="735" height="1320" loading="lazy" decoding="async" />
+          </picture>
           <figcaption>Modo flotante sin bordes con controles laterales desplegados</figcaption>
         </figure>
       </div>
@@ -890,6 +980,38 @@ mirros --app-switcher</code></pre>
           strong.textContent = OS_LABELS[detectedOS];
           osStatus.appendChild(strong);
         }
+      }
+      const copyBtn = document.getElementById('ps-copy-btn');
+      const cmdEl = document.getElementById('ps-install-cmd');
+      if (copyBtn && cmdEl) {
+        let resetTimer = null;
+        copyBtn.addEventListener('click', async () => {
+          const text = (cmdEl.textContent || '').trim();
+          if (!text) return;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(text);
+            } else {
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+            }
+            copyBtn.textContent = '¡Copiado!';
+            copyBtn.classList.add('is-copied');
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(() => {
+              copyBtn.textContent = 'Copiar';
+              copyBtn.classList.remove('is-copied');
+            }, 2000);
+          } catch (_) {
+            copyBtn.textContent = 'Seleccionar y copiar';
+          }
+        });
       }
     })();
   </script>
