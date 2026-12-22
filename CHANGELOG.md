@@ -1,3 +1,9 @@
+# Unreleased — Waves 1–5C
+
+- **Resilience, Telemetry & Diagnostics:** Adds smart Wi-Fi → USB recovery and `recommendConnectionMethod`, P95 latency and VFR-accurate stall telemetry, a live connection quality badge, an abandoned input watchdog, and an interactive **System Doctor**.
+- **Floating Frame & UX Upgrades:** Adds a dockable side/bottom control rail (`right`/`left`/`bottom`), overflow `⋯` menu, interactive side bezel buttons (Volume +/−, Power), Home/App-Switcher bar, `PasscodeOverlay`, scroll-speed cycler, floating opacity slider, PC-only audio mode, `Ctrl+K` quick app launcher with favorites, and a Compact UI toggle.
+- **Power Features & Optional Engines:** Adds `Ctrl+Wheel` multitouch Pinch-to-Zoom, customizable Touch Keymap (`WASD`/custom), safe AFC file transfer (`/Downloads` & `/DCIM`), in-memory Screen OCR (`tesseract`), GPS simulation (`DvtProvider`/`LocationSimulation`), Compact Text density, opt-in localhost bootstrap token (`MIRROS_AUTH_TOKEN=1`), optional external AirPlay runner (`uxplay`), local MCP stdio server (`mirros --mcp`, 13 tools with fail-closed lock-state gate), QuickTime USB GStreamer module, Bluetooth HID abstraction, multi-iPhone session manager, `scripts/install.ps1`, static Spanish landing page (`docs/es/index.html`), and WebP gallery (`-88.2%` size).
+
 # Unreleased — Android ARM64 Support
 
 - **Standalone Native Android ARM64 Port (`android/`):** Adds a full rootless Android 8.0+ (ARM64) client for mirroring and controlling an iPhone directly over a single USB-C to USB-C cable (no PC, external server, Wi-Fi, root, or jailbreak), reusing `src/mirros/` verbatim via Chaquopy Python 3.12.

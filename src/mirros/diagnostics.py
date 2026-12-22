@@ -178,10 +178,19 @@ def run_doctor_checks() -> list[dict[str, str | None]]:
 
     # 4. Optional GStreamer readiness (non-blocking)
     if shutil.which('gst-launch-1.0') is not None:
+        gst_summary = 'GStreamer (gst-launch-1.0) is installed.'
+        try:
+            from mirros.quicktime_usb import detect_gstreamer_h264_support
+            gst_support = detect_gstreamer_h264_support()
+            decoder = gst_support.get('decoder') if isinstance(gst_support, dict) else None
+            if decoder:
+                gst_summary = f'GStreamer ready (H.264 decoder: {decoder}).'
+        except Exception:
+            pass
         checks.append(_doctor_check(
             'gstreamer',
             'ok',
-            'GStreamer (gst-launch-1.0) is installed.',
+            gst_summary,
         ))
     else:
         if is_win:
@@ -221,10 +230,26 @@ def run_doctor_checks() -> list[dict[str, str | None]]:
     # 6. Optional Linux BlueZ readiness (non-blocking)
     if is_linux:
         if shutil.which('bluetoothctl') is not None:
+            bluez_status = 'ok'
+            bluez_summary = 'BlueZ CLI (bluetoothctl) is installed.'
+            bluez_fix = None
+            try:
+                from mirros.bluetooth_hid import detect_bluetooth_hid_backend
+                bt_info = detect_bluetooth_hid_backend()
+                if isinstance(bt_info, dict):
+                    if bt_info.get('adapterPresent'):
+                        bluez_summary = 'BlueZ CLI is installed (Bluetooth adapter ready).'
+                    elif bt_info.get('reason') == 'no_bluetooth_adapter':
+                        bluez_status = 'warn'
+                        bluez_summary = 'BlueZ CLI is installed, but no Bluetooth adapter was detected.'
+                        bluez_fix = 'Connect or enable a Bluetooth adapter to use optional Bluetooth HID control.'
+            except Exception:
+                pass
             checks.append(_doctor_check(
                 'bluez',
-                'ok',
-                'BlueZ CLI (bluetoothctl) is installed.',
+                bluez_status,
+                bluez_summary,
+                bluez_fix,
             ))
         else:
             checks.append(_doctor_check(
@@ -275,6 +300,27 @@ def run_doctor_checks() -> list[dict[str, str | None]]:
                     'No Linux clipboard CLI (wl-paste or xclip) was found.',
                     'Install xclip for X11 or wl-clipboard for Wayland (e.g. sudo pacman -S xclip / sudo apt install xclip).',
                 ))
+
+    # 8. Optional Screen OCR (tesseract) readiness (non-blocking)
+    ocr_available = False
+    try:
+        from mirros.ocr import detect_tesseract
+        ocr_available = bool(detect_tesseract())
+    except Exception:
+        ocr_available = False
+    if ocr_available:
+        checks.append(_doctor_check(
+            'ocr',
+            'ok',
+            'Screen OCR (tesseract) is installed.',
+        ))
+    else:
+        checks.append(_doctor_check(
+            'ocr',
+            'warn',
+            'Install tesseract-ocr to enable optional Screen OCR.',
+            'Install tesseract-ocr (e.g. sudo pacman -S tesseract / sudo apt install tesseract-ocr / brew install tesseract) to enable optional Screen OCR.',
+        ))
 
     return checks
 

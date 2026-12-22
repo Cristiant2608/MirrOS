@@ -110,7 +110,10 @@ Todas las capturas y vistas animadas del repositorio muestran una pantalla simul
 | **Visor de Cámara en vivo y aislamiento de micrófono** | Al abrir la app Cámara de iOS, MirrOS conmuta automáticamente al visor en directo vía DVT Instruments sin bloqueos por el error CoreDevice `9022`. |
 | **Grabación de pantalla y audio (`Ctrl+Shift+R`)** | Exporta grabaciones WebM/MP4 a 60 FPS con audio y capturas PNG (`Ctrl+P`). |
 | **Audio AAC-ELD en tiempo real** | Reproducción PCM mediante `AudioWorklet` con búfer adaptable (120–240 ms) y controles de volumen independientes. |
-| **Teléfono flotante, batería en barra lateral y estado Lock / AOD en vivo** | Abre por defecto en una vista compacta sin bordes con telemetría de batería en la barra lateral (sin superponerse al vídeo), detección en vivo de **bloqueo / modo AOD** (`Ctrl+L` / `Ctrl+U`) y cambio en 1 clic al panel **Studio**. |
+| **Teléfono flotante, batería en barra lateral y estado Lock / AOD en vivo** | Abre por defecto en una vista compacta sin bordes con barra acoplable (`right`/`left`/`bottom`), menú `⋯`, botones laterales interactivos (Volumen +/−, Encendido), barra Inicio/Multitarea, deslizador de opacidad flotante, telemetría de batería, detección en vivo de **bloqueo / modo AOD** (`Ctrl+L` / `Ctrl+U`), `PasscodeOverlay`, modo Compact UI / texto compacto y cambio en 1 clic al panel **Studio**. |
+| **Diagnóstico, telemetría y recuperación inteligente** | **System Doctor** interactivo, insignia de calidad de conexión con latencia P95 y telemetría de bloqueos VFR, recuperación inteligente Wi-Fi → USB (`recommendConnectionMethod`), watchdog de entradas huérfanas y token local opcional (`MIRROS_AUTH_TOKEN=1`). |
+| **Herramientas avanzadas: lanzador, zoom, keymap, archivos, OCR y GPS** | Lanzador rápido `Ctrl+K` con favoritos, **Pinch-to-Zoom** multitáctil con `Ctrl+Wheel`, **mapa táctil (Touch Keymap)** configurable (`WASD`/personalizado), transferencia segura **AFC** (`/Downloads` y `/DCIM`), **OCR en pantalla** en memoria (`tesseract`), **simulación GPS** (`DvtProvider`/`LocationSimulation`), ciclado de velocidad de scroll y modo de audio solo en PC. |
+| **Automatización, MCP y motores opcionales** | Servidor local **MCP stdio** (`mirros --mcp`, 13 herramientas con bloqueo fail-closed), ejecutor externo opcional **AirPlay** (`uxplay`), módulo QuickTime USB GStreamer, abstracción Bluetooth HID y gestor de sesiones multi-iPhone. |
 | **Ajustes de Rendimiento / Accesibilidad en vivo** | Conmuta *Reducir movimiento*, *Reducir transparencia* y *Aumentar contraste* directamente desde MirrOS para maximizar la nitidez HEVC. |
 | **Interfaz bilingüe (`EN` / `ES`)** | Inglés por defecto con cambio instantáneo a Español en un clic desde la barra superior, los controles flotantes o la pestaña Apariencia. |
 | **Soporte nativo autónomo para Android ARM64 (USB-C directo)** | Duplica y controla un iPhone directamente desde una tablet o móvil Android (Android 8.0+ / ARM64, sin root, sin PC y sin Wi-Fi) con `usbmuxd` JNI integrado, decodificación HEVC por hardware (`MediaCodec`), audio USB AAC-ELD nativo, grabación directa a MP4 y rotación automática a pantalla completa en landscape. Ver [Guía del port Android](ANDROID_PORT.md). |
@@ -190,6 +193,8 @@ mirros
 .\mirros.cmd
 ```
 
+También está disponible el instalador guiado `scripts/install.ps1`.
+
 ### Abrir el escritorio desde el código
 
 ```bash
@@ -230,7 +235,23 @@ En Windows PowerShell usa `.\gradlew.bat :app:assembleDebug --no-daemon`. Consul
 | `--list-apps` | Lista en la terminal las aplicaciones de usuario instaladas en el iPhone. |
 | `--floating` / `--studio` | Abre la vista compacta de solo teléfono flotante (por defecto) o el panel completo Studio (`--studio`). |
 | `--lang {en,es}` | Define el idioma inicial de la interfaz (`en` para inglés, `es` para español; también conmutable en la ventana). |
+| `--mcp` | Inicia el servidor local MCP stdio (13 herramientas con bloqueo fail-closed) para automatización y agentes IA. |
 | `--no-userspace` | Usa un túnel externo para el dispositivo. |
+
+---
+
+## Atajos de teclado (con el visor enfocado)
+
+| Acción | Atajo |
+| --- | --- |
+| Pantalla de inicio | `Ctrl + H` o clic derecho |
+| Lanzador rápido de apps (con favoritos) | `Ctrl + K` |
+| Zoom multitáctil (Pinch-to-Zoom) | `Ctrl + Wheel` |
+| Selector de apps (Multitarea) | `Ctrl + M` o `Ctrl + Tab` |
+| Grabación de pantalla y audio | `Ctrl + Shift + R` |
+| Captura PNG | `Ctrl + P` |
+| Bloquear iPhone / Reposo AOD | `Ctrl + L` |
+| Despertar y desbloquear | `Ctrl + U` |
 
 ---
 
