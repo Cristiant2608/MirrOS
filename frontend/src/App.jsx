@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages, Keyboard, MoreHorizontal, Scan, Gauge, Headphones} from 'lucide-react';
+import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages, Keyboard, MoreHorizontal, Scan, Gauge, Headphones, PanelLeft} from 'lucide-react';
 import {post} from './transport.js';
 import {bridge, native, setWindowOpacity} from './bridge.js';
 import {keyUsages} from './input.js';
@@ -51,6 +51,8 @@ export default function App() {
   const [loadingApps, setLoadingApps] = useState(false), [launchingApp, setLaunchingApp] = useState(null);
   const [moreOpen, setMoreOpen] = useState(false), [passcodeOpen, setPasscodeOpen] = useState(false);
   const [floatingOpacity, setFloatingOpacity] = useState(() => { const v = Number(localStorage.getItem('mirros.floatingOpacity')); return Number.isFinite(v) && v >= 0.35 && v <= 1 ? v : 1; });
+  const [dockPosition, setDockPosition] = useState(() => { const v = localStorage.getItem('mirros.dockPosition'); return ['right', 'left', 'bottom'].includes(v) ? v : 'right'; });
+  const cycleDockPosition = () => setDockPosition(prev => { const next = {right: 'left', left: 'bottom', bottom: 'right'}[prev] || 'right'; localStorage.setItem('mirros.dockPosition', next); return next; });
   const moreRef = useRef(null);
 
   const floating = state.mode === 'phone', connected = state.phase === 'conectado', controlsVisible = state.controlsVisible !== false;
@@ -69,14 +71,18 @@ export default function App() {
   const shortcutRef = useRef({});
   function openTextDialog() { if (connected && textDialog.current && !textDialog.current.open) { setTextError(''); textDialog.current.showModal(); } }
   const shortcuts = {text: 'T', record: 'R', dim: 'D', ...state.shortcuts};
-  shortcutRef.current = {connected, screenDimActive, triggerScreenDim, toggleRecording, openTextDialog, shortcuts};
+  shortcutRef.current = {connected, screenDimActive, triggerScreenDim, toggleRecording, openTextDialog, loadDeviceApps, hasApps: deviceApps.length > 0, shortcuts};
   useEffect(() => {
     const handleKeyDown = event => {
       if (event.key === 'F11') { event.preventDefault(); toggleFullscreen(); return; }
       if (event.isComposing) return;
       const tag = event.target?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || event.target?.isContentEditable || !(event.ctrlKey || event.metaKey) || !event.shiftKey) return;
+      if (tag === 'input' || tag === 'textarea' || event.target?.isContentEditable || !(event.ctrlKey || event.metaKey)) return;
       const key = event.key?.toLowerCase(), sc = shortcutRef.current.shortcuts;
+      if (!event.shiftKey) {
+        if ((key === 'k' || event.code === 'KeyK') && shortcutRef.current.connected) { event.preventDefault(); setShowApps(true); if (!shortcutRef.current.hasApps) shortcutRef.current.loadDeviceApps(); }
+        return;
+      }
       const match = letter => key === letter.toLowerCase() || event.code === `Key${letter}`;
       if (match(sc.text) && shortcutRef.current.connected) { event.preventDefault(); shortcutRef.current.openTextDialog(); }
       else if (match(sc.record)) { event.preventDefault(); shortcutRef.current.toggleRecording(); }
@@ -288,8 +294,8 @@ export default function App() {
       canvasRectRef.current = null;
       const {width, height} = node.getBoundingClientRect();
       const ratio = dimensions.width / dimensions.height;
-      const availH = Math.max(100, height - (floating ? 28 : 24));
-      const availW = Math.max(80, width - (controlsVisible ? (floating ? 78 : 74) : (floating ? 42 : 38)));
+      const availH = Math.max(100, height - (floating ? 28 : 24) - (dockPosition === 'bottom' && controlsVisible ? 56 : 0));
+      const availW = Math.max(80, width - (dockPosition === 'bottom' ? (floating ? 28 : 24) : (controlsVisible ? (floating ? 78 : 74) : (floating ? 42 : 38))));
       const h = Math.min(availH, availW / ratio);
       const nextW = Math.round(h * ratio), nextH = Math.round(h);
       setPhoneSize(prev => prev.width === nextW && prev.height === nextH ? prev : {width: nextW, height: nextH});
@@ -298,7 +304,7 @@ export default function App() {
     const observer = new ResizeObserver(scheduleFit);
     observer.observe(node); window.addEventListener('resize', scheduleFit); fit();
     return () => { observer.disconnect(); window.removeEventListener('resize', scheduleFit); if (fitRaf != null) cancelAnimationFrame(fitRaf); };
-  }, [dimensions, floating, tab, controlsVisible]);
+  }, [dimensions, floating, tab, controlsVisible, dockPosition]);
 
   useEffect(() => { if (!controlsVisible) setMoreOpen(false); }, [controlsVisible]);
   useEffect(() => {
@@ -309,9 +315,11 @@ export default function App() {
     return () => { window.removeEventListener('pointerdown', onPointerDown); window.removeEventListener('keydown', onKey); };
   }, [moreOpen]);
 
-  const phoneInput = usePhoneInput({canvas, connected, sensitivity, rotation, floating, onError: setNotice, button, capture, setKeyboard, clipboardShortcut: runClipboardShortcut, wake: wakePhone, appSwitcher, toggleRecording});
+  const onPinch = p => fetch('/pinch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p)}).catch(() => {});
+  const phoneInput = usePhoneInput({canvas, connected, sensitivity, rotation, floating, onError: setNotice, onPinch, button, capture, setKeyboard, clipboardShortcut: runClipboardShortcut, wake: wakePhone, appSwitcher, toggleRecording});
   const input = phoneInput?.input ?? phoneInput, scrollSpeed = phoneInput?.scrollSpeed || 'normal', cycleScrollSpeed = phoneInput?.cycleScrollSpeed;
   const scrollLabel = {slow: t.shell?.scrollSlow || 'Scroll: Slow', normal: t.shell?.scrollNormal || 'Scroll: Normal', fast: t.shell?.scrollFast || 'Scroll: Fast'}[scrollSpeed] || 'Scroll: Normal';
+  const dockLabel = `${t.shell?.dockPosition || 'Dock'}: ${({right: t.shell?.dockRight || 'Right', left: t.shell?.dockLeft || 'Left', bottom: t.shell?.dockBottom || 'Bottom'})[dockPosition]}`;
   const isDisplaying = live || cameraLive;
   const microphonePaused = mediaPaused && mediaPauseReason === 'auto_mic';
   const statusLabel = connectionLabel(state, t);
@@ -327,6 +335,7 @@ export default function App() {
     [SlidersHorizontal, t.controls.controlCenter, controlCenterSwipe, !connected],
     [Bell, t.controls.notifications, notificationsSwipe, !connected],
     [Gauge, scrollLabel, () => cycleScrollSpeed?.(), false, scrollSpeed !== 'normal', true],
+    [PanelLeft, dockLabel, cycleDockPosition, false, dockPosition !== 'right', true],
     [Headphones, t.shell?.pcOnlyAudio || 'PC-Only Sound', enablePcOnlyAudio, !connected],
     [VolumeX, t.controls.toggleIphoneMute, () => phoneAudioButton('mute'), !connected],
     [mediaPaused ? Play : CameraOff, mediaPaused ? t.controls.resumeIphoneScreen : t.controls.releaseCamMic, () => toggleMediaPause(!mediaPaused), !connected || mediaBusy, mediaPaused],
@@ -349,7 +358,7 @@ export default function App() {
   const currentSection = sections.find(([, id]) => id === tab);
 
   const preview = (
-    <div className={`preview-stage ${floating ? 'is-floating' : ''}`} ref={stage}>
+    <div className={`preview-stage ${floating ? 'is-floating' : ''} ${dockPosition !== 'right' ? `controls-dock-${dockPosition}` : ''}`} ref={stage}>
       <div
         className={`phone-shell ${isDisplaying ? 'is-live' : ''} ${dropActive && connected ? 'drop-active' : ''}`}
         onDragOver={handleDragOver}
@@ -357,6 +366,11 @@ export default function App() {
         onDrop={handleDrop}
         style={{width: phoneSize.width + 12, height: phoneSize.height + 12, '--phone-radius': `${Math.round(Math.min(phoneSize.width, phoneSize.height) * .125)}px`}}
       >
+        {connected && <>
+          <button type="button" className="bezel-btn bezel-btn-vol-up" onClick={() => button('volume_up')} title={t.shell?.sideVolumeUp || 'Volume Up'} aria-label={t.shell?.sideVolumeUp || 'Volume Up'}/>
+          <button type="button" className="bezel-btn bezel-btn-vol-down" onClick={() => button('volume_down')} title={t.shell?.sideVolumeDown || 'Volume Down'} aria-label={t.shell?.sideVolumeDown || 'Volume Down'}/>
+          <button type="button" className="bezel-btn bezel-btn-power" onClick={() => button('lock')} title={t.shell?.sidePower || 'Lock / Power'} aria-label={t.shell?.sidePower || 'Lock / Power'}/>
+        </>}
         <canvas ref={canvas} tabIndex={0} onPointerEnter={event => { canvasRectRef.current = event.currentTarget.getBoundingClientRect(); trackPointer(event); }} onPointerMove={trackPointer} onPointerLeave={hidePointer} onPointerCancel={hidePointer} onLostPointerCapture={hidePointer} aria-label={t.preview.canvasAria} style={{width: phoneSize.width, height: phoneSize.height}}/>
         <span ref={pointerNode} className="phone-pointer-layer" aria-hidden="true" style={{opacity: 0, '--pointer-color': pointer.color, '--pointer-scale': pointer.size / 100}}><span className={`phone-pointer pointer-${pointer.shape}`}/></span>
         {dropActive && connected && <div className="phone-drop-overlay" aria-hidden="true"><span>{t.preview?.dropHint || 'Drop image or text to copy to iPhone'}</span></div>}
@@ -394,10 +408,10 @@ export default function App() {
           </div>
         )}
       </div>
-      <div className={`controls-panel ${controlsVisible ? 'expanded' : 'collapsed'}`} style={{height: phoneSize.height + 12}}>
+      <div className={`controls-panel ${controlsVisible ? 'expanded' : 'collapsed'}`} style={dockPosition === 'bottom' ? {width: phoneSize.width + 12} : {height: phoneSize.height + 12}}>
         <button className="controls-tab" aria-label={controlsVisible ? t.controls.collapse : t.controls.expand} aria-expanded={controlsVisible} title={controlsVisible ? t.controls.collapse : t.controls.expand} onClick={toggleControls}>{controlsVisible ? <ChevronLeft size={13}/> : <ChevronRight size={13}/>}</button>
         <div className="controls-drawer" ref={moreRef} inert={!controlsVisible} aria-hidden={!controlsVisible}>
-          <div className="phone-controls" role="toolbar" aria-label={t.controls.toolbarAria} aria-orientation="vertical">
+          <div className="phone-controls" role="toolbar" aria-label={t.controls.toolbarAria} aria-orientation={dockPosition === 'bottom' ? 'horizontal' : 'vertical'}>
             {floating && connected && battery && battery.capacity !== null && (
               <>
                 <div className={`controls-battery ${battery.charging ? 'is-charging' : ''} ${battery.capacity <= 20 ? 'is-low' : ''}`} title={t.preview.batteryTitle(battery.capacity, battery.charging)} aria-label={t.preview.batteryAria(battery.capacity, battery.charging)}>
@@ -447,7 +461,8 @@ export default function App() {
     </div>
   );
 
-  if (floating) return <FloatingShell connectionButton={connectionButton} connectionCenter={connectionCenter} audioStatus={audioStatus} preview={preview} bridge={bridge} notice={notice} lang={lang} toggleLang={toggleLang} quality={quality} videoMetrics={videoMetrics} t={t}/>;
+  const appsModal = showApps && <AppsModal apps={deviceApps} loadingApps={loadingApps} launchingApp={launchingApp} onLaunch={launchDeviceApp} onRefresh={loadDeviceApps} onClose={() => setShowApps(false)} t={t}/>;
+  if (floating) return <FloatingShell connectionButton={connectionButton} connectionCenter={connectionCenter} appsModal={appsModal} audioStatus={audioStatus} preview={preview} bridge={bridge} notice={notice} lang={lang} toggleLang={toggleLang} quality={quality} videoMetrics={videoMetrics} t={t}/>;
 
   const inspectorProps = {
     ...sync,
@@ -461,10 +476,7 @@ export default function App() {
     lang, setLang, t,
   };
 
-  const modals = <>
-    {connectionCenter}
-    {showApps && <AppsModal apps={deviceApps} loadingApps={loadingApps} launchingApp={launchingApp} onLaunch={launchDeviceApp} onRefresh={loadDeviceApps} onClose={() => setShowApps(false)} t={t}/>}
-  </>;
+  const modals = <>{connectionCenter}{appsModal}</>;
 
   return <StudioShell connectionButton={connectionButton} quality={quality} videoMetrics={videoMetrics}
     state={state} connected={connected} live={live} cameraLive={cameraLive} isDisplaying={isDisplaying}

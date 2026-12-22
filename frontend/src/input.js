@@ -23,6 +23,7 @@ const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, millise
 export function createInput(send, onError = () => {}, {
   getSize = () => ({width: 300, height: 650}),
   getScrollMultiplier = () => 1,
+  onPinch = null,
   targetDocument = typeof document !== 'undefined' ? document : null,
   targetWindow = typeof window !== 'undefined' ? window : null,
 } = {}) {
@@ -36,7 +37,7 @@ export function createInput(send, onError = () => {}, {
       return 1;
     }
   };
-  let chain = Promise.resolve(), active = null, scheduled = null, disposed = false;
+  let chain = Promise.resolve(), active = null, scheduled = null, disposed = false, lastPinchAt = -Infinity;
   let wheelDelta = 0, wheelPoint = {x: 32768, y: 32768}, wheelTimer = null, wheelBusy = false, wheelSize = 650, sensitivity = 1, horizontal = false, gestureToken = 0;
   const enqueue = task => { chain = chain.then(task).catch(onError); return chain; };
   const contact = point => disposed ? Promise.resolve() : send('/touch', {type: 'contact', x: point.x, y: point.y});
@@ -177,7 +178,17 @@ export function createInput(send, onError = () => {}, {
       if (scheduled == null) scheduled = requestAnimationFrame(() => flushMove());
     },
     release,
-    wheel(point, deltaY, mode, viewHeight, speed = 1, deltaX = 0, viewWidth = 300) {
+    wheel(point, deltaY, mode, viewHeight, speed = 1, deltaX = 0, viewWidth = 300, ctrlKey = false) {
+      if (ctrlKey) {
+        if (active || disposed || !point || !deltaY || typeof onPinch !== 'function') return;
+        const now = performance.now();
+        if (now - lastPinchAt < 140) return;
+        lastPinchAt = now;
+        const x = Math.max(0.05, Math.min(0.95, point.x / 65535));
+        const y = Math.max(0.05, Math.min(0.95, point.y / 65535));
+        onPinch({x, y, scale: deltaY < 0 ? 1.35 : 0.72});
+        return;
+      }
       if (active || disposed || !point || (!deltaY && !deltaX)) return;
       horizontal = Math.abs(deltaX) > Math.abs(deltaY);
       const delta = horizontal ? deltaX : deltaY;

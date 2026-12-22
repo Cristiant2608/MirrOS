@@ -20,6 +20,7 @@ _ORIG_HANDLERS = {
     'wake_device': adapter_hid.wake_device,
     'trigger_app_switcher': adapter_hid.trigger_app_switcher,
     'set_pc_only_audio': adapter_hid.set_pc_only_audio,
+    'send_pinch_gesture': adapter_hid.send_pinch_gesture,
     'session_health': adapter_media.session_health,
     'get_media_state': adapter_media.get_media_state,
     'set_media_state': adapter_media.set_media_state,
@@ -112,6 +113,7 @@ MIRROS_ROUTES = frozenset({
     (b'POST', b'/wake'),
     (b'POST', b'/app-switcher'),
     (b'POST', b'/pc-only-audio'),
+    (b'POST', b'/pinch'),
     (b'GET', b'/apps'),
     (b'GET', b'/apps/icon'),
     (b'POST', b'/apps/launch'),
@@ -465,6 +467,30 @@ async def orientation_connection(server, reader, writer, original):
     elif request == [b'POST', b'/pc-only-audio']:
         result = await _resolve(adapter_hid, 'set_pc_only_audio')(server)
         write_json(writer, b'503 Service Unavailable' if result.get('status') == 'error' else b'200 OK', result)
+    elif request == [b'POST', b'/pinch']:
+        try:
+            data = json.loads(body.decode('utf-8'))
+            if not isinstance(data, dict):
+                raise ValueError('Request body must be a JSON object.')
+            raw_steps = data['steps'] if 'steps' in data else 6
+            px, py, pscale, psteps = adapter_hid.validate_pinch_params(
+                data.get('x'), data.get('y'), data.get('scale'), raw_steps
+            )
+        except Exception as error:
+            write_json(writer, b'400 Bad Request', {'status': 'error', 'message': str(error) or 'Invalid pinch parameters.'})
+        else:
+            try:
+                result = await asyncio.wait_for(
+                    _resolve(adapter_hid, 'send_pinch_gesture')(server, px, py, pscale, psteps),
+                    10,
+                )
+                write_json(writer, b'503 Service Unavailable' if result.get('status') == 'error' else b'200 OK', result)
+            except ValueError as error:
+                write_json(writer, b'400 Bad Request', {'status': 'error', 'message': str(error)})
+            except Exception as error:
+                record_diagnostic_error('pinch_failed')
+                logging.getLogger(__name__).warning('Failed to send pinch gesture: %s', error)
+                write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': 'Could not send pinch gesture to the iPhone.'})
     elif request == [b'GET', b'/apps']:
         try:
             apps = await asyncio.wait_for(_resolve(adapter_device, 'list_device_apps')(server), 10)

@@ -9,6 +9,15 @@ const LANG_OPTIONS = Array.isArray(SUPPORTED_LANGS) && SUPPORTED_LANGS.length
   ? SUPPORTED_LANGS
   : [['en', 'EN', 'English'], ['es', 'ES', 'Español']];
 const SHORTCUT_LETTERS = Array.from({length: 26}, (_, i) => String.fromCharCode(65 + i));
+const COMPACT_INSPECTOR_KEY = 'mirros.compactInspector';
+
+function loadCompactUi() {
+  try {
+    return localStorage.getItem(COMPACT_INSPECTOR_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 export const InspectorContent = memo(function InspectorContent({
   tab, state, connected, live, bridge, native, switchMode, disconnectSession,
@@ -47,6 +56,16 @@ export const InspectorContent = memo(function InspectorContent({
   const [copiedFixId, setCopiedFixId] = useState(null);
   const [compactText, setCompactText] = useState(false);
   const [textSizeBusy, setTextSizeBusy] = useState(false);
+  const [compactUi, setCompactUi] = useState(loadCompactUi);
+  const toggleCompactUi = () => {
+    setCompactUi(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem(COMPACT_INSPECTOR_KEY, String(next));
+      } catch {}
+      return next;
+    });
+  };
   useEffect(() => { setDimNameInput(dimShortcutName); }, [dimShortcutName]);
   useEffect(() => { setRestoreNameInput(restoreShortcutName); }, [restoreShortcutName]);
   useEffect(() => {
@@ -122,6 +141,17 @@ export const InspectorContent = memo(function InspectorContent({
   };
   return (
     <div className="inspector-content" key={tab}>
+      <div className="inspector-compact-bar">
+        <label className="inspector-compact-toggle">
+          <input
+            type="checkbox"
+            checked={compactUi}
+            onChange={toggleCompactUi}
+          />
+          <span>{s.compactUi || 'Compact mode (hide descriptions)'}</span>
+        </label>
+      </div>
+      <div className={compactUi ? 'inspector-body is-compact' : 'inspector-body'}>
       {tab === 'phone' && <>
         <section className="settings-group"><h2>{s.deviceGroup}</h2>
           <div className="settings-box">
@@ -477,6 +507,7 @@ export const InspectorContent = memo(function InspectorContent({
         </section>
         <section className="settings-group"><h2>{s.diagnosticsGroup}</h2><div className="settings-box"><button className="row-button" onClick={exportDiagnostics}><Download size={15}/>{s.exportDiagnostics}<ChevronRight size={14}/></button>{bridge && <button className="row-button" onClick={() => native('logs')}><ExternalLink size={15}/>{s.openLogs}<ChevronRight size={14}/></button>}</div><p className="group-description">{s.diagnosticsNote}</p></section>
       </>}
+      </div>
     </div>
   );
 });

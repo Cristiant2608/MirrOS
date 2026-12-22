@@ -1,7 +1,20 @@
-import React, {useEffect, useState} from 'react';
-import {Check, Copy, ExternalLink, LoaderCircle, RefreshCw, X} from 'lucide-react';
+import React, {useEffect, useRef, useState} from 'react';
+import {Check, Copy, ExternalLink, LoaderCircle, RefreshCw, Star, X} from 'lucide-react';
 import {IconButton} from './Controls.jsx';
 import {STRINGS} from '../i18n.js';
+
+const FAVORITES_KEY = 'mirros.favoriteApps';
+
+function loadFavorites() {
+  try {
+    const raw = localStorage.getItem(FAVORITES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(id => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 function AppIcon({bundleId, name}) {
   const [failed, setFailed] = useState(false);
@@ -23,15 +36,36 @@ function AppIcon({bundleId, name}) {
   );
 }
 
-export function AppsModal({apps, loadingApps, launchingApp, onLaunch, onRefresh, onClose, t = STRINGS.en}) {
+export function AppsModal({apps, loadingApps, launchingApp, onLaunch, onRefresh, onClose, open = true, t = STRINGS.en}) {
   const [filter, setFilter] = useState('');
   const [copiedId, setCopiedId] = useState(null);
+  const [favorites, setFavorites] = useState(loadFavorites);
+  const searchRef = useRef(null);
   const s = t.appsModal;
   useEffect(() => {
     const onKey = event => { if (event.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  useEffect(() => {
+    if (open) {
+      searchRef.current?.focus();
+    }
+  }, [open]);
+
+  function toggleFavorite(event, bundleId) {
+    event.stopPropagation();
+    setFavorites(prev => {
+      const next = prev.includes(bundleId)
+        ? prev.filter(id => id !== bundleId)
+        : [...prev, bundleId];
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }
 
   async function copyBundleId(event, bundleId) {
     event.stopPropagation();
@@ -43,7 +77,15 @@ export function AppsModal({apps, loadingApps, launchingApp, onLaunch, onRefresh,
   }
 
   const query = filter.trim().toLowerCase();
-  const filtered = apps.filter(app => !query || app.name.toLowerCase().includes(query) || app.bundle_id.toLowerCase().includes(query));
+  const favoriteSet = new Set(favorites);
+  const filtered = apps
+    .filter(app => !query || app.name.toLowerCase().includes(query) || app.bundle_id.toLowerCase().includes(query))
+    .sort((a, b) => {
+      const aFav = favoriteSet.has(a.bundle_id) ? 0 : 1;
+      const bFav = favoriteSet.has(b.bundle_id) ? 0 : 1;
+      if (aFav !== bFav) return aFav - bFav;
+      return String(a.name || a.bundle_id || '').localeCompare(String(b.name || b.bundle_id || ''), undefined, {sensitivity: 'base'});
+    });
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -56,6 +98,7 @@ export function AppsModal({apps, loadingApps, launchingApp, onLaunch, onRefresh,
           </div>
         </div>
         <input
+          ref={searchRef}
           type="search"
           className="apps-search"
           placeholder={s.searchPlaceholder}
@@ -71,8 +114,20 @@ export function AppsModal({apps, loadingApps, launchingApp, onLaunch, onRefresh,
             filtered.map(app => {
               const busy = launchingApp === app.bundle_id;
               const copied = copiedId === app.bundle_id;
+              const isFavorite = favoriteSet.has(app.bundle_id);
+              const favLabel = isFavorite ? (s.unfavorite || 'Unpin favorite') : (s.favorite || 'Pin to top');
               return (
-                <div key={app.bundle_id} className="app-row">
+                <div key={app.bundle_id} className={`app-row ${isFavorite ? 'is-favorite' : ''}`}>
+                  <button
+                    type="button"
+                    className={`app-favorite ${isFavorite ? 'is-favorite' : ''}`}
+                    title={favLabel}
+                    aria-label={favLabel}
+                    aria-pressed={isFavorite}
+                    onClick={event => toggleFavorite(event, app.bundle_id)}
+                  >
+                    <Star size={13} fill={isFavorite ? 'currentColor' : 'none'}/>
+                  </button>
                   <button
                     type="button"
                     className="app-item"

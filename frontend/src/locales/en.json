@@ -71,7 +71,15 @@
     "scrollSlow": "Slow",
     "scrollNormal": "Normal",
     "scrollFast": "Fast",
-    "homeBarTooltip": "Click for Home · Right-click for App Switcher"
+    "homeBarTooltip": "Click for Home · Right-click for App Switcher",
+    "dockPosition": "Dock position",
+    "dockLeft": "Left",
+    "dockRight": "Right",
+    "dockBottom": "Bottom",
+    "sideVolumeUp": "Volume Up",
+    "sideVolumeDown": "Volume Down",
+    "sidePower": "Power / Lock",
+    "pinchHint": "Alt + Scroll to pinch-zoom"
   },
   "appTitle": "MirrOS · iPhone Mirroring & USB Control",
   "yourSystem": "your system",
@@ -267,7 +275,9 @@
     "openOnIphone": "Open {name} on iPhone",
     "copied": "Bundle ID copied",
     "copyId": "Copy {id}",
-    "copyAria": "Copy bundle ID for {name}"
+    "copyAria": "Copy bundle ID for {name}",
+    "favorite": "Pin to top",
+    "unfavorite": "Unpin favorite"
   },
   "inspector": {
     "deviceGroup": "Device",
@@ -485,6 +495,7 @@
     "gpsApply": "Apply GPS",
     "gpsReset": "Restore Real GPS",
     "gpsActive": "Simulated GPS active",
-    "compactText": "Compact Text (Desktop Density)"
+    "compactText": "Compact Text (Desktop Density)",
+    "compactUi": "Compact mode (hide descriptions)"
   }
 }

@@ -71,7 +71,15 @@
     "scrollSlow": "Lente",
     "scrollNormal": "Normale",
     "scrollFast": "Rapide",
-    "homeBarTooltip": "Cliquer pour l’Accueil · Clic droit pour le Sélecteur d’apps"
+    "homeBarTooltip": "Cliquer pour l’Accueil · Clic droit pour le Sélecteur d’apps",
+    "dockPosition": "Position du dock",
+    "dockLeft": "Gauche",
+    "dockRight": "Droite",
+    "dockBottom": "Bas",
+    "sideVolumeUp": "Augmenter le volume",
+    "sideVolumeDown": "Baisser le volume",
+    "sidePower": "Alimentation / Verrouiller",
+    "pinchHint": "Alt + Molette pour pincer et zoomer"
   },
   "appTitle": "MirrOS · Recopie iPhone et contrôle USB",
   "yourSystem": "votre système",
@@ -267,7 +275,9 @@
     "openOnIphone": "Ouvrir {name} sur l’iPhone",
     "copied": "Bundle ID copié",
     "copyId": "Copier {id}",
-    "copyAria": "Copier le bundle ID de {name}"
+    "copyAria": "Copier le bundle ID de {name}",
+    "favorite": "Épingler en haut",
+    "unfavorite": "Retirer des favoris"
   },
   "inspector": {
     "deviceGroup": "Appareil",
@@ -485,6 +495,7 @@
     "gpsApply": "Appliquer le GPS",
     "gpsReset": "Rétablir le GPS réel",
     "gpsActive": "GPS simulé actif",
-    "compactText": "Texte compact (densité bureau)"
+    "compactText": "Texte compact (densité bureau)",
+    "compactUi": "Mode compact (masquer les descriptions)"
   }
 }

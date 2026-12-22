@@ -29,11 +29,23 @@ LOCK_STATE_UNAVAILABLE_MESSAGE = (
 )
 
 ALLOWED_BUTTONS = ("home", "lock", "volume_up", "volume_down")
+HID_MAX_COORD = 65535
+SWIPE_MIN_STEPS = 2
+SWIPE_MAX_STEPS = 20
+SWIPE_DEFAULT_STEPS = 6
+PINCH_MIN_SCALE = 0.25
+PINCH_MAX_SCALE = 4.0
+CLIPBOARD_MAX_CHARS = 4000
+
 LOCK_GATED_TOOLS = frozenset({
     "mirros_launch_app",
     "mirros_send_button",
     "mirros_set_location",
     "mirros_clear_location",
+    "mirros_tap",
+    "mirros_swipe",
+    "mirros_pinch",
+    "mirros_set_clipboard",
 })
 
 # Standard JSON-RPC 2.0 error codes
@@ -136,6 +148,117 @@ TOOLS: tuple[dict[str, Any], ...] = (
             "additionalProperties": False,
         },
     },
+    {
+        "name": "mirros_tap",
+        "description": "Tap a normalized screen coordinate (0..1) on the iPhone (requires unlocked iPhone).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Normalized horizontal coordinate (0.0 to 1.0).",
+                },
+                "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Normalized vertical coordinate (0.0 to 1.0).",
+                },
+            },
+            "required": ["x", "y"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "mirros_swipe",
+        "description": "Swipe smoothly between two normalized screen coordinates (0..1) on the iPhone (requires unlocked iPhone).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "x1": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Start normalized horizontal coordinate (0.0 to 1.0).",
+                },
+                "y1": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Start normalized vertical coordinate (0.0 to 1.0).",
+                },
+                "x2": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "End normalized horizontal coordinate (0.0 to 1.0).",
+                },
+                "y2": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "End normalized vertical coordinate (0.0 to 1.0).",
+                },
+                "steps": {
+                    "type": "integer",
+                    "minimum": SWIPE_MIN_STEPS,
+                    "maximum": SWIPE_MAX_STEPS,
+                    "default": SWIPE_DEFAULT_STEPS,
+                    "description": "Number of interpolation steps (2 to 20, default 6).",
+                },
+            },
+            "required": ["x1", "y1", "x2", "y2"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "mirros_pinch",
+        "description": "Perform a two-finger pinch/zoom gesture at a normalized coordinate on the iPhone (requires unlocked iPhone).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Center normalized horizontal coordinate (0.0 to 1.0).",
+                },
+                "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Center normalized vertical coordinate (0.0 to 1.0).",
+                },
+                "scale": {
+                    "type": "number",
+                    "minimum": PINCH_MIN_SCALE,
+                    "maximum": PINCH_MAX_SCALE,
+                    "description": "Pinch scale factor (0.25 to 4.0; <1 zooms out, >1 zooms in).",
+                },
+            },
+            "required": ["x", "y", "scale"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "mirros_set_clipboard",
+        "description": "Set text on the iPhone clipboard (requires unlocked iPhone).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": CLIPBOARD_MAX_CHARS,
+                    "description": "Text to copy to the iPhone clipboard (1 to 4000 characters).",
+                },
+            },
+            "required": ["text"],
+            "additionalProperties": False,
+        },
+    },
 )
 
 _TOOL_NAMES = frozenset(tool["name"] for tool in TOOLS)
@@ -214,6 +337,18 @@ def _tool_result(payload: Any, *, is_error: bool = False) -> dict[str, Any]:
 
 def _is_valid_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _is_valid_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_unit_coord(value: Any) -> bool:
+    return _is_valid_number(value) and 0.0 <= float(value) <= 1.0
+
+
+def _norm_to_hid(value: float) -> int:
+    return max(0, min(HID_MAX_COORD, round(float(value) * HID_MAX_COORD)))
 
 
 def _check_lock_state_gate(base_url: str, http_call: HttpCallFn) -> str | None:
@@ -318,6 +453,104 @@ def _execute_tool(
             )
         return _tool_result({"status": "ok", "result": payload})
 
+    if name == "mirros_tap":
+        x = float(arguments["x"])
+        y = float(arguments["y"])
+        hid_x = _norm_to_hid(x)
+        hid_y = _norm_to_hid(y)
+        status, payload = http_call(
+            "POST", f"{base}/touch", {"type": "contact", "x": hid_x, "y": hid_y}
+        )
+        if status >= 400:
+            return _tool_result(
+                {"status": "error", "http_status": status, "detail": payload},
+                is_error=True,
+            )
+        status, payload = http_call(
+            "POST", f"{base}/touch", {"type": "release", "x": hid_x, "y": hid_y}
+        )
+        if status >= 400:
+            return _tool_result(
+                {"status": "error", "http_status": status, "detail": payload},
+                is_error=True,
+            )
+        return _tool_result(
+            {"status": "ok", "x": x, "y": y, "hid_x": hid_x, "hid_y": hid_y, "result": payload}
+        )
+
+    if name == "mirros_swipe":
+        x1 = float(arguments["x1"])
+        y1 = float(arguments["y1"])
+        x2 = float(arguments["x2"])
+        y2 = float(arguments["y2"])
+        steps = SWIPE_DEFAULT_STEPS if arguments.get("steps") is None else int(arguments["steps"])
+        last_hid_x = _norm_to_hid(x1)
+        last_hid_y = _norm_to_hid(y1)
+        for step in range(steps + 1):
+            progress = step / steps
+            cur_x = x1 + (x2 - x1) * progress
+            cur_y = y1 + (y2 - y1) * progress
+            last_hid_x = _norm_to_hid(cur_x)
+            last_hid_y = _norm_to_hid(cur_y)
+            status, payload = http_call(
+                "POST", f"{base}/touch", {"type": "contact", "x": last_hid_x, "y": last_hid_y}
+            )
+            if status >= 400:
+                if step > 0:
+                    try:
+                        http_call(
+                            "POST",
+                            f"{base}/touch",
+                            {"type": "release", "x": last_hid_x, "y": last_hid_y},
+                        )
+                    except Exception:
+                        pass
+                return _tool_result(
+                    {"status": "error", "http_status": status, "detail": payload},
+                    is_error=True,
+                )
+        status, payload = http_call(
+            "POST", f"{base}/touch", {"type": "release", "x": last_hid_x, "y": last_hid_y}
+        )
+        if status >= 400:
+            return _tool_result(
+                {"status": "error", "http_status": status, "detail": payload},
+                is_error=True,
+            )
+        return _tool_result(
+            {
+                "status": "ok",
+                "x1": x1,
+                "y1": y1,
+                "x2": x2,
+                "y2": y2,
+                "steps": steps,
+                "result": payload,
+            }
+        )
+
+    if name == "mirros_pinch":
+        x = float(arguments["x"])
+        y = float(arguments["y"])
+        scale = float(arguments["scale"])
+        status, payload = http_call("POST", f"{base}/pinch", {"x": x, "y": y, "scale": scale})
+        if status >= 400:
+            return _tool_result(
+                {"status": "error", "http_status": status, "detail": payload},
+                is_error=True,
+            )
+        return _tool_result({"status": "ok", "x": x, "y": y, "scale": scale, "result": payload})
+
+    if name == "mirros_set_clipboard":
+        text = arguments["text"]
+        status, payload = http_call("POST", f"{base}/clipboard", {"text": text})
+        if status >= 400:
+            return _tool_result(
+                {"status": "error", "http_status": status, "detail": payload},
+                is_error=True,
+            )
+        return _tool_result({"status": "ok", "length": len(text), "result": payload})
+
     return _tool_result(f"Unknown tool: {name}", is_error=True)
 
 
@@ -347,6 +580,40 @@ def _validate_tool_arguments(name: str, arguments: dict[str, Any]) -> str | None
             return "Invalid 'latitude': expected a finite number between -90 and 90."
         if not _is_valid_number(lon) or not (-180.0 <= float(lon) <= 180.0):
             return "Invalid 'longitude': expected a finite number between -180 and 180."
+        return None
+
+    if name == "mirros_tap":
+        if not _is_unit_coord(arguments.get("x")):
+            return "Invalid 'x': expected a finite number between 0 and 1."
+        if not _is_unit_coord(arguments.get("y")):
+            return "Invalid 'y': expected a finite number between 0 and 1."
+        return None
+
+    if name == "mirros_swipe":
+        for key in ("x1", "y1", "x2", "y2"):
+            if not _is_unit_coord(arguments.get(key)):
+                return f"Invalid '{key}': expected a finite number between 0 and 1."
+        steps = arguments.get("steps")
+        if steps is not None and (
+            not _is_valid_int(steps) or not (SWIPE_MIN_STEPS <= steps <= SWIPE_MAX_STEPS)
+        ):
+            return f"Invalid 'steps': expected an integer between {SWIPE_MIN_STEPS} and {SWIPE_MAX_STEPS}."
+        return None
+
+    if name == "mirros_pinch":
+        if not _is_unit_coord(arguments.get("x")):
+            return "Invalid 'x': expected a finite number between 0 and 1."
+        if not _is_unit_coord(arguments.get("y")):
+            return "Invalid 'y': expected a finite number between 0 and 1."
+        scale = arguments.get("scale")
+        if not _is_valid_number(scale) or not (PINCH_MIN_SCALE <= float(scale) <= PINCH_MAX_SCALE):
+            return f"Invalid 'scale': expected a finite number between {PINCH_MIN_SCALE} and {PINCH_MAX_SCALE}."
+        return None
+
+    if name == "mirros_set_clipboard":
+        text = arguments.get("text")
+        if not isinstance(text, str) or not (1 <= len(text) <= CLIPBOARD_MAX_CHARS):
+            return f"Invalid 'text': expected a string between 1 and {CLIPBOARD_MAX_CHARS} characters."
         return None
 
     return None

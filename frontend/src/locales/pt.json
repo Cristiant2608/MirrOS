@@ -71,7 +71,15 @@
     "scrollSlow": "Lenta",
     "scrollNormal": "Normal",
     "scrollFast": "Rápida",
-    "homeBarTooltip": "Clique para Início · Botão direito para Seletor de apps"
+    "homeBarTooltip": "Clique para Início · Botão direito para Seletor de apps",
+    "dockPosition": "Posição do dock",
+    "dockLeft": "Esquerda",
+    "dockRight": "Direita",
+    "dockBottom": "Inferior",
+    "sideVolumeUp": "Aumentar volume",
+    "sideVolumeDown": "Diminuir volume",
+    "sidePower": "Ligar / Bloquear",
+    "pinchHint": "Alt + Roda para pinçar e dar zoom"
   },
   "appTitle": "MirrOS · Espelhamento de iPhone e Controle USB",
   "yourSystem": "seu sistema",
@@ -267,7 +275,9 @@
     "openOnIphone": "Abrir {name} no iPhone",
     "copied": "Bundle ID copiado",
     "copyId": "Copiar {id}",
-    "copyAria": "Copiar bundle ID de {name}"
+    "copyAria": "Copiar bundle ID de {name}",
+    "favorite": "Fixar no topo",
+    "unfavorite": "Remover dos favoritos"
   },
   "inspector": {
     "deviceGroup": "Dispositivo",
@@ -485,6 +495,7 @@
     "gpsApply": "Aplicar GPS",
     "gpsReset": "Restaurar GPS real",
     "gpsActive": "GPS simulado ativo",
-    "compactText": "Texto compacto (densidade desktop)"
+    "compactText": "Texto compacto (densidade desktop)",
+    "compactUi": "Modo compacto (ocultar descrições)"
   }
 }

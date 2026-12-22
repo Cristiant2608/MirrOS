@@ -6,7 +6,7 @@ const LANG_OPTIONS = Array.isArray(SUPPORTED_LANGS) && SUPPORTED_LANGS.length
   ? SUPPORTED_LANGS
   : [['en', 'EN', 'English'], ['es', 'ES', 'Español']];
 
-export function FloatingShell({connectionButton, connectionCenter, audioStatus, preview, bridge, notice, lang = 'en', toggleLang, quality, videoMetrics, t}) {
+export function FloatingShell({connectionButton, connectionCenter, appsModal, audioStatus, preview, bridge, notice, lang = 'en', toggleLang, quality, videoMetrics, t}) {
   const currentLang = LANG_OPTIONS.find(([code]) => code === lang) || [lang, String(lang || 'en').toUpperCase(), lang];
   const qualityLabels = {
     excellent: t?.shell?.qualityExcellent || 'Excellent',
@@ -54,6 +54,7 @@ export function FloatingShell({connectionButton, connectionCenter, audioStatus, 
         </div>
       )}
       {connectionCenter}
+      {appsModal}
       {bridge && <ResizeHandles t={t}/>}
       {notice && <div className="floating-notice" role="status">{notice}</div>}
     </div>

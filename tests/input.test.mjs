@@ -293,3 +293,34 @@ test('getScrollMultiplier scales wheel distance proportionally and clamps to [0.
   assert.equal(aboveMaxDist, maxBoundDist, 'multipliers above 2.5 must clamp to 2.5');
   assert.equal(invalidDist, normalDist, 'non-finite multiplier must fall back to 1.0');
 });
+
+test('Ctrl + wheel invokes onPinch with zoom-in/zoom-out scale, clamps coordinates, throttles, and does not trigger wheel swipe', async () => {
+  const sent = [];
+  const pinches = [];
+  const input = createInput(
+    async (_path, data) => sent.push(data),
+    () => {},
+    {onPinch: p => pinches.push(p)},
+  );
+
+  // Zoom in (deltaY < 0) near top-left edge -> clamps x,y to 0.05
+  input.wheel({x: 0, y: 0}, -120, 0, 650, 1, 0, 300, true);
+  assert.equal(pinches.length, 1);
+  assert.deepEqual(pinches[0], {x: 0.05, y: 0.05, scale: 1.35});
+
+  // Immediate second tick within 140ms throttle window is ignored
+  input.wheel({x: 32768, y: 32768}, 120, 0, 650, 1, 0, 300, true);
+  assert.equal(pinches.length, 1);
+
+  // Wait past throttle window and zoom out (deltaY > 0) near bottom-right edge -> clamps to 0.95
+  await new Promise(r => setTimeout(r, 155));
+  input.wheel({x: 65535, y: 65535}, 120, 0, 650, 1, 0, 300, true);
+  assert.equal(pinches.length, 2);
+  assert.deepEqual(pinches[1], {x: 0.95, y: 0.95, scale: 0.72});
+
+  // Ensure no normal wheel touch swipe was sent
+  await new Promise(r => setTimeout(r, 60));
+  await input.idle();
+  assert.equal(sent.length, 0, 'Ctrl + wheel must not trigger normal wheel swipe');
+  input.dispose();
+});

@@ -7,7 +7,7 @@ const SCROLL_SPEED_KEY = 'mirros.scrollSpeed';
 const SCROLL_SPEEDS = ['slow', 'normal', 'fast'];
 const SCROLL_MULTIPLIERS = {slow: 0.6, normal: 1.0, fast: 1.6};
 
-export function usePhoneInput({canvas, connected, sensitivity, rotation, floating, onError, button, capture, setKeyboard, clipboardShortcut, wake, appSwitcher, toggleRecording}) {
+export function usePhoneInput({canvas, connected, sensitivity, rotation, floating, onError, onPinch, button, capture, setKeyboard, clipboardShortcut, wake, appSwitcher, toggleRecording}) {
   const input = useRef(null), callbacks = useRef(null);
   const [scrollSpeed, setScrollSpeed] = useState(() => {
     try {
@@ -29,7 +29,7 @@ export function usePhoneInput({canvas, connected, sensitivity, rotation, floatin
       return next;
     });
   }, []);
-  callbacks.current = {onError, button, capture, setKeyboard, clipboardShortcut, wake, appSwitcher, toggleRecording};
+  callbacks.current = {onError, onPinch, button, capture, setKeyboard, clipboardShortcut, wake, appSwitcher, toggleRecording};
   useEffect(() => {
     if (!canvas.current || !connected) return;
     const node = canvas.current;
@@ -42,6 +42,7 @@ export function usePhoneInput({canvas, connected, sensitivity, rotation, floatin
     const controls = createInput(send, error => callbacks.current.onError(error.message), {
       getSize: getRect,
       getScrollMultiplier: () => SCROLL_MULTIPLIERS[scrollSpeedRef.current] ?? 1.0,
+      onPinch: p => callbacks.current.onPinch?.(p),
     }); input.current = controls;
     const point = event => coordinates(event.clientX, event.clientY, getRect());
     let activeDrag = false;
@@ -58,7 +59,7 @@ export function usePhoneInput({canvas, connected, sensitivity, rotation, floatin
     const move = event => { if (!activeDrag) return; controls.move(event.pointerId, point(event.getCoalescedEvents?.().at(-1) || event)); };
     const up = event => { if (!activeDrag) return; activeDrag = false; controls.release(event.pointerId, point(event)); };
     const release = () => { if (!activeDrag) return; activeDrag = false; controls.release(null); };
-    const wheel = event => { event.preventDefault(); const rect = getRect(); controls.wheel(coordinates(event.clientX, event.clientY, rect), event.deltaY, event.deltaMode, rect.height, sensitivity, event.deltaX, rect.width); };
+    const wheel = event => { event.preventDefault(); const rect = getRect(); controls.wheel(coordinates(event.clientX, event.clientY, rect), event.deltaY, event.deltaMode, rect.height, sensitivity, event.deltaX, rect.width, event.ctrlKey); };
     const context = event => { event.preventDefault(); callbacks.current.button('home'); };
     const held = new Set(); let clipboardInFlight = false;
     const sendKeys = () => { const snapshot = [...held]; controls.enqueueAction(() => post('/key', {usages: snapshot})); };
@@ -91,6 +92,7 @@ export function usePhoneInput({canvas, connected, sensitivity, rotation, floatin
         });
         return;
       }
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && lower === 'k') return;
       const shortcuts = {h: 'home', l: 'lock', '[': 'volume-down', ']': 'volume-up', s: 'siri'};
       if (event.type === 'keydown' && event.ctrlKey && shortcuts[event.key.toLowerCase()]) { event.preventDefault(); callbacks.current.button(shortcuts[event.key.toLowerCase()]); return; }
       if (event.type === 'keydown' && event.ctrlKey && (event.key.toLowerCase() === 'm' || event.key === 'Tab')) { event.preventDefault(); callbacks.current.appSwitcher?.(); return; }
