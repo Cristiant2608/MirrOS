@@ -547,7 +547,7 @@ class BluetoothHidSession:
     ) -> dict[str, Any]:
         """Connect the optional Bluetooth HID session and open transport when available."""
         self._last_error = None
-        status = self._controller.connect(
+        self._controller.connect(
             device_name,
             assistive_touch_calibrated=assistive_touch_calibrated,
         )
