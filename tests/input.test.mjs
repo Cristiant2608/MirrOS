@@ -181,3 +181,76 @@ test('supports extended HID key usages and Control Center / Notifications swipes
   input.dispose();
   input2.dispose();
 });
+
+test('visibilitychange to hidden releases active drag without breaking active long-presses', async () => {
+  const doc = new EventTarget();
+  doc.hidden = false;
+  doc.visibilityState = 'visible';
+  const win = new EventTarget();
+  const sent = [];
+  const input = createInput(async (_path, data) => sent.push(data), () => {}, {targetDocument: doc, targetWindow: win});
+
+  // Start a touch and keep window active/visible: visibilitychange while visible must NOT cancel it.
+  assert.equal(input.down(1, {x: 20000, y: 20000}), true);
+  doc.dispatchEvent(new Event('visibilitychange'));
+  await new Promise(r => setTimeout(r, 80));
+  assert.deepEqual(sent.map(e => e.type), ['contact'], 'long-press must remain active while visible and focused');
+
+  // Now hide the document mid-gesture -> must immediately release the stuck finger.
+  doc.hidden = true;
+  doc.visibilityState = 'hidden';
+  doc.dispatchEvent(new Event('visibilitychange'));
+  await input.idle();
+  assert.deepEqual(sent.map(e => e.type), ['contact', 'release']);
+  assert.deepEqual(sent.at(-1), {type: 'release', x: 20000, y: 20000});
+
+  // Window blur and offline also cleanly release an active touch.
+  doc.hidden = false;
+  doc.visibilityState = 'visible';
+  assert.equal(input.down(2, {x: 30000, y: 31000}), true);
+  win.dispatchEvent(new Event('blur'));
+  await input.idle();
+  assert.deepEqual(sent.slice(-2).map(e => e.type), ['contact', 'release']);
+
+  assert.equal(input.down(3, {x: 32000, y: 33000}), true);
+  win.dispatchEvent(new Event('offline'));
+  await input.idle();
+  assert.deepEqual(sent.slice(-2).map(e => e.type), ['contact', 'release']);
+
+  input.dispose();
+});
+
+test('transport disconnect mid-gesture cleans up active touch and attempts best-effort release', async () => {
+  const sent = [];
+  const errors = [];
+  let failNextContact = false;
+  const input = createInput(
+    async (_path, data) => {
+      sent.push(data);
+      if (data.type === 'contact' && failNextContact) {
+        failNextContact = false;
+        throw new Error('transport disconnected');
+      }
+    },
+    err => errors.push(err),
+  );
+
+  assert.equal(input.down(1, {x: 10000, y: 10000}), true);
+  await input.idle();
+  failNextContact = true;
+  input.move(1, {x: 40000, y: 40000});
+  await new Promise(r => setTimeout(r, 15));
+  await input.idle();
+
+  assert.equal(errors.length, 1);
+  assert.match(errors[0].message, /transport disconnected/);
+  assert.equal(sent.at(-1).type, 'release', 'best-effort release should be attempted on transport error');
+
+  // Subsequent move for the failed pointer must be ignored since the session was cleared.
+  const countBefore = sent.length;
+  input.move(1, {x: 50000, y: 50000});
+  await new Promise(r => setTimeout(r, 10));
+  await input.idle();
+  assert.equal(sent.length, countBefore);
+  input.dispose();
+});
