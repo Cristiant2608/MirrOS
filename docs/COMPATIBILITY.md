@@ -34,6 +34,10 @@ MirrOS receives an H.265 / HEVC video stream directly from iOS:
   - In AOD / Standby mode, iOS may stop emitting display frames after locking. Click **Wake** (`Ctrl + U`) to return to Dual Screen Mode.
 - **Wayland Clipboard on Linux:**
   - Installing `wl-clipboard` enables direct native PNG and UTF-8 clipboard sync on Wayland compositors (including Hyprland, Sway, and GNOME Wayland).
+- **Blurred box behind floating phone on Hyprland / Omarchy / KDE KWin:**
+  - Disable compositor blur/shadow for the transparent `mirros` window:
+    - Omarchy / Hyprland Lua: `o.window({ class = "^[mM]irros$" }, { no_blur = true, no_shadow = true, border_size = 0, tag = "-default-opacity", opacity = "1 1" })`
+    - Hyprland `.conf`: `windowrule = no_blur on, match:class ^(mirros)$` and `windowrule = no_shadow on, match:class ^(mirros)$`
 - **Android USB-C Direct Connection & Power Role:**
   - Connect the iPhone directly via a USB-C to USB-C data cable and ensure Android's USB notification is set to **"USB controlled by: This device"** (`data_role=host`).
   - Hardware validated on **Samsung Galaxy Tab A9 (Android 16, ARM64)** + **iPhone Air (iOS 27.2.1)** with hardware `MediaCodec` HEVC decoding, native AAC-ELD USB audio, binary HID touch/keyboard, and automatic fullscreen landscape rotation. See [ANDROID_PORT.md](../ANDROID_PORT.md) for full details and USB-C VBUS charging notes.

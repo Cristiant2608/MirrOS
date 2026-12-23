@@ -36,11 +36,11 @@ else if (fs.readFileSync(generated, 'utf8').replaceAll('\r\n', '\n') !== content
   throw new Error('Run pnpm run version:sync to update the backend pin.');
 }
 
-for (const name of ['README.md', 'README.es.md', 'docs/USO.md', 'CITATION.cff', 'RELEASE_NOTES.md']) {
+for (const name of ['README.md', 'README.es.md', 'docs/USO.md', 'docs/COMPATIBILITY.md', 'docs/index.html', 'docs/es/index.html', 'CITATION.cff', 'RELEASE_NOTES.md']) {
   const filename = path.join(root, name);
   if (!fs.existsSync(filename)) continue;
   const before = fs.readFileSync(filename, 'utf8');
-  const after = before.replace(/(Mirros-|Download v|Descargar v|^version: |^# MirrOS )\d+\.\d+\.\d+(?:-rc\.\d+)?/gm, (_, prefix) => prefix + version);
+  const after = before.replace(/(Mirros-|Download v|Descargar v|^version: |^# MirrOS |"softwareVersion": ")\d+\.\d+\.\d+(?:-rc\.\d+)?/gm, (_, prefix) => prefix + version);
   if (before === after) continue;
   if (!args.includes('--write')) throw new Error(`${name}: run pnpm run version:sync`);
   fs.writeFileSync(filename, after);
