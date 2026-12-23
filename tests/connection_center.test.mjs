@@ -30,13 +30,14 @@ test('Wave 2 telemetry, System Doctor, collapsible inspector, and usePhoneVideo 
   const hookSrc = readFileSync(new URL('../frontend/src/hooks/usePhoneVideo.js', import.meta.url), 'utf8');
   const centerSrc = readFileSync(new URL('../frontend/src/components/ConnectionCenter.jsx', import.meta.url), 'utf8');
   const inspectorSrc = readFileSync(new URL('../frontend/src/components/InspectorContent.jsx', import.meta.url), 'utf8');
+  const helpTabSrc = readFileSync(new URL('../frontend/src/components/InspectorHelpTab.jsx', import.meta.url), 'utf8');
 
   assert.ok(hookSrc.includes('onMetrics:') && hookSrc.includes('videoMetrics'), 'usePhoneVideo must expose videoMetrics from onMetrics');
   assert.ok(centerSrc.includes('connectionQuality') && centerSrc.includes('videoMetrics'), 'ConnectionCenter must consume videoMetrics and connectionQuality');
   assert.ok(centerSrc.includes('p95LatencyMs') && centerSrc.includes('stalls250ms') && centerSrc.includes('droppedFrames'), 'SessionMetrics must render video telemetry fields');
   assert.ok(centerSrc.includes('recommended-badge') && centerSrc.includes('s.recommended'), 'ConnectionCenter must mark optimal transport with Recommended badge');
   assert.ok(centerSrc.includes('onOpenDoctor') && centerSrc.includes('s.runDoctor'), 'ConnectionCenter must wire Run Doctor button');
-  assert.ok(inspectorSrc.includes('system-doctor') && inspectorSrc.includes("'/diagnostics'") && inspectorSrc.includes('s.copyFix'), 'InspectorContent must render interactive System Doctor');
+  assert.ok(inspectorSrc.includes('<InspectorHelpTab') && helpTabSrc.includes('system-doctor') && helpTabSrc.includes("'/diagnostics'") && helpTabSrc.includes('s.copyFix'), 'InspectorContent must render interactive System Doctor via InspectorHelpTab');
   assert.ok(inspectorSrc.includes('inspector-collapsible'), 'InspectorContent must use collapsible details cards for secondary phone sections');
   assert.ok(inspectorSrc.includes('className="inspector-select"'), 'InspectorContent must use inspector-select class instead of inline select style');
 });

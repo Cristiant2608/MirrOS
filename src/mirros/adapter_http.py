@@ -6,14 +6,15 @@ from importlib.resources import files
 import json
 import logging
 import os
+import re
 import sys
 from urllib.parse import parse_qs, urlsplit
 
 from mirros import (
     adapter_device,
     adapter_hid,
+    adapter_http_bluetooth,
     adapter_media,
-    bluetooth_hid as mirros_bt,
     device_monitors,
     files as mirros_files,
     location as mirros_location,
@@ -87,6 +88,20 @@ WEB_ASSETS = {
     b'/viewer.css': ('web/viewer.css', b'text/css; charset=utf-8'),
     b'/audio-worklet.js': ('web/audio-worklet.js', b'application/javascript; charset=utf-8'),
 }
+_CHUNK_ASSET_RE = re.compile(rb'^/assets/([A-Za-z0-9._-]+\.(?:js|css))$')
+
+
+def _resolve_web_asset(path: bytes):
+    if path in WEB_ASSETS:
+        return WEB_ASSETS[path]
+    match = _CHUNK_ASSET_RE.match(path)
+    if not match:
+        return None
+    name = match.group(1).decode('ascii')
+    if '..' in name:
+        return None
+    content_type = b'application/javascript; charset=utf-8' if name.endswith('.js') else b'text/css; charset=utf-8'
+    return (f'web/assets/{name}', content_type)
 
 FALLBACK_INDEX_HTML = (
     b'<!doctype html><html lang="en"><head><meta charset="UTF-8"/>'
@@ -278,7 +293,8 @@ async def orientation_connection(server, reader, writer, original):
                 request[1] = clean_path
         hid = len(request) == 2 and request[0] == b'POST' and request[1] in (b'/key', b'/touch', b'/button')
         route_key = tuple(request) if len(request) == 2 else ()
-        if not hid and route_key not in MIRROS_ROUTES:
+        web_asset = _resolve_web_asset(request[1]) if len(request) == 2 and request[0] == b'GET' else None
+        if not hid and route_key not in MIRROS_ROUTES and web_asset is None:
             token_gate = _get_token_gate(server)
             if token_gate is not None:
                 head = bytearray(line)
@@ -371,14 +387,18 @@ async def orientation_connection(server, reader, writer, original):
                     b'Content-Length: 0\r\n'
                     b'Connection: close\r\n\r\n'
                 )
-    elif request[0] == b'GET' and request[1] in WEB_ASSETS:
-        asset_rel, content_type = WEB_ASSETS[request[1]]
+    elif request[0] == b'GET' and _resolve_web_asset(request[1]) is not None:
+        asset_rel, content_type = _resolve_web_asset(request[1])
         body = read_web_asset(asset_rel)
-        writer.write(
-            b'HTTP/1.1 200 OK\r\nContent-Type: ' + content_type +
-            b'\r\nCache-Control: no-store\r\nContent-Length: ' +
-            str(len(body)).encode() + b'\r\nConnection: close\r\n\r\n' + body
-        )
+        if not body and asset_rel.startswith('web/assets/'):
+            write_json(writer, b'404 Not Found', {'status': 'error', 'message': 'Asset not found.'})
+        else:
+            writer.write(
+                b'HTTP/1.1 200 OK\r\nContent-Type: ' + content_type +
+                b'\r\nCache-Control: ' + (b'public, max-age=31536000, immutable' if asset_rel.startswith('web/assets/') else b'no-store') +
+                b'\r\nContent-Length: ' +
+                str(len(body)).encode() + b'\r\nConnection: close\r\n\r\n' + body
+            )
     elif request == [b'GET', b'/control']:
         from mirros.control import serve_control
         return await serve_control(server, reader, writer, headers, _resolve(adapter_hid, 'release_input'))
@@ -743,87 +763,16 @@ async def orientation_connection(server, reader, writer, original):
             record_diagnostic_error('screenshot_failed')
             logging.getLogger(__name__).warning('Failed to capture PNG screenshot: %s', type(error).__name__)
             write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': 'Could not capture device screenshot.'})
-    elif request == [b'GET', b'/bluetooth/status']:
-        session = mirros_bt.get_bluetooth_session(server)
-        status_payload = await asyncio.to_thread(session.status, include_devices=bt_include_devices)
-        write_json(writer, b'200 OK', status_payload)
-    elif request == [b'POST', b'/bluetooth/connect']:
-        session = mirros_bt.get_bluetooth_session(server)
-        try:
-            data = json.loads(body.decode('utf-8')) if body else {}
-            if not isinstance(data, dict):
-                raise ValueError('Request body must be a JSON object.')
-            device_name = data.get('deviceName')
-            device_id = data.get('deviceId')
-            calibrated = bool(data.get('assistiveTouchCalibrated', False))
-            if not isinstance(device_name, str) or not device_name.strip():
-                raise ValueError('deviceName must be a non-empty string.')
-            status_payload = await asyncio.to_thread(
-                session.connect,
-                device_name.strip(),
-                device_id=device_id.strip() if isinstance(device_id, str) and device_id.strip() else None,
-                assistive_touch_calibrated=calibrated,
-            )
-            write_json(writer, b'200 OK', status_payload)
-        except ValueError as error:
-            write_json(writer, b'400 Bad Request', {'status': 'error', 'message': str(error)})
-        except Exception as error:
-            record_diagnostic_error('bluetooth_connect_failed')
-            write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': str(error) or 'Could not connect Bluetooth HID.'})
-    elif request == [b'POST', b'/bluetooth/disconnect']:
-        session = mirros_bt.get_bluetooth_session(server)
-        forget = False
-        if body:
-            try:
-                data = json.loads(body.decode('utf-8'))
-                if isinstance(data, dict):
-                    forget = bool(data.get('forget', False))
-            except Exception:
-                pass
-        status_payload = await asyncio.to_thread(session.disconnect, forget=forget)
-        write_json(writer, b'200 OK', status_payload)
-    elif request == [b'POST', b'/bluetooth/calibrate']:
-        session = mirros_bt.get_bluetooth_session(server)
-        try:
-            data = json.loads(body.decode('utf-8')) if body else {}
-            if not isinstance(data, dict) or not isinstance(data.get('calibrated'), bool):
-                raise ValueError('calibrated must be a boolean.')
-            status_payload = session.calibrate(data['calibrated'])
-            write_json(writer, b'200 OK', status_payload)
-        except ValueError as error:
-            write_json(writer, b'400 Bad Request', {'status': 'error', 'message': str(error)})
-    elif request == [b'POST', b'/bluetooth/mouse']:
-        session = mirros_bt.get_bluetooth_session(server)
-        try:
-            data = json.loads(body.decode('utf-8')) if body else {}
-            if not isinstance(data, dict):
-                raise ValueError('Request body must be a JSON object.')
-            report = session.send_mouse(
-                data.get('buttons', 0),
-                data.get('dx', 0),
-                data.get('dy', 0),
-                data.get('wheel', 0),
-            )
-            write_json(writer, b'200 OK', {'status': 'ok', 'bytes': len(report)})
-        except ValueError as error:
-            write_json(writer, b'400 Bad Request', {'status': 'error', 'message': str(error)})
-        except Exception as error:
-            write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': str(error) or 'Bluetooth HID mouse report failed.'})
-    elif request == [b'POST', b'/bluetooth/keyboard']:
-        session = mirros_bt.get_bluetooth_session(server)
-        try:
-            data = json.loads(body.decode('utf-8')) if body else {}
-            if not isinstance(data, dict):
-                raise ValueError('Request body must be a JSON object.')
-            report = session.send_keyboard(
-                data.get('modifiers', 0),
-                data.get('usages', []),
-            )
-            write_json(writer, b'200 OK', {'status': 'ok', 'bytes': len(report)})
-        except ValueError as error:
-            write_json(writer, b'400 Bad Request', {'status': 'error', 'message': str(error)})
-        except Exception as error:
-            write_json(writer, b'503 Service Unavailable', {'status': 'error', 'message': str(error) or 'Bluetooth HID keyboard report failed.'})
+    elif request[1].startswith(b'/bluetooth/') and await adapter_http_bluetooth.handle_bluetooth_route(
+        server,
+        request,
+        body,
+        writer,
+        include_devices=bt_include_devices,
+        write_json=write_json,
+        record_error=record_diagnostic_error,
+    ):
+        pass
     elif request == [b'GET', b'/diagnostics']:
         from mirros.diagnostics import collect_report
         from mirros.input_health import input_status

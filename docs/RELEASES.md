@@ -1,6 +1,6 @@
 # Releases & Versioning
 
-See also: [ACTUALIZACIONES.md (Spanish Update Mechanism Notes)](ACTUALIZACIONES.md), [Roadmap](ROADMAP.md), and [CHANGELOG](https://github.com/Cristiant2608/mirros/releases).
+See also: [ACTUALIZACIONES.md (Spanish Update Mechanism Notes)](ACTUALIZACIONES.md), [Roadmap](ROADMAP.md), and [CHANGELOG](https://github.com/Cristiant2608/MirrOS/releases).
 
 MirrOS keeps its semantic version synchronized across `package.json`, `pyproject.toml`, and `src/mirros/__init__.py` via `scripts/version.mjs` (`pnpm run version:check`).
 
@@ -27,5 +27,5 @@ The desktop client reuses the authenticated RemotePairing endpoint for both prep
 
 Built-in GitHub Releases updates follow strict verification rules (`desktop/updates.cjs`):
 1. Only accepts stable semantic versions newer than the installed release.
-2. Only downloads from the official repository (`https://github.com/Cristiant2608/mirros/`).
+2. Only downloads from the official repository (`https://github.com/Cristiant2608/MirrOS/`).
 3. Verifies every downloaded portable `.exe` or `.AppImage` byte-for-byte against its release SHA-256 digest before staging a backed-up swap on restart.

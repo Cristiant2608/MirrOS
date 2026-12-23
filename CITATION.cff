@@ -4,10 +4,10 @@ message: "If you use MirrOS in demos, QA automation, tutorials, or research work
 type: software
 authors:
   - alias: "Cristiant2608"
-repository-code: "https://github.com/Cristiant2608/mirros"
+repository-code: "https://github.com/Cristiant2608/MirrOS"
 url: "https://cristiant2608.github.io/mirros/"
 license: MIT
-version: 1.7.0
+version: 1.7.1
 keywords:
   - iphone-mirroring
   - ios

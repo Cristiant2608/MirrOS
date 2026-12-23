@@ -14,7 +14,7 @@
   <strong><a href="README.es.md">🇪🇸 Español</a></strong> ·
   <strong><a href="ANDROID_PORT.md">🤖 Android Port</a></strong> ·
   <strong><a href="https://cristiant2608.github.io/MirrOS/">🌐 Website</a></strong> ·
-  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Download v1.7.0</a></strong> ·
+  <strong><a href="https://github.com/Cristiant2608/MirrOS/releases/latest">⬇️ Download v1.7.1</a></strong> ·
   <strong><a href="https://github.com/Cristiant2608/MirrOS/discussions">💬 Discussions</a></strong>
 </p>
 
@@ -46,7 +46,7 @@ Powered by `pymobiledevice3` and Apple CoreDevice services, MirrOS provides a un
       <sub><strong>Floating Always-on-Top Workflow</strong> — Compact borderless phone over IDE + terminal, collapsible controls, and instant 90° rotation.</sub>
     </td>
     <td width="44%" align="center">
-      <img src="docs/screenshots/desktop-workflow.png" alt="MirrOS Floating Phone next to code editor and terminal" /><br />
+      <img src="docs/screenshots/desktop-workflow.webp" alt="MirrOS Floating Phone next to code editor and terminal" /><br />
       <sub><strong>Live Side-by-Side Workspace</strong> — Keep your iPhone pinned while coding or testing apps.</sub>
     </td>
   </tr>
@@ -62,33 +62,33 @@ Powered by `pymobiledevice3` and Apple CoreDevice services, MirrOS provides a un
       <sub><strong>Studio (Light)</strong> — Full mirroring console with live metrics and shortcuts</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/oscuro.png" alt="MirrOS Desktop Studio in Dark theme" /><br />
+      <img src="docs/screenshots/oscuro.webp" alt="MirrOS Desktop Studio in Dark theme" /><br />
       <sub><strong>Studio (Dark)</strong> — Low-glare workspace theme</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/audio.png" alt="MirrOS Audio controls and AAC-ELD PCM streaming" /><br />
+      <img src="docs/screenshots/audio.webp" alt="MirrOS Audio controls and AAC-ELD PCM streaming" /><br />
       <sub><strong>Real-Time Audio &amp; Video</strong> — Toggle iPhone USB audio &amp; inspect stream state</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/portapapeles.png" alt="MirrOS bidirectional clipboard sync tab" /><br />
+      <img src="docs/screenshots/portapapeles.webp" alt="MirrOS bidirectional clipboard sync tab" /><br />
       <sub><strong>Clipboard &amp; Text Entry</strong> — Paste desktop text straight to iPhone</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/apariencia.png" alt="MirrOS Appearance themes, pointer, and EN/ES language controls" /><br />
+      <img src="docs/screenshots/apariencia.webp" alt="MirrOS Appearance themes, pointer, and EN/ES language controls" /><br />
       <sub><strong>Themes, Scale &amp; EN/ES Switcher</strong> — 4 built-in themes + instant UI translation</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/telefono-horizontal.png" alt="MirrOS Floating Phone rotated to horizontal landscape mode" /><br />
+      <img src="docs/screenshots/telefono-horizontal.webp" alt="MirrOS Floating Phone rotated to horizontal landscape mode" /><br />
       <sub><strong>Landscape Floating Mode</strong> — 90° rotated video &amp; borderless frame</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/telefono-flotante.png" width="230" alt="MirrOS Floating Phone with expanded side control rail" /><br />
+      <img src="docs/screenshots/telefono-flotante.webp" width="230" alt="MirrOS Floating Phone with expanded side control rail" /><br />
       <sub><strong>Floating Controls Expanded</strong> — One-click shortcuts beside the screen</sub>
     </td>
     <td width="50%" align="center">
@@ -144,17 +144,17 @@ Download the latest self-contained binaries from [GitHub Releases](https://githu
 
 | File | Platform & Usage |
 | --- | --- |
-| `Mirros-1.7.0-Windows.exe` | **Windows 10 / 11 (x64) Portable:** download and run the `.exe`. |
-| `Mirros-1.7.0-Linux-x64.AppImage` | **Linux (x64) Portable:** make executable (`chmod +x`) and run. |
-| `Mirros-1.7.0-Linux-x64.deb` | **Debian / Ubuntu (x64):** install with `sudo apt install ./Mirros-1.7.0-Linux-x64.deb`. |
-| `Mirros-1.7.0-Source.zip` | Source code archive from the verified release tag. |
+| `Mirros-1.7.1-Windows.exe` | **Windows 10 / 11 (x64) Portable:** download and run the `.exe`. |
+| `Mirros-1.7.1-Linux-x64.AppImage` | **Linux (x64) Portable:** make executable (`chmod +x`) and run. |
+| `Mirros-1.7.1-Linux-x64.deb` | **Debian / Ubuntu (x64):** install with `sudo apt install ./Mirros-1.7.1-Linux-x64.deb`. |
+| `Mirros-1.7.1-Source.zip` | Source code archive from the verified release tag. |
 | `SHA256SUMS.txt` | SHA-256 checksums for all release artifacts. |
 
 On Linux:
 
 ```bash
-chmod +x Mirros-1.7.0-Linux-x64.AppImage
-./Mirros-1.7.0-Linux-x64.AppImage
+chmod +x Mirros-1.7.1-Linux-x64.AppImage
+./Mirros-1.7.1-Linux-x64.AppImage
 ```
 
 ---

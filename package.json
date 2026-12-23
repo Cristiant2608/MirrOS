@@ -1,6 +1,6 @@
 {
   "name": "mirros",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Open-source iPhone screen mirroring, audio streaming, screen recording, and USB HID control for Windows, Linux, and Android (scrcpy for iOS)",
   "main": "desktop/main.cjs",
   "scripts": {
@@ -16,12 +16,13 @@
     "prebuild": "node scripts/version.mjs",
     "verify:build-proxy": "node scripts/check-build-proxy.mjs",
     "verify:repo": "node scripts/check-repo.mjs",
+    "verify:all": "pnpm run version:check && node scripts/check-repo.mjs && pnpm test && pnpm build",
     "audit": "pnpm audit --audit-level=moderate",
     "verify:clipboard": "electron scripts/check-clipboard.cjs"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Cristiant2608/mirros.git"
+    "url": "git+https://github.com/Cristiant2608/MirrOS.git"
   },
   "keywords": [
     "iphone-mirroring",
@@ -51,9 +52,9 @@
   "license": "MIT",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/Cristiant2608/mirros/issues"
+    "url": "https://github.com/Cristiant2608/MirrOS/issues"
   },
-  "homepage": "https://github.com/Cristiant2608/mirros#readme",
+  "homepage": "https://github.com/Cristiant2608/MirrOS#readme",
   "dependencies": {
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",

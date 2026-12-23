@@ -1,9 +1,9 @@
 import React, {memo, useEffect, useState} from 'react';
-import {Bell, Camera, Check, ChevronRight, CircleHelp, Clipboard, Copy, Download, ExternalLink, Home, Layers, LockKeyhole, LogOut, Moon, Mouse, RefreshCw, RotateCw, ScanText, Send, SlidersHorizontal, Smartphone, Sun, Volume1, Volume2, VolumeX} from 'lucide-react';
-import {UpdatePanel} from './UpdatePanel.jsx';
+import {Bell, Camera, Check, ChevronRight, CircleHelp, Clipboard, Download, ExternalLink, Home, Layers, LockKeyhole, LogOut, Moon, Mouse, RefreshCw, RotateCw, ScanText, Send, SlidersHorizontal, Smartphone, Sun, Volume1, Volume2, VolumeX} from 'lucide-react';
 import {Toggle} from './Controls.jsx';
 import {LocationCard} from './LocationCard.jsx';
 import {BluetoothHidCard} from './BluetoothHidCard.jsx';
+import {InspectorHelpTab} from './InspectorHelpTab.jsx';
 import {STRINGS, SUPPORTED_LANGS, translateBackendText} from '../i18n.js';
 
 const LANG_OPTIONS = Array.isArray(SUPPORTED_LANGS) && SUPPORTED_LANGS.length
@@ -51,10 +51,6 @@ export const InspectorContent = memo(function InspectorContent({
   const [restoreNameInput, setRestoreNameInput] = useState(restoreShortcutName);
   const [wifiBusy, setWifiBusy] = useState(false);
   const [wifiNote, setWifiNote] = useState('');
-  const [doctorChecks, setDoctorChecks] = useState(null);
-  const [doctorLoading, setDoctorLoading] = useState(false);
-  const [doctorError, setDoctorError] = useState('');
-  const [copiedFixId, setCopiedFixId] = useState(null);
   const [compactText, setCompactText] = useState(false);
   const [textSizeBusy, setTextSizeBusy] = useState(false);
   const [compactUi, setCompactUi] = useState(loadCompactUi);
@@ -103,29 +99,6 @@ export const InspectorContent = memo(function InspectorContent({
     finally {
       setTextSizeBusy(false);
     }
-  };
-  const runDoctor = async () => {
-    if (doctorLoading) return;
-    setDoctorLoading(true);
-    setDoctorError('');
-    try {
-      const res = await fetch('/diagnostics', {cache: 'no-store'});
-      if (!res.ok) throw new Error(t.notices.diagnosticsFailed);
-      const data = await res.json();
-      setDoctorChecks(Array.isArray(data?.doctor) ? data.doctor : []);
-    } catch {
-      setDoctorError(t.notices.diagnosticsFailed);
-    } finally {
-      setDoctorLoading(false);
-    }
-  };
-  const copyFix = async (id, fixText) => {
-    if (!fixText) return;
-    try {
-      await navigator.clipboard?.writeText(fixText);
-      setCopiedFixId(id);
-      setTimeout(() => setCopiedFixId(prev => (prev === id ? null : prev)), 1800);
-    } catch {}
   };
   const handleEnableWifi = async () => {
     if (wifiBusy || !window.mirros?.action) return;
@@ -471,54 +444,9 @@ export const InspectorContent = memo(function InspectorContent({
         </section>
         <section className="settings-group"><h2>{s.mouseGroup}</h2><div className="settings-box"><label className="slider-row"><span>{s.wheelSensitivity} <output>{sensitivity.toFixed(1)}×</output></span><div><Mouse size={15}/><input aria-label={s.wheelSensitivity} type="range" min="0.5" max="2" step="0.1" value={sensitivity} onChange={event => {const value = Number(event.target.value); setSensitivity(value); localStorage.setItem('sensibilidad',value);}}/></div></label><div className="stacked-row"><span>{s.pointerInside}</span><div className="segmented" role="group" aria-label={s.pointerInside}>{s.pointerShapes.map(([id, label]) => <button key={id} aria-pressed={pointer.shape === id} className={pointer.shape === id ? 'selected' : ''} onClick={() => updatePointer('shape', id)}>{label}</button>)}</div></div><label className="slider-row"><span>{s.pointerSize} <output>{pointer.size} %</output></span><div><span className="pointer-swatch" style={{background: pointer.color}}/><input aria-label={s.pointerSize} type="range" min="50" max="200" step="10" value={pointer.size} onChange={event => updatePointer('size', Number(event.target.value))}/></div></label><label className="color-row"><span>{s.pointerColor}</span><input aria-label={s.pointerColor} type="color" value={pointer.color} onChange={event => updatePointer('color', event.target.value)}/></label></div><p className="group-description">{s.pointerNote}</p></section>
       </>}
-      {tab === 'help' && <>
-        {bridge && <UpdatePanel state={state} recording={recording} native={native} lang={lang} t={t}/>}
-        <section className="settings-group"><h2>{s.connectStepsGroup}</h2><ol className="steps"><li><span>1</span><p>{s.step1}</p></li><li><span>2</span><p>{s.step2}</p></li><li><span>3</span><p>{s.step3}</p></li></ol></section>
-        <section className="settings-group"><h2>{s.controlsHelpGroup}</h2><div className="settings-box">{s.controlsHelpRows.map(([a, b]) => <div className="info-row" key={a}><span>{a}</span><strong>{b}</strong></div>)}</div></section>
-        <section className="settings-group"><h2>{s.shortcutsHelpGroup}</h2><div className="settings-box">{s.shortcutsHelpRows.map(([a, b]) => <div className="info-row" key={a}><span>{a}</span><kbd>{b}</kbd></div>)}</div></section>
-        <section className="settings-group system-doctor">
-          <div className="doctor-header">
-            <h2>{s.doctorTitle}</h2>
-            <button type="button" className="small-button" disabled={doctorLoading} onClick={runDoctor}>
-              <RefreshCw size={13} className={doctorLoading ? 'spin' : ''}/>
-              {doctorLoading ? s.doctorRunning : (doctorChecks ? s.doctorRerun : t.connections.runDoctor)}
-            </button>
-          </div>
-          <div className="settings-box">
-            {doctorError && <p className="doctor-error" role="alert">{doctorError}</p>}
-            {doctorChecks && doctorChecks.length > 0 && (
-              <ul className="doctor-list">
-                {doctorChecks.map((item, idx) => {
-                  const key = item.id || String(idx);
-                  const status = item.status || 'ok';
-                  return (
-                    <li key={key} className={`doctor-item doctor-${status}`} data-status={status}>
-                      <div className="doctor-item-head">
-                        <span className={`doctor-badge doctor-badge-${status}`}>{status.toUpperCase()}</span>
-                        <span className="doctor-summary">{item.summary}</span>
-                      </div>
-                      {item.fix && (
-                        <div className="doctor-fix">
-                          <code>{item.fix}</code>
-                          <button
-                            type="button"
-                            className="small-button doctor-copy"
-                            onClick={() => copyFix(key, item.fix)}
-                          >
-                            {copiedFixId === key ? <Check size={12}/> : <Copy size={12}/>}
-                            {copiedFixId === key ? s.copied : s.copyFix}
-                          </button>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        </section>
-        <section className="settings-group"><h2>{s.diagnosticsGroup}</h2><div className="settings-box"><button className="row-button" onClick={exportDiagnostics}><Download size={15}/>{s.exportDiagnostics}<ChevronRight size={14}/></button>{bridge && <button className="row-button" onClick={() => native('logs')}><ExternalLink size={15}/>{s.openLogs}<ChevronRight size={14}/></button>}</div><p className="group-description">{s.diagnosticsNote}</p></section>
-      </>}
+      {tab === 'help' && (
+        <InspectorHelpTab bridge={bridge} state={state} recording={recording} native={native} exportDiagnostics={exportDiagnostics} lang={lang} t={t} s={s}/>
+      )}
       </div>
     </div>
   );

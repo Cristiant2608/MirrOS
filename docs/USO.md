@@ -4,16 +4,27 @@
 
 ## Instalar y conectar
 
-En Windows, descarga `Mirros-1.7.0-Windows.exe` de [Releases](https://github.com/Cristiant2608/mirros/releases). Necesita el servicio USB de Apple, incluido en Dispositivos Apple o iTunes. El EXE incluye Python y Electron.
+En Windows, descarga `Mirros-1.7.1-Windows.exe` de [Releases](https://github.com/Cristiant2608/MirrOS/releases). Necesita el servicio USB de Apple, incluido en Dispositivos Apple o iTunes. El EXE incluye Python y Electron.
 
-En Linux, descarga `Mirros-1.7.0-Linux-x64.AppImage` (o `Mirros-1.7.0-Linux-x64.deb` en Debian/Ubuntu), dale permiso de ejecución y ábrelo:
+En Linux, descarga `Mirros-1.7.1-Linux-x64.AppImage` (o `Mirros-1.7.1-Linux-x64.deb` en Debian/Ubuntu), dale permiso de ejecución y ábrelo:
 
 ```bash
-chmod +x Mirros-1.7.0-Linux-x64.AppImage
-./Mirros-1.7.0-Linux-x64.AppImage
+chmod +x Mirros-1.7.1-Linux-x64.AppImage
+./Mirros-1.7.1-Linux-x64.AppImage
 ```
 
-Instala `usbmuxd` mediante el gestor de paquetes y comprueba que pueda detectar el iPhone. En Ubuntu: `sudo apt install usbmuxd`; en Arch: `sudo pacman -S usbmuxd`. Para AppImage puede hacer falta FUSE 2 (`libfuse2` en Ubuntu 22.04 o `libfuse2t64` en 24.04). Si FUSE no está disponible, prueba `APPIMAGE_EXTRACT_AND_RUN=1 ./Mirros-1.7.0-Linux-x64.AppImage`.
+Instala `usbmuxd` mediante el gestor de paquetes y comprueba que pueda detectar el iPhone. En Ubuntu: `sudo apt install usbmuxd`; en Arch: `sudo pacman -S usbmuxd`. Para AppImage puede hacer falta FUSE 2 (`libfuse2` en Ubuntu 22.04 o `libfuse2t64` en 24.04). Si FUSE no está disponible, prueba `APPIMAGE_EXTRACT_AND_RUN=1 ./Mirros-1.7.1-Linux-x64.AppImage`.
+
+> **Linux / Wayland (Hyprland, Omarchy, KDE KWin):** si tu compositor aplica blur a ventanas transparentes y ves un recuadro difuminado detrás del teléfono flotante, añade una regla para `mirros`:
+> ```lua
+> -- Omarchy / Hyprland Lua (~/.config/hypr/looknfeel.lua)
+> o.window({ class = "^[mM]irros$" }, { no_blur = true, no_shadow = true, border_size = 0, tag = "-default-opacity", opacity = "1 1" })
+> ```
+> ```ini
+> # Hyprland .conf estándar
+> windowrule = no_blur on, match:class ^(mirros)$
+> windowrule = no_shadow on, match:class ^(mirros)$
+> ```
 
 Guarda el ejecutable en una carpeta donde tu usuario tenga permiso de escritura para poder actualizarlo.
 

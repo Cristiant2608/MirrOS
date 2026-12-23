@@ -46,7 +46,17 @@ MirrOS opens directly in a **compact floating phone window** with a collapsible 
 ![Floating phone pinned side-by-side in a developer workspace](screenshots/desktop-workflow.png)
 
 - **Top titlebar:** drag handle, device status indicator, minimize/maximize/fullscreen (`F11`), `EN / ES / PT / FR / DE` language switcher, and close button.
-- **Docked control rail:** collapse/expand tab, live battery telemetry indicator (kept cleanly off the mirrored phone screen), swipe left/right, Home (`Ctrl+H`), App Switcher (`Ctrl+M`), Control Center, Notification Center, rotate view (`90°`), fit height, open **Studio Panel**, pin always-on-top, PC audio mute, iPhone mute, screenshot (`Ctrl+P`), screen & audio recording (`Ctrl+Shift+R`), camera/microphone live viewfinder toggle, AOD / Standby mode, Wake (`Ctrl+U`), Lock (`Ctrl+L`), and safe disconnect.
+- **Docked control rail:** collapse/expand tab, live battery telemetry indicator, Connection button (USB/Wi-Fi + quality dot), and Language switcher (all cleanly off the mirrored phone screen), swipe left/right, Home (`Ctrl+H`), App Switcher (`Ctrl+M`), Control Center, Notification Center, rotate view (`90°`), fit height, open **Studio Panel**, pin always-on-top, PC audio mute, iPhone mute, screenshot (`Ctrl+P`), screen & audio recording (`Ctrl+Shift+R`), camera/microphone live viewfinder toggle, AOD / Standby mode, Wake (`Ctrl+U`), Lock (`Ctrl+L`), and safe disconnect.
+- **Linux / Wayland blur note (Hyprland / Omarchy / KDE KWin):** if your compositor blurs transparent Electron windows behind the floating phone, disable blur/shadow for `class: mirros`:
+  ```lua
+  -- Omarchy / Hyprland Lua (~/.config/hypr/looknfeel.lua)
+  o.window({ class = "^[mM]irros$" }, { no_blur = true, no_shadow = true, border_size = 0, tag = "-default-opacity", opacity = "1 1" })
+  ```
+  ```ini
+  # Standard Hyprland .conf
+  windowrule = no_blur on, match:class ^(mirros)$
+  windowrule = no_shadow on, match:class ^(mirros)$
+  ```
 - **Studio Panel:** expands the full sidebar workspace with **Screen**, **Audio**, **Clipboard**, **Appearance** (including all 5 UI languages: `EN`, `ES`, `PT`, `FR`, `DE`), and **Help** tabs (plus the live **Multi-iPhone USB switcher**, **Pro Recording** controls, installed app launcher modal, and one-click private diagnostics export).
 - **Drag & Drop onto the iPhone screen:** drop an image file or selected text directly onto the mirrored iPhone preview to send it straight to the iPhone clipboard (then paste in any iOS app).
 

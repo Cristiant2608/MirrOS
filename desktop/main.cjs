@@ -44,8 +44,9 @@ const floatingControls = createFloatingControls();
 const version = app.getVersion();
 let state = {phase: 'buscando', message: 'Connect your iPhone via USB', device: null, devices: [], hasDevicePreset: false, startAtLogin: false, startupSupported: false, version:app.getVersion(), update:{phase:'inactivo',message:'Updates from GitHub'}, ...preferences};
 const root = path.resolve(__dirname, '..');
-const routes = new Set(['/codec', '/stream.bin', '/frames.bin', '/frames.yuv', '/audio.bin', '/battery', '/info', '/lock-state', '/touch', '/pinch', '/key', '/button', '/rotate', '/orientation', '/restart', '/pli', '/clipboard', '/display-mode', '/screen-dim', '/media-state', '/style', '/accessibility', '/accessibility/set', '/accessibility/reset', '/wake', '/app-switcher', '/pc-only-audio', '/apps', '/apps/icon', '/apps/launch', '/diagnostics', '/camera-frame', '/camera-shutter', '/location', '/text-size', '/files', '/files/download', '/files/upload', '/ocr', '/screenshot']);
+const routes = new Set(['/codec', '/stream.bin', '/frames.bin', '/frames.yuv', '/audio.bin', '/battery', '/info', '/lock-state', '/touch', '/pinch', '/key', '/button', '/rotate', '/orientation', '/restart', '/pli', '/clipboard', '/display-mode', '/screen-dim', '/media-state', '/style', '/accessibility', '/accessibility/set', '/accessibility/reset', '/wake', '/app-switcher', '/pc-only-audio', '/apps', '/apps/icon', '/apps/launch', '/diagnostics', '/camera-frame', '/camera-shutter', '/location', '/text-size', '/files', '/files/download', '/files/upload', '/ocr', '/screenshot', '/bluetooth/status', '/bluetooth/connect', '/bluetooth/disconnect', '/bluetooth/calibrate', '/bluetooth/mouse', '/bluetooth/keyboard']);
 const assets = new Map([['/', ['index.html', 'text/html']], ['/viewer.js', ['viewer.js', 'application/javascript']], ['/viewer.css', ['viewer.css', 'text/css']], ['/audio-worklet.js', ['audio-worklet.js', 'application/javascript']]]);
+const chunkAssetRe = /^\/assets\/([A-Za-z0-9._-]+\.(?:js|css))$/;
 
 function applyActiveDevicePrefs(nextUdid) {
   if (nextUdid === activeDeviceUdid) return;
@@ -169,6 +170,15 @@ async function start() {
       const [file, type] = assets.get(pathname);
       res.writeHead(200, {'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"});
       const asset = fs.createReadStream(path.join(webRoot, file));
+      asset.on('error', () => res.destroy()); asset.pipe(res); return;
+    }
+    const chunkMatch = req.method === 'GET' && chunkAssetRe.exec(pathname);
+    if (chunkMatch && !chunkMatch[1].includes('..')) {
+      const chunkFile = path.join(webRoot, 'assets', chunkMatch[1]);
+      if (!fs.existsSync(chunkFile)) { res.writeHead(404); res.end(); return; }
+      const type = chunkMatch[1].endsWith('.js') ? 'application/javascript' : 'text/css';
+      res.writeHead(200, {'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"});
+      const asset = fs.createReadStream(chunkFile);
       asset.on('error', () => res.destroy()); asset.pipe(res); return;
     }
     if (!routes.has(pathname)) { res.writeHead(404); res.end(); return; }
