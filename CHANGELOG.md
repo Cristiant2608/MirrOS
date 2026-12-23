@@ -1,3 +1,11 @@
+# 1.7.1 — 2026-12-23
+
+- **Floating Rail UX (PR #67):** Moves the **Connection** (USB/Wi-Fi + live quality dot) and **Language** switcher buttons from the iPhone bezel corner into the docked `.phone-controls` side rail, leaving the phone screen and rounded corners completely unobstructed. Updates `scripts/smoke-desktop.mjs` to assert both live inside the rail without overlapping `.phone-shell`.
+- **Code Splitting (Option B):** Enables Vite lazy chunks under `web/assets/*.js` for `AppsModal`, `FilesModal`, and `KeymapModal` (`viewer.js` drops from `536 kB` to `523 kB` with modal chunks loaded on demand), with strict allowlist `/assets/<basename>.(js|css)` serving in both `adapter_http.py` and `desktop/main.cjs`, plus `web/assets/*` included in Python wheels.
+- **Desktop Bluetooth HID Routing:** Registers all 6 `/bluetooth/*` routes inside `desktop/main.cjs` so the optional Bluetooth HID fallback card works seamlessly in the Electron desktop app.
+- **Modularization & Test Coverage:** Extracts `/bluetooth/*` handlers to `src/mirros/adapter_http_bluetooth.py` and the Help/System Doctor tab to `frontend/src/components/InspectorHelpTab.jsx`; adds dedicated unit/integration tests for `floating-controls.cjs`, `input_health.py`, `/bluetooth/*` routes, `BootstrapTokenGate` enforcement, and `/assets/*` traversal protection.
+- **DX, Docs & Assets:** Extends `scripts/version.mjs` to sync `docs/COMPATIBILITY.md`, `docs/index.html`, and `docs/es/index.html`; adds `pnpm run verify:all`; normalizes repository URLs to `Cristiant2608/MirrOS`; switches README screenshots to WebP; adds `docs/notes/README.md`; and documents the verified Hyprland/Omarchy `no_blur` / `no_shadow` rule for floating mode on Linux/Wayland.
+
 # 1.7.0 — 2026-12-22
 
 - **Resilience, Telemetry & Diagnostics:** Adds smart Wi-Fi → USB recovery and `recommendConnectionMethod`, P95 latency and VFR-accurate stall telemetry, a live connection quality badge, an abandoned input watchdog, and an enriched **System Doctor** (`gstreamer` hardware decoder, `bluez` adapter status, optional `ocr` check).
