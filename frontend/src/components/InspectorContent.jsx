@@ -1,5 +1,5 @@
 import React, {memo, useEffect, useState} from 'react';
-import {Bell, Camera, Check, ChevronRight, CircleHelp, Clipboard, Home, Layers, LockKeyhole, LogOut, Moon, Mouse, RefreshCw, RotateCw, ScanText, Send, SlidersHorizontal, Smartphone, Sun, Volume1, Volume2, VolumeX} from 'lucide-react';
+import {Bell, Camera, Check, ChevronRight, CircleHelp, Clipboard, Download, ExternalLink, Home, Layers, LockKeyhole, LogOut, Moon, Mouse, RefreshCw, RotateCw, ScanText, Send, SlidersHorizontal, Smartphone, Sun, Volume1, Volume2, VolumeX} from 'lucide-react';
 import {Toggle} from './Controls.jsx';
 import {LocationCard} from './LocationCard.jsx';
 import {BluetoothHidCard} from './BluetoothHidCard.jsx';
