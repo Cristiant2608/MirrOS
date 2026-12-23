@@ -108,6 +108,7 @@ class InputHealthTests(unittest.IsolatedAsyncioTestCase):
         server._ensure_fresh_stream = fake_fresh
         server._ensure_hid = fake_hid
 
+        server._mirros_touch_auth_recovery_at = -100.0
         self.assertTrue(await recover_touch_auth(server, settle=0, cooldown=60))
         self.assertFalse(await recover_touch_auth(server, settle=0, cooldown=60))
         self.assertEqual(called, [('fresh', True), ('hid', True)])
