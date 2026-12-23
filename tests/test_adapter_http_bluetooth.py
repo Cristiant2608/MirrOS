@@ -136,6 +136,21 @@ class AdapterHttpBluetoothRouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(code, 403)
         self.assertEqual(err['status'], 'error')
 
+    async def test_resolve_web_asset_allows_safe_chunks_and_blocks_traversal(self):
+        from mirros.adapter_http import _resolve_web_asset
+
+        self.assertEqual(
+            _resolve_web_asset(b'/assets/AppsModal-ABC123.js'),
+            ('web/assets/AppsModal-ABC123.js', b'application/javascript; charset=utf-8'),
+        )
+        self.assertEqual(
+            _resolve_web_asset(b'/assets/chunk.css'),
+            ('web/assets/chunk.css', b'text/css; charset=utf-8'),
+        )
+        self.assertIsNone(_resolve_web_asset(b'/assets/../secret.js'))
+        self.assertIsNone(_resolve_web_asset(b'/assets/sub/file.js'))
+        self.assertIsNone(_resolve_web_asset(b'/assets/file.html'))
+
 
 if __name__ == '__main__':
     unittest.main()

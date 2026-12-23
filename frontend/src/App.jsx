@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {Suspense, lazy, useEffect, useRef, useState} from 'react';
 import {Smartphone, Pin, Minus, X, Maximize2, Home, LockKeyhole, Volume2, VolumeX, Camera, CameraOff, Play, ArrowLeft, ArrowRight, Palette, Clipboard, ExternalLink, ChevronRight, Cable, Wifi, CircleHelp, GripHorizontal, Monitor, LoaderCircle, RotateCw, ChevronLeft, LogOut, Moon, Sun, Layers, Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull, SlidersHorizontal, Bell, Languages, Keyboard, MoreHorizontal, Scan, Gauge, Headphones, PanelLeft, ScanText, FolderOpen, Gamepad2, Eye, EyeOff} from 'lucide-react';
 import {post} from './transport.js';
 import {bridge, native, setWindowOpacity} from './bridge.js';
@@ -15,7 +15,6 @@ import {usePhoneInput} from './hooks/usePhoneInput.js';
 import {useRecording} from './hooks/useRecording.js';
 import {useDeviceSync} from './hooks/useDeviceSync.js';
 import {IconButton, RecordButton, RecordingBadge} from './components/Controls.jsx';
-import {AppsModal} from './components/AppsModal.jsx';
 import {FloatingShell} from './components/FloatingShell.jsx';
 import {StudioShell} from './components/StudioShell.jsx';
 import PasscodeOverlay from './components/PasscodeOverlay.jsx';
@@ -23,9 +22,11 @@ import './style.css';
 import {ConnectionButton, ConnectionCenter} from './components/ConnectionCenter.jsx';
 import {connectionLabel, connectionQuality} from './connections.mjs';
 import {loadKeymapState, saveKeymapState, findKeyBinding, resolveProfileForApp} from './keymap.mjs';
-import KeymapModal from './components/KeymapModal.jsx';
-import FilesModal from './components/FilesModal.jsx';
 import {bezelCornerRadius} from './bezel.mjs';
+
+const AppsModal = lazy(() => import('./components/AppsModal.jsx').then(m => ({default: m.AppsModal})));
+const KeymapModal = lazy(() => import('./components/KeymapModal.jsx'));
+const FilesModal = lazy(() => import('./components/FilesModal.jsx'));
 
 const BATTERY_ICONS = {Battery, BatteryCharging, BatteryLow, BatteryMedium, BatteryFull};
 const SECTION_DEFS = [[Smartphone, 'phone'], [Volume2, 'audio'], [Clipboard, 'clipboard'], [Palette, 'appearance'], [CircleHelp, 'help']];
@@ -480,7 +481,7 @@ export default function App() {
     </div>
   );
 
-  const appsModal = <>{showApps && <AppsModal apps={deviceApps} loadingApps={loadingApps} launchingApp={launchingApp} onLaunch={launchDeviceApp} onRefresh={loadDeviceApps} onClose={() => setShowApps(false)} t={t}/>}<FilesModal open={filesOpen} onClose={() => setFilesOpen(false)} connected={connected} t={t}/><KeymapModal open={keymapOpen} onClose={() => setKeymapOpen(false)} keymap={keymap} onChange={updateKeymap} t={t}/></>;
+  const appsModal = <Suspense fallback={null}>{showApps && <AppsModal apps={deviceApps} loadingApps={loadingApps} launchingApp={launchingApp} onLaunch={launchDeviceApp} onRefresh={loadDeviceApps} onClose={() => setShowApps(false)} t={t}/>}{filesOpen && <FilesModal open={filesOpen} onClose={() => setFilesOpen(false)} connected={connected} t={t}/>}{keymapOpen && <KeymapModal open={keymapOpen} onClose={() => setKeymapOpen(false)} keymap={keymap} onChange={updateKeymap} t={t}/>}</Suspense>;
   if (floating) return <FloatingShell connectionButton={connectionButton} connectionCenter={connectionCenter} appsModal={appsModal} audioStatus={audioStatus} preview={preview} bridge={bridge} notice={notice} lang={lang} toggleLang={toggleLang} quality={quality} videoMetrics={videoMetrics} cleanFeed={cleanFeed} t={t}/>;
 
   const inspectorProps = {...sync, tab, state, connected, live, bridge, native, switchMode, disconnectSession, videoMode, videoQuality, setVideoQuality, forceSoftware, setForceSoftware, recording, recordingFormat, setRecordingFormat, recordingQuality, setRecordingQuality, recordingIncludeAudio, setRecordingIncludeAudio, loadingApps, loadDeviceApps, appSwitcher, controlCenterSwipe, notificationsSwipe, setDisplayMode, wakePhone, rotatePhone, rotating, button, capture, audioEnabled, audioStatus, volume, setVolume, toggleAudio, phoneAudioButton, platformLabel, clipboardBusy, shareClipboard, onRunOcr: runScreenOcr, text, setText, sendText, sendingText, setTheme, sensitivity, setSensitivity, pointer, updatePointer, exportDiagnostics, lang, setLang, t};

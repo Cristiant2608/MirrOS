@@ -6,6 +6,7 @@ from importlib.resources import files
 import json
 import logging
 import os
+import re
 import sys
 from urllib.parse import parse_qs, urlsplit
 
@@ -87,6 +88,20 @@ WEB_ASSETS = {
     b'/viewer.css': ('web/viewer.css', b'text/css; charset=utf-8'),
     b'/audio-worklet.js': ('web/audio-worklet.js', b'application/javascript; charset=utf-8'),
 }
+_CHUNK_ASSET_RE = re.compile(rb'^/assets/([A-Za-z0-9._-]+\.(?:js|css))$')
+
+
+def _resolve_web_asset(path: bytes):
+    if path in WEB_ASSETS:
+        return WEB_ASSETS[path]
+    match = _CHUNK_ASSET_RE.match(path)
+    if not match:
+        return None
+    name = match.group(1).decode('ascii')
+    if '..' in name:
+        return None
+    content_type = b'application/javascript; charset=utf-8' if name.endswith('.js') else b'text/css; charset=utf-8'
+    return (f'web/assets/{name}', content_type)
 
 FALLBACK_INDEX_HTML = (
     b'<!doctype html><html lang="en"><head><meta charset="UTF-8"/>'
@@ -278,7 +293,8 @@ async def orientation_connection(server, reader, writer, original):
                 request[1] = clean_path
         hid = len(request) == 2 and request[0] == b'POST' and request[1] in (b'/key', b'/touch', b'/button')
         route_key = tuple(request) if len(request) == 2 else ()
-        if not hid and route_key not in MIRROS_ROUTES:
+        web_asset = _resolve_web_asset(request[1]) if len(request) == 2 and request[0] == b'GET' else None
+        if not hid and route_key not in MIRROS_ROUTES and web_asset is None:
             token_gate = _get_token_gate(server)
             if token_gate is not None:
                 head = bytearray(line)
@@ -371,14 +387,18 @@ async def orientation_connection(server, reader, writer, original):
                     b'Content-Length: 0\r\n'
                     b'Connection: close\r\n\r\n'
                 )
-    elif request[0] == b'GET' and request[1] in WEB_ASSETS:
-        asset_rel, content_type = WEB_ASSETS[request[1]]
+    elif request[0] == b'GET' and _resolve_web_asset(request[1]) is not None:
+        asset_rel, content_type = _resolve_web_asset(request[1])
         body = read_web_asset(asset_rel)
-        writer.write(
-            b'HTTP/1.1 200 OK\r\nContent-Type: ' + content_type +
-            b'\r\nCache-Control: no-store\r\nContent-Length: ' +
-            str(len(body)).encode() + b'\r\nConnection: close\r\n\r\n' + body
-        )
+        if not body and asset_rel.startswith('web/assets/'):
+            write_json(writer, b'404 Not Found', {'status': 'error', 'message': 'Asset not found.'})
+        else:
+            writer.write(
+                b'HTTP/1.1 200 OK\r\nContent-Type: ' + content_type +
+                b'\r\nCache-Control: ' + (b'public, max-age=31536000, immutable' if asset_rel.startswith('web/assets/') else b'no-store') +
+                b'\r\nContent-Length: ' +
+                str(len(body)).encode() + b'\r\nConnection: close\r\n\r\n' + body
+            )
     elif request == [b'GET', b'/control']:
         from mirros.control import serve_control
         return await serve_control(server, reader, writer, headers, _resolve(adapter_hid, 'release_input'))

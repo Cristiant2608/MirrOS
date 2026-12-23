@@ -44,7 +44,7 @@ Todas las capturas y vistas animadas del repositorio muestran una pantalla simul
       <sub><strong>Flujo flotante Always-on-Top</strong> — iPhone compacto junto al editor y la terminal, controles plegables y giro instantáneo de 90°.</sub>
     </td>
     <td width="44%" align="center">
-      <img src="docs/screenshots/desktop-workflow.png" alt="Modo flotante de MirrOS junto al editor de código y terminal" /><br />
+      <img src="docs/screenshots/desktop-workflow.webp" alt="Modo flotante de MirrOS junto al editor de código y terminal" /><br />
       <sub><strong>Espacio de trabajo lado a lado</strong> — Mantén tu iPhone visible mientras programas o pruebas apps.</sub>
     </td>
   </tr>
@@ -60,33 +60,33 @@ Todas las capturas y vistas animadas del repositorio muestran una pantalla simul
       <sub><strong>Studio (Claro)</strong> — Consola completa con métricas y atajos en vivo</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/oscuro.png" alt="MirrOS Studio en tema Oscuro" /><br />
+      <img src="docs/screenshots/oscuro.webp" alt="MirrOS Studio en tema Oscuro" /><br />
       <sub><strong>Studio (Oscuro)</strong> — Tema de bajo brillo para trabajar</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/audio.png" alt="Controles de audio en tiempo real por USB en MirrOS" /><br />
+      <img src="docs/screenshots/audio.webp" alt="Controles de audio en tiempo real por USB en MirrOS" /><br />
       <sub><strong>Audio y vídeo en tiempo real</strong> — Activa audio USB AAC-ELD y estado del flujo</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/portapapeles.png" alt="Sincronización bidireccional de portapapeles en MirrOS" /><br />
+      <img src="docs/screenshots/portapapeles.webp" alt="Sincronización bidireccional de portapapeles en MirrOS" /><br />
       <sub><strong>Portapapeles y texto</strong> — Envía texto directo del PC al iPhone</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/apariencia.png" alt="Personalización de temas, puntero e idioma EN/ES en MirrOS" /><br />
+      <img src="docs/screenshots/apariencia.webp" alt="Personalización de temas, puntero e idioma EN/ES en MirrOS" /><br />
       <sub><strong>Temas, escala e idioma EN/ES</strong> — 4 temas integrados y traducción instantánea</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/telefono-horizontal.png" alt="Modo flotante horizontal de MirrOS tras girar 90 grados" /><br />
+      <img src="docs/screenshots/telefono-horizontal.webp" alt="Modo flotante horizontal de MirrOS tras girar 90 grados" /><br />
       <sub><strong>Modo flotante horizontal</strong> — Vídeo y marco girados 90° sin bordes</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/telefono-flotante.png" width="230" alt="Modo flotante con controles laterales desplegados" /><br />
+      <img src="docs/screenshots/telefono-flotante.webp" width="230" alt="Modo flotante con controles laterales desplegados" /><br />
       <sub><strong>Controles flotantes desplegados</strong> — Botones rápidos junto a la pantalla</sub>
     </td>
     <td width="50%" align="center">

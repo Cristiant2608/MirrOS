@@ -61,7 +61,7 @@ ios-scrcpy = "mirros.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-mirros = ["assets/*.js", "web/*"]
+mirros = ["assets/*.js", "web/*", "web/assets/*"]
 
 [tool.ruff]
 target-version = "py310"
