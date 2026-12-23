@@ -279,7 +279,7 @@ async def discover_remote_pairing_devices(udid: Optional[str] = None) -> list[di
     try:
         services = await get_paired_wifi_services(udid=udid)
     except BaseException as error:
-        _wifi_status = {'status': 'timeout' if isinstance(error, (asyncio.CancelledError, TimeoutError)) else 'failed',
+        _wifi_status = {'status': 'timeout' if isinstance(error, (asyncio.CancelledError, asyncio.TimeoutError, TimeoutError)) else 'failed',
                         'elapsed_ms': round((time.monotonic() - started) * 1000)}
         raise
     try:
