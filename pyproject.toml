@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mirros"
-version = "1.7.1"
+version = "1.7.2"
 description = "Open-source iPhone screen mirroring, audio streaming, 60 FPS recording, and CoreDevice HID control over Wi-Fi and USB for Linux (Wayland/X11), Windows, and Android (scrcpy for iOS)"
 readme = "README.md"
 license = { file = "LICENSE" }
