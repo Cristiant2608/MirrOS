@@ -105,3 +105,14 @@ Probado en hardware real (**Samsung Galaxy Tab A9 / SM-X110 / Android 16** conec
 2. **Primer montaje de Developer Disk Image (DDI):** si el iPhone aún no tiene la DDI montada (por ejemplo tras un reinicio de iOS), la primera descarga y personalización de la DDI requiere acceso temporal a Internet (igual que en MirrOS de escritorio). Una vez montada/cacheada, la duplicación funciona 100% sin conexión.
 3. **iOS < 17.4:** la arquitectura sin root usa `CoreDeviceProxy` (`UserspaceRsdTunnel`), disponible a partir de **iOS 17.4**. Dispositivos con iOS 17.0–17.3 requieren RemotePairing/tunneld externo.
 4. **Control de cámara en iOS:** al abrir la app Cámara en el iPhone, iOS suspende `DisplayService` (error `9022`); MirrOS-Android libera la sesión y permite usar el visor en vivo por DVT + botón disparador, o pausar/reanudar manualmente desde el panel Pantalla.
+
+---
+
+## Alineación con v1.7.1
+
+Verificado en `android/app/build.gradle.kts` frente a `pyproject.toml`:
+
+- **`versionName`:** se lee dinámicamente de `pyproject.toml` (`version = "1.7.1"`) mediante regex en tiempo de compilación, por lo que coincide con `v1.7.1`.
+- **`versionCode`:** toma el valor de `MIRROS_ANDROID_VERSION_CODE` (obligatorio `> 1` cuando se configuran `MIRROS_ANDROID_KEYSTORE` / `MIRROS_ANDROID_KEYSTORE_PASSWORD` para APK firmados) o `1` por defecto en compilaciones debug sin firma.
+- **Pin de `pymobiledevice3`:** se extrae dinámicamente de `pyproject.toml` (`pymobiledevice3==11.78.1`) y se instala en Chaquopy con `install(mobileRequirement)`.
+- **Validación en hardware:** las pruebas reales documentadas arriba corresponden al reporte previo del autor; la validación física del APK firmado correspondiente a `v1.7.1` sigue pendiente.
