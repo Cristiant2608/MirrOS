@@ -1,3 +1,10 @@
+# 1.7.2 — 2026-12-23
+
+- **Python 3.10 Wi-Fi Timeout Fix:** Fixes `wifi_tunnel.py` diagnostics on Python 3.10 to recognize `asyncio.TimeoutError` as `'timeout'` rather than `'failed'` (PR #69).
+- **Modularization & Code Readability:** Extracts MCP tool schemas into `src/mirros/mcp_tools.py` and BlueZ L2CAP transport/pairing helpers into `src/mirros/bluetooth_transport.py` (all existing exports preserved), and formats `frontend/src/style.css` into readable multi-line blocks with zero visual changes.
+- **Expanded Test Coverage (+60 tests):** Adds `tests/test_apps.py` (15), `tests/test_wifi_tunnel.py` (19), `tests/test_adapter_device_helpers.py` (19), and `tests/test_ipc.cjs` (7).
+- **Docs & GEO Playbook:** Adds `docs/BLUETOOTH_HID.md`, `docs/GEO_OUTREACH.md`, and Android `v1.7.1` alignment notes in `ANDROID_PORT.md`.
+
 # 1.7.1 — 2026-12-23
 
 - **Floating Rail UX (PR #67):** Moves the **Connection** (USB/Wi-Fi + live quality dot) and **Language** switcher buttons from the iPhone bezel corner into the docked `.phone-controls` side rail, leaving the phone screen and rounded corners completely unobstructed. Updates `scripts/smoke-desktop.mjs` to assert both live inside the rail without overlapping `.phone-shell`.
