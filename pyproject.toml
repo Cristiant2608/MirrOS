@@ -45,7 +45,7 @@ keywords = [
     "android",
     "pymobiledevice3",
 ]
-dependencies = ["pymobiledevice3==11.78.1", "wsproto>=1.3.2,<2"]
+dependencies = ["pymobiledevice3==11.81.0", "wsproto>=1.3.2,<2"]
 
 [project.urls]
 Homepage = "https://github.com/Cristiant2608/MirrOS"
